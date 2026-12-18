@@ -5,23 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>PocketProRoot — Talk to Jarvis</title>
 <style>
+  /* PocketPro LCARS palette: black ground, orange/gold/lavender/blue blocks,
+     black text on color, warm white on black (contrast-checked for Denise). */
   :root{
-    --bg:#04070d; --panel:#0a111e; --panel2:#0d1626; --line:#1b2c47;
-    --ink:#e8f2ff; --muted:#93a9c4; --cyan:#39d5ff; --cyan-dim:#14708f;
-    --gold:#ffc857; --green:#3dff9e; --red:#ff5d73;
+    --bg:#000000; --panel:#0d0d12; --panel2:#14141c; --line:#2a2a3a;
+    --ink:#f5efe6; --muted:#c9c2b4; --cyan:#66ccff; --cyan-dim:#9999ff;
+    --gold:#ffcc66; --green:#66cc99; --red:#cc6666;
+    --orange:#ff9c00; --lavender:#cc99cc; --blue:#9999ff; --on-color:#000000;
     --state:var(--cyan);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
     font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;}
   body{min-height:100vh;background:
-    radial-gradient(1100px 600px at 50% -10%, #0c2138 0%, transparent 60%),
-    radial-gradient(800px 500px at 85% 110%, #081a2e 0%, transparent 55%),
+    radial-gradient(1100px 600px at 50% -10%, #1a1206 0%, transparent 60%),
+    radial-gradient(800px 500px at 85% 110%, #120a1a 0%, transparent 55%),
     var(--bg);}
   a{color:var(--cyan)}
   .topbar{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line)}
   .topbar .brand{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:15px}
-  .topbar .brand span{color:var(--cyan)}
+  .topbar .brand span{color:var(--orange)}
   .topbar .back{margin-left:auto;font-size:14px;text-decoration:none;border:1px solid var(--line);
     padding:8px 14px;border-radius:999px;background:var(--panel)}
   .layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:18px;
@@ -90,9 +93,9 @@
     background:var(--panel2);color:var(--ink);padding:13px 22px;font-size:16px}
   button:hover{border-color:var(--cyan-dim)}
   button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
-  .talk{background:linear-gradient(180deg,#123a52,#0b2740);border-color:var(--cyan-dim);
+  .talk{background:var(--orange);color:var(--on-color);border-color:var(--orange);
     font-size:19px;font-weight:700;padding:16px 34px;box-shadow:0 0 24px rgba(57,213,255,.25)}
-  .talk[aria-pressed="true"]{background:linear-gradient(180deg,#0d4d33,#083322);border-color:var(--green);
+  .talk[aria-pressed="true"]{background:var(--green);color:var(--on-color);border-color:var(--green);
     box-shadow:0 0 28px rgba(61,255,158,.35)}
   .toggle[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
   .note{color:var(--muted);font-size:13.5px;text-align:center;margin-top:16px;max-width:560px;position:relative}
@@ -103,13 +106,46 @@
   .transcript{flex:1;overflow-y:auto;padding:6px 18px 14px;display:flex;flex-direction:column;gap:12px}
   .msg{max-width:92%;padding:11px 14px;border-radius:16px;line-height:1.45;font-size:15.5px;white-space:pre-wrap;word-break:break-word}
   .msg .who{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
-  .msg.user{align-self:flex-end;background:#10334d;border:1px solid #1d4f73;border-bottom-right-radius:4px}
+  .msg.user{align-self:flex-end;background:var(--lavender);color:var(--on-color);border:1px solid var(--lavender);border-bottom-right-radius:4px}
   .msg.jarvis{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}
   .msg.system{align-self:center;background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:13.5px;text-align:center}
   .type-row{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}
   .type-row input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:#060c16;
     border:1px solid var(--line);border-radius:999px;padding:12px 18px;min-width:0}
   .type-row input:focus{outline:3px solid var(--cyan-dim);outline-offset:1px}
+
+  /* ---- Jarvis hub: PocketPro builds on this laptop ---- */
+  .hub{max-width:1280px;margin:0 auto;padding:0 18px 28px}
+  .hub-panel{border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:20px}
+  .hub-panel h2{margin:0;font-size:20px;letter-spacing:.08em;text-transform:uppercase}
+  .hub-panel h2 span{color:var(--orange)}
+  .segbar{display:flex;gap:6px;height:14px;margin:12px 0 6px}
+  .segbar span{border-radius:999px}
+  .segbar .s1{flex:3;background:var(--orange)} .segbar .s2{flex:1;background:var(--lavender)}
+  .segbar .s3{flex:2;background:var(--blue)} .segbar .s4{flex:1;background:var(--gold)}
+  .segbar .s5{flex:4;background:var(--red)}
+  .hub-help{color:var(--muted);font-size:15px;margin:8px 0 16px;max-width:760px;line-height:1.5}
+  .app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+  .app-card{border:1px solid var(--line);border-radius:22px;background:var(--panel2);padding:16px;
+    display:flex;flex-direction:column;gap:8px}
+  .app-card .app-name{font-size:18px;font-weight:700}
+  .app-card .app-what{color:var(--muted);font-size:14px;line-height:1.45;flex:1}
+  .pill{display:inline-block;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;
+    background:var(--line);color:var(--ink);align-self:flex-start}
+  .pill.running{background:var(--green);color:var(--on-color)}
+  .pill.answering{background:var(--gold);color:var(--on-color)}
+  .pill.not-running{background:var(--red);color:var(--on-color)}
+  .pill.checking{background:var(--blue);color:var(--on-color)}
+  .app-card .open-btn{text-align:center;text-decoration:none;border-radius:999px;padding:11px 18px;
+    font-weight:700;background:var(--orange);color:var(--on-color)}
+  .app-card .open-btn.disabled{background:var(--line);color:var(--muted);pointer-events:none}
+  .app-card code{display:block;background:#000;border:1px solid var(--line);border-radius:12px;
+    padding:9px 11px;font-size:12.5px;color:var(--gold);white-space:pre-wrap;word-break:break-all}
+  .hub-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+  .screen-box{margin-top:18px;border:1px dashed var(--line);border-radius:22px;padding:16px;display:none}
+  .screen-box.on{display:block}
+  .screen-box video{width:100%;max-height:60vh;background:#000;border-radius:14px}
+  .limits{color:var(--muted);font-size:14px;line-height:1.55;margin-top:14px;max-width:820px}
   @media (prefers-reduced-motion: reduce){
     .ring,.ticks,.orb,.orb::after{animation:none !important}
     .orb{transition:none}
@@ -157,6 +193,26 @@
     </form>
   </section>
 </main>
+
+<section class="hub" aria-label="PocketPro builds on this laptop">
+  <div class="hub-panel">
+    <h2>Your PocketPro <span>builds</span></h2>
+    <div class="segbar" aria-hidden="true"><span class="s1"></span><span class="s2"></span><span class="s3"></span><span class="s4"></span><span class="s5"></span></div>
+    <p class="hub-help">Jarvis checks each build on <strong>this laptop only</strong> and tells you plainly what is running. Say or type <strong>“what's running?”</strong> or <strong>“open DeoShop”</strong>. If a build is not running, its card shows the exact command to start it — Jarvis cannot start apps for you from the browser.</p>
+    <div class="app-grid" id="appGrid"></div>
+    <div class="hub-actions">
+      <button type="button" id="checkAppsBtn">Check again</button>
+      <button type="button" class="toggle" id="screenBtn" aria-pressed="false">Show my screen</button>
+      <button type="button" id="captureBtn" disabled>Save a picture of the screen</button>
+    </div>
+    <div class="screen-box" id="screenBox">
+      <video id="screenVideo" autoplay muted playsinline></video>
+      <p class="limits">This is a live view of the screen or window <strong>you</strong> picked. Jarvis can see it here in this page — Jarvis cannot click, type, or control your laptop, and nothing is sent anywhere. Stop any time with “Stop showing” or the browser's own stop button.</p>
+    </div>
+    <p class="limits" id="hubLimits">Honest limits: checking happens from your browser to this laptop (localhost) — no outside scanning, no passwords. “Running” means the app answered and named itself. “Something is answering” means a program replied on that port but Jarvis could not confirm which one. Ports can move up by one when busy, so Jarvis checks the next few ports too.</p>
+  </div>
+</section>
+
 
 <script>
 (function(){
@@ -369,6 +425,7 @@
 
   /* ---------- ask the real RAG backend ---------- */
   function ask(question){
+    if (hubCommand(question)) return;
     addMsg(question, "user", "You");
     setState("thinking");
     fetch("/api/query", {
@@ -405,7 +462,215 @@
     ask(q);
   });
 
-  addMsg("Hello. I am Jarvis, the voice of PocketProRoot. Tap Talk and ask about your documents, or type below.", "jarvis", "Jarvis");
+
+  /* ---------- Jarvis hub: PocketPro builds on this laptop ----------
+     Probing is browser -> localhost only. "Running" requires the app to
+     name itself in its health answer; otherwise honest weaker states. */
+  var APPS = [
+    {name:"PocketProRoot", what:"Documents chat + Jarvis (this app).", openPort:5000, probePort:5000,
+     health:"/health", expect:"PocketProRoot", start:"cd whitelabel-rag\n./start.sh --build", aliases:["root","pocketproroot","jarvis"]},
+    {name:"PocketProNYGames", what:"NY lottery games, guided picks and accuracy.", openPort:3002, probePort:5002,
+     health:"/api/startup_status", expect:"games", start:"cd PocketProNYL\n./start.sh --build", aliases:["nygames","ny games","games","lottery"]},
+    {name:"PocketProRE", what:"Real estate flips, deposit budget search.", openPort:3000, probePort:8000,
+     health:"/api/health", expect:"PocketProRE", start:"cd PocketProRE\n./start.sh --build", aliases:["re","real estate","pocketprore","flip"]},
+    {name:"DeoShop", what:"Retail online products flip shop.", openPort:3009, probePort:5009,
+     health:"/api/health", expect:"DeoShop", start:"cd DeoShop\n./start.sh --build", aliases:["deoshop","shop","retail"]},
+    {name:"PocketProWS", what:"Recruiter workstation.", openPort:3003, probePort:5003,
+     health:"/api/health", expect:"PocketProWS", start:"cd pocketprows\n./start.sh --build", aliases:["ws","workstation","recruiter","jobs"]},
+    {name:"PocketProFSA", what:"Multimedia document assistant.", openPort:5007, probePort:5007,
+     health:"/health", expect:"PocketProFSA", start:"cd PocketProFSA\n./start.sh --build", aliases:["fsa","documents assistant"]},
+    {name:"PocketProSBA", what:"Small business resources and grants.", openPort:3000, probePort:5000,
+     health:"/api/health", expect:"PocketProSBA", start:"cd PocketProSBA\n./start.sh --build", aliases:["sba","grants","small business"]}
+  ];
+  var appState = {}; /* name -> {status, port} */
+
+  function probeOnce(app, offset){
+    var port = app.probePort + offset;
+    var url = "http://localhost:" + port + app.health;
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 1600) : null;
+    return fetch(url, {signal: ctrl ? ctrl.signal : undefined})
+      .then(function(res){ return res.text(); })
+      .then(function(text){
+        if (timer) clearTimeout(timer);
+        if (text.indexOf(app.expect) !== -1) return {status:"running", port:port};
+        return {status:"answering", port:port};
+      })
+      .catch(function(err){
+        if (timer) clearTimeout(timer);
+        /* CORS or connection refused both land here. A no-cors ping tells
+           "something listening" apart from "nothing there" — honestly. */
+        return fetch(url, {mode:"no-cors"}).then(function(){
+          return {status:"answering", port:port};
+        }).catch(function(){ return {status:"not-running", port:port}; });
+      });
+  }
+  function probeApp(app){
+    var offsets = [0,1,2,3];
+    function next(i){
+      if (i >= offsets.length) return Promise.resolve({status:"not-running", port:app.probePort});
+      return probeOnce(app, offsets[i]).then(function(r){
+        if (r.status === "running") return r;
+        if (r.status === "answering" && i === offsets.length - 1) return r;
+        if (r.status === "answering") return next(i+1).then(function(r2){
+          return r2.status === "running" ? r2 : r;
+        });
+        return next(i+1);
+      });
+    }
+    return next(0);
+  }
+  function statusWords(st){
+    if (st === "running") return "Running";
+    if (st === "answering") return "Something is answering";
+    if (st === "checking") return "Checking…";
+    return "Not running";
+  }
+  function renderApps(){
+    var grid = document.getElementById("appGrid");
+    grid.innerHTML = "";
+    APPS.forEach(function(app){
+      var st = appState[app.name] || {status:"checking", port:app.probePort};
+      var card = document.createElement("div"); card.className = "app-card";
+      var openPort = app.openPort + Math.max(0, st.port - app.probePort);
+      var html = '<div class="app-name">' + app.name + '</div>' +
+        '<span class="pill ' + st.status + '">' + statusWords(st.status) + '</span>' +
+        '<div class="app-what">' + app.what + '</div>';
+      if (st.status === "running" || st.status === "answering"){
+        html += '<a class="open-btn" target="_blank" rel="noopener" href="http://localhost:' +
+                openPort + '">Open ' + app.name + '</a>';
+      } else if (st.status === "not-running"){
+        html += '<span class="open-btn disabled">Open ' + app.name + '</span>' +
+                '<div class="app-what">Start it in Git Bash:</div><code>' + app.start + '</code>';
+      } else {
+        html += '<span class="open-btn disabled">Checking…</span>';
+      }
+      card.innerHTML = html;
+      grid.appendChild(card);
+    });
+  }
+  function checkApps(sayIt){
+    APPS.forEach(function(app){ appState[app.name] = {status:"checking", port:app.probePort}; });
+    renderApps();
+    return Promise.all(APPS.map(function(app){
+      return probeApp(app).then(function(r){ appState[app.name] = r; renderApps(); });
+    })).then(function(){
+      if (sayIt){
+        var running = APPS.filter(function(a){ return appState[a.name].status === "running"; })
+                          .map(function(a){ return a.name; });
+        var msg = running.length
+          ? "Running on this laptop: " + running.join(", ") + ". The cards below open each one."
+          : "No PocketPro build confirmed running right now. Each card shows the exact command to start it.";
+        addMsg(msg, "jarvis", "Jarvis");
+        speak(msg);
+      }
+    });
+  }
+  document.getElementById("checkAppsBtn").addEventListener("click", function(){ checkApps(true); });
+
+  function findApp(text){
+    var t = " " + text.toLowerCase() + " ";
+    for (var i = 0; i < APPS.length; i++){
+      var app = APPS[i];
+      if (t.indexOf(app.name.toLowerCase()) !== -1) return app;
+      for (var j = 0; j < app.aliases.length; j++){
+        if (t.indexOf(" " + app.aliases[j] + " ") !== -1 ||
+            t.indexOf(" " + app.aliases[j] + "?") !== -1) return app;
+      }
+    }
+    return null;
+  }
+  /* Returns true when Jarvis handled the command locally. */
+  function hubCommand(question){
+    var q = question.toLowerCase();
+    if (/what('s| is) running|which apps|check (the )?apps|what is on/.test(q)){
+      addMsg(question, "user", "You");
+      setState("thinking", "Checking your PocketPro builds on this laptop.");
+      checkApps(true).then(function(){ if (state === "thinking") setState("idle"); });
+      return true;
+    }
+    if (/share (my )?screen|show (my )?screen/.test(q)){
+      addMsg(question, "user", "You");
+      startScreen();
+      return true;
+    }
+    if (/stop (sharing|showing)/.test(q)){
+      addMsg(question, "user", "You");
+      stopScreen();
+      return true;
+    }
+    if (/^(open|launch|go to|show me)\b/.test(q)){
+      var app = findApp(q);
+      if (app){
+        addMsg(question, "user", "You");
+        setState("thinking", "Checking " + app.name + " on this laptop.");
+        probeApp(app).then(function(r){
+          appState[app.name] = r; renderApps();
+          var openPort = app.openPort + Math.max(0, r.port - app.probePort);
+          var msg;
+          if (r.status === "running" || r.status === "answering"){
+            msg = app.name + " is " + (r.status === "running" ? "running" : "answering") +
+                  " — opening it in a new tab.";
+            window.open("http://localhost:" + openPort, "_blank", "noopener");
+          } else {
+            msg = app.name + " is not running, so there is nothing to open yet. Start it in Git Bash with: " +
+                  app.start.replace("\n", "  then  ") + ". The card below shows it too.";
+          }
+          addMsg(msg, "jarvis", "Jarvis");
+          speak(msg);
+        });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* ---------- screen view (only on tap, user picks) ---------- */
+  var screenStream = null;
+  function startScreen(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
+      addMsg("This browser cannot share a screen here. Chrome or Edge can. Jarvis still works by voice and typing.", "system");
+      return;
+    }
+    navigator.mediaDevices.getDisplayMedia({video:true}).then(function(s){
+      screenStream = s;
+      document.getElementById("screenVideo").srcObject = s;
+      document.getElementById("screenBox").classList.add("on");
+      var btn = document.getElementById("screenBtn");
+      btn.setAttribute("aria-pressed","true"); btn.textContent = "Stop showing";
+      document.getElementById("captureBtn").disabled = false;
+      addMsg("I can see the screen you picked, here in this page only. I cannot click or control your laptop. Say “stop showing” any time.", "jarvis", "Jarvis");
+      s.getVideoTracks()[0].addEventListener("ended", stopScreen);
+    }).catch(function(){
+      addMsg("Screen sharing was not started — no screen was picked, or permission was not given. Nothing is being shown.", "system");
+    });
+  }
+  function stopScreen(){
+    if (screenStream) screenStream.getTracks().forEach(function(t){ t.stop(); });
+    screenStream = null;
+    document.getElementById("screenBox").classList.remove("on");
+    var btn = document.getElementById("screenBtn");
+    btn.setAttribute("aria-pressed","false"); btn.textContent = "Show my screen";
+    document.getElementById("captureBtn").disabled = true;
+  }
+  document.getElementById("screenBtn").addEventListener("click", function(){
+    if (screenStream) stopScreen(); else startScreen();
+  });
+  document.getElementById("captureBtn").addEventListener("click", function(){
+    var video = document.getElementById("screenVideo");
+    if (!screenStream || !video.videoWidth) return;
+    var canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    var a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = "jarvis-screen.png";
+    a.click();
+    addMsg("Saved a picture of the shared screen to your downloads. It stays on this laptop.", "system");
+  });
+
+  checkApps(false);
+  addMsg("Hello. I am Jarvis, the voice of PocketProRoot. Tap Talk and ask about your documents, say “what's running?” to check your PocketPro builds, or type below.", "jarvis", "Jarvis");
   if (!SR){
     addMsg("Note: this browser has no speech-to-text, so Talk will ask you to type. Chrome or Edge can hear you. Voice replies work here either way.", "system");
   }
