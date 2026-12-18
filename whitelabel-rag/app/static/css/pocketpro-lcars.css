@@ -16,6 +16,11 @@
   --pp-red:#cc6666;
   --pp-green:#66cc99;
   --pp-on-color:#000000;
+  --pp-bronze:#c98a4b;
+  --pp-amber:#ffb347;
+  --pp-kente-rust:#d95d39;
+  --pp-kente-green:#3fa46a;
+  --pp-deep:#0a0603;
   --pp-pill:999px;
   --pp-radius:22px;
 }
@@ -32,3 +37,6 @@ a{color:var(--pp-sky)}
 @media (prefers-reduced-motion: reduce){
   *{animation:none !important;transition:none !important}
 }
+
+/* Kente-inspired geometric band (abstract, respectful) */
+.pp-kente-band{height:16px;background:repeating-linear-gradient(90deg,var(--pp-gold) 0 26px,#000 26px 30px,var(--pp-kente-rust) 30px 52px,#000 52px 56px,var(--pp-kente-green) 56px 78px,#000 78px 82px,var(--pp-bronze) 82px 104px,#000 104px 108px)}

@@ -12,6 +12,7 @@
     --ink:#f5efe6; --muted:#c9c2b4; --cyan:#66ccff; --cyan-dim:#9999ff;
     --gold:#ffcc66; --green:#66cc99; --red:#cc6666;
     --orange:#ff9c00; --lavender:#cc99cc; --blue:#9999ff; --on-color:#000000;
+    --bronze:#c98a4b; --amber:#ffb347; --kente-rust:#d95d39; --kente-green:#3fa46a; --deep:#0a0603;
     --state:var(--cyan);
   }
   *{box-sizing:border-box}
@@ -58,10 +59,10 @@
     transform:scale(var(--orb-scale,1));transition:transform .08s linear}
   .orb::after{content:"";position:absolute;inset:12%;border-radius:50%;
     border:1px solid rgba(255,255,255,.55);border-top-color:transparent;animation:spin 5s linear infinite}
-  body[data-state="idle"]{--state:var(--cyan)}
+  body[data-state="idle"]{--state:var(--amber)}
   body[data-state="listening"]{--state:var(--green)}
   body[data-state="thinking"]{--state:var(--gold)}
-  body[data-state="speaking"]{--state:#7db4ff}
+  body[data-state="speaking"]{--state:var(--orange)}
   body[data-state="error"]{--state:var(--red)}
   body[data-state="idle"] .orb{animation:breathe 4.6s ease-in-out infinite}
   body[data-state="thinking"] .ring.r2{animation-duration:2.2s}
@@ -114,6 +115,18 @@
     border:1px solid var(--line);border-radius:999px;padding:12px 18px;min-width:0}
   .type-row input:focus{outline:3px solid var(--cyan-dim);outline-offset:1px}
 
+
+  /* ---- Afrocentric Black tech: kente geometry + Adinkra-inspired mark ---- */
+  .kente-band{height:16px;border-bottom:1px solid var(--line);
+    background:
+      repeating-linear-gradient(90deg,var(--gold) 0 26px,#000 26px 30px,var(--kente-rust) 30px 52px,#000 52px 56px,var(--kente-green) 56px 78px,#000 78px 82px,var(--bronze) 82px 104px,#000 104px 108px);}
+  .kente-ring{position:absolute;inset:-4%;border-radius:50%;opacity:.9;
+    background:repeating-conic-gradient(from 0deg,var(--gold) 0deg 6deg,#000 6deg 8deg,var(--kente-rust) 8deg 14deg,#000 14deg 16deg,var(--kente-green) 16deg 22deg,#000 22deg 24deg,var(--bronze) 24deg 30deg,#000 30deg 32deg);
+    -webkit-mask:radial-gradient(circle,transparent 96.5%,#000 97%,#000 99.5%,transparent 100%);
+            mask:radial-gradient(circle,transparent 96.5%,#000 97%,#000 99.5%,transparent 100%);
+    animation:spin 120s linear infinite}
+  .orb .mark{position:absolute;inset:16%;width:68%;height:68%;opacity:.92}
+  .stage{background:linear-gradient(180deg,#17100a,var(--panel))}
   /* ---- Jarvis hub: PocketPro builds on this laptop ---- */
   .hub{max-width:1280px;margin:0 auto;padding:0 18px 28px}
   .hub-panel{border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:20px}
@@ -147,7 +160,7 @@
   .screen-box video{width:100%;max-height:60vh;background:#000;border-radius:14px}
   .limits{color:var(--muted);font-size:14px;line-height:1.55;margin-top:14px;max-width:820px}
   @media (prefers-reduced-motion: reduce){
-    .ring,.ticks,.orb,.orb::after{animation:none !important}
+    .ring,.ticks,.orb,.orb::after,.kente-ring{animation:none !important}
     .orb{transition:none}
   }
 </style>
@@ -157,13 +170,19 @@
   <div class="brand">PocketPro<span>Root</span> · Jarvis</div>
   <a class="back" href="/">← Back to documents chat</a>
 </header>
+<div class="kente-band" aria-hidden="true"></div>
 
 <main class="layout">
   <section class="stage" aria-label="Jarvis talk stage">
     <div class="core-wrap" aria-hidden="true">
+      <div class="kente-ring"></div>
       <div class="ring r1"></div><div class="ticks"></div>
       <div class="ring r2"></div><div class="ring r3"></div>
-      <div class="orb" id="orb"></div>
+      <div class="orb" id="orb"><svg class="mark" viewBox="0 0 100 100" fill="none" stroke="#1a0f04" stroke-width="5" stroke-linecap="round" aria-hidden="true">
+        <path d="M50 88 V46"/><path d="M50 46 C50 30 38 24 30 30 C21 37 24 52 34 52 C42 52 44 42 38 39"/>
+        <path d="M50 46 C50 30 62 24 70 30 C79 37 76 52 66 52 C58 52 56 42 62 39"/>
+        <circle cx="50" cy="18" r="5" fill="#1a0f04" stroke="none"/>
+      </svg></div>
     </div>
     <div class="state-line">
       <div class="state-word" id="stateWord" role="status" aria-live="polite">Ready when you are</div>

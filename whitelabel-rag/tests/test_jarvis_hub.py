@@ -64,3 +64,12 @@ def test_root_ui_links_lcars_palette(app):
     resp = app.test_client().get("/")
     assert resp.status_code == 200
     assert b"pocketpro-lcars.css" in resp.data
+
+
+def test_afrocentric_jarvis_design(app):
+    data = _jarvis(app)
+    assert b"kente-band" in data
+    assert b"kente-ring" in data
+    assert b"--amber:#ffb347" in data
+    assert b"--bronze:#c98a4b" in data
+    assert b'class="mark"' in data
