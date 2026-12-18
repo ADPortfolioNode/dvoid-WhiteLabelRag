@@ -4,7 +4,7 @@ from app.main import main_bp  # use the package blueprint; a second Blueprint he
 
 @main_bp.route('/health', methods=['GET'])
 def health():
-    return jsonify({'status': 'ok'}), 200
+    return jsonify({'status': 'ok', 'app': 'PocketProRoot'}), 200
 
 @main_bp.route('/')
 def home():
