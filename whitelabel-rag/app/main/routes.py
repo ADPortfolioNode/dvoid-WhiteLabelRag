@@ -17,3 +17,8 @@ def chat():
 @main_bp.route('/assistants')
 def assistants():
     return render_template('industry-standard-components.html')
+
+@main_bp.route('/jarvis')
+def jarvis():
+    """Jarvis camera/audio talk interface, wired to POST /api/query."""
+    return render_template('jarvis.html')

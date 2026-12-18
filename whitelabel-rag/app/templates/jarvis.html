@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>PocketProRoot — Talk to Jarvis</title>
+<style>
+  :root{
+    --bg:#04070d; --panel:#0a111e; --panel2:#0d1626; --line:#1b2c47;
+    --ink:#e8f2ff; --muted:#93a9c4; --cyan:#39d5ff; --cyan-dim:#14708f;
+    --gold:#ffc857; --green:#3dff9e; --red:#ff5d73;
+    --state:var(--cyan);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;}
+  body{min-height:100vh;background:
+    radial-gradient(1100px 600px at 50% -10%, #0c2138 0%, transparent 60%),
+    radial-gradient(800px 500px at 85% 110%, #081a2e 0%, transparent 55%),
+    var(--bg);}
+  a{color:var(--cyan)}
+  .topbar{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line)}
+  .topbar .brand{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:15px}
+  .topbar .brand span{color:var(--cyan)}
+  .topbar .back{margin-left:auto;font-size:14px;text-decoration:none;border:1px solid var(--line);
+    padding:8px 14px;border-radius:999px;background:var(--panel)}
+  .layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:18px;
+    max-width:1280px;margin:0 auto;padding:18px}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}}
+  .stage{position:relative;border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,var(--panel2),var(--panel));
+    min-height:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:28px 18px}
+  .stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+    background:
+      repeating-linear-gradient(0deg,transparent 0 47px,rgba(57,213,255,.05) 47px 48px),
+      repeating-linear-gradient(90deg,transparent 0 47px,rgba(57,213,255,.05) 47px 48px);}
+  /* ---- Jarvis core: graphics defined by UI state ---- */
+  .core-wrap{position:relative;width:min(340px,72vw);aspect-ratio:1;display:grid;place-items:center}
+  .ring{position:absolute;border-radius:50%;border:1px solid color-mix(in srgb,var(--state) 55%,transparent)}
+  .ring.r1{inset:0;border-style:dashed;animation:spin 46s linear infinite}
+  .ring.r2{inset:9%;border-width:2px;border-color:transparent;border-top-color:var(--state);
+    border-bottom-color:color-mix(in srgb,var(--state) 35%,transparent);animation:spin 14s linear infinite}
+  .ring.r3{inset:19%;border-color:transparent;border-left-color:var(--state);
+    border-right-color:color-mix(in srgb,var(--state) 30%,transparent);animation:spin-rev 9s linear infinite}
+  .ticks{position:absolute;inset:4%;border-radius:50%;
+    background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--state) 70%,transparent) 0deg 1.2deg,transparent 1.2deg 10deg);
+    -webkit-mask:radial-gradient(circle,transparent 63%,#000 64%,#000 68%,transparent 69%);
+            mask:radial-gradient(circle,transparent 63%,#000 64%,#000 68%,transparent 69%);
+    animation:spin 90s linear infinite;opacity:.8}
+  .orb{position:relative;width:44%;aspect-ratio:1;border-radius:50%;
+    background:radial-gradient(circle at 38% 34%,#ffffff 0%,color-mix(in srgb,var(--state) 75%,#fff) 22%,
+      var(--state) 52%,color-mix(in srgb,var(--state) 35%,#001018) 82%,#000a12 100%);
+    box-shadow:0 0 44px color-mix(in srgb,var(--state) 65%,transparent),
+               0 0 130px color-mix(in srgb,var(--state) 35%,transparent),
+               inset 0 0 34px rgba(255,255,255,.35);
+    transform:scale(var(--orb-scale,1));transition:transform .08s linear}
+  .orb::after{content:"";position:absolute;inset:12%;border-radius:50%;
+    border:1px solid rgba(255,255,255,.55);border-top-color:transparent;animation:spin 5s linear infinite}
+  body[data-state="idle"]{--state:var(--cyan)}
+  body[data-state="listening"]{--state:var(--green)}
+  body[data-state="thinking"]{--state:var(--gold)}
+  body[data-state="speaking"]{--state:#7db4ff}
+  body[data-state="error"]{--state:var(--red)}
+  body[data-state="idle"] .orb{animation:breathe 4.6s ease-in-out infinite}
+  body[data-state="thinking"] .ring.r2{animation-duration:2.2s}
+  body[data-state="thinking"] .ring.r3{animation-duration:1.4s}
+  body[data-state="listening"] .ticks{animation-duration:18s}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes spin-rev{to{transform:rotate(-360deg)}}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  .state-line{margin-top:26px;text-align:center;position:relative}
+  .state-word{font-size:26px;font-weight:700;letter-spacing:.06em}
+  .state-help{color:var(--muted);margin-top:6px;font-size:15px;max-width:520px}
+  .heard{min-height:24px;margin-top:14px;color:var(--green);font-size:16px;text-align:center;position:relative}
+  /* mic level */
+  .level{width:min(420px,80%);height:10px;border:1px solid var(--line);border-radius:999px;
+    background:#060c16;margin-top:16px;overflow:hidden;position:relative}
+  .level-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--cyan-dim),var(--green));
+    border-radius:999px;transition:width .06s linear}
+  .level-label{color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-top:6px}
+  /* camera */
+  .cam{position:absolute;right:16px;bottom:16px;width:168px;aspect-ratio:4/3;border-radius:14px;overflow:hidden;
+    border:1px solid var(--line);background:#02050a;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .cam.on{display:block}
+  .cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .cam .cam-tag{position:absolute;left:8px;bottom:6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    background:rgba(0,0,0,.55);padding:2px 8px;border-radius:999px;color:#cfe8ff}
+  /* controls */
+  .controls{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px;position:relative}
+  button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);padding:13px 22px;font-size:16px}
+  button:hover{border-color:var(--cyan-dim)}
+  button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+  .talk{background:linear-gradient(180deg,#123a52,#0b2740);border-color:var(--cyan-dim);
+    font-size:19px;font-weight:700;padding:16px 34px;box-shadow:0 0 24px rgba(57,213,255,.25)}
+  .talk[aria-pressed="true"]{background:linear-gradient(180deg,#0d4d33,#083322);border-color:var(--green);
+    box-shadow:0 0 28px rgba(61,255,158,.35)}
+  .toggle[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+  .note{color:var(--muted);font-size:13.5px;text-align:center;margin-top:16px;max-width:560px;position:relative}
+  /* transcript */
+  .panel{border:1px solid var(--line);border-radius:22px;background:var(--panel);
+    display:flex;flex-direction:column;min-height:560px;max-height:calc(100vh - 130px)}
+  .panel h2{margin:0;padding:16px 18px 10px;font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .transcript{flex:1;overflow-y:auto;padding:6px 18px 14px;display:flex;flex-direction:column;gap:12px}
+  .msg{max-width:92%;padding:11px 14px;border-radius:16px;line-height:1.45;font-size:15.5px;white-space:pre-wrap;word-break:break-word}
+  .msg .who{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .msg.user{align-self:flex-end;background:#10334d;border:1px solid #1d4f73;border-bottom-right-radius:4px}
+  .msg.jarvis{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}
+  .msg.system{align-self:center;background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:13.5px;text-align:center}
+  .type-row{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}
+  .type-row input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:#060c16;
+    border:1px solid var(--line);border-radius:999px;padding:12px 18px;min-width:0}
+  .type-row input:focus{outline:3px solid var(--cyan-dim);outline-offset:1px}
+  @media (prefers-reduced-motion: reduce){
+    .ring,.ticks,.orb,.orb::after{animation:none !important}
+    .orb{transition:none}
+  }
+</style>
+</head>
+<body data-state="idle">
+<header class="topbar">
+  <div class="brand">PocketPro<span>Root</span> · Jarvis</div>
+  <a class="back" href="/">← Back to documents chat</a>
+</header>
+
+<main class="layout">
+  <section class="stage" aria-label="Jarvis talk stage">
+    <div class="core-wrap" aria-hidden="true">
+      <div class="ring r1"></div><div class="ticks"></div>
+      <div class="ring r2"></div><div class="ring r3"></div>
+      <div class="orb" id="orb"></div>
+    </div>
+    <div class="state-line">
+      <div class="state-word" id="stateWord" role="status" aria-live="polite">Ready when you are</div>
+      <div class="state-help" id="stateHelp">Tap Talk, say your question out loud, and Jarvis answers from your documents. Typing works too.</div>
+    </div>
+    <div class="heard" id="heard" aria-live="polite"></div>
+    <div class="level" aria-hidden="true"><div class="level-fill" id="levelFill"></div></div>
+    <div class="level-label">Microphone level</div>
+
+    <div class="controls">
+      <button type="button" class="talk" id="talkBtn" aria-pressed="false">Talk</button>
+      <button type="button" class="toggle" id="handsFreeBtn" aria-pressed="false">Hands-free: off</button>
+      <button type="button" class="toggle" id="cameraBtn" aria-pressed="false">Camera: off</button>
+      <button type="button" class="toggle" id="voiceBtn" aria-pressed="true">Voice replies: on</button>
+    </div>
+    <p class="note" id="permNote">Camera and microphone turn on only when you tap. Nothing is recorded or sent anywhere except your question to this app's document search. No camera? Jarvis still works with voice or typing.</p>
+
+    <div class="cam" id="camBox"><video id="camVideo" autoplay muted playsinline></video><span class="cam-tag">You</span></div>
+  </section>
+
+  <section class="panel" aria-label="Conversation">
+    <h2>Conversation</h2>
+    <div class="transcript" id="transcript"></div>
+    <form class="type-row" id="typeForm">
+      <input id="typeInput" type="text" autocomplete="off" placeholder="Or type your question here…" aria-label="Type your question" />
+      <button type="submit">Ask</button>
+    </form>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var STATES = {
+    idle:      {word:"Ready when you are", help:"Tap Talk, say your question out loud, and Jarvis answers from your documents. Typing works too."},
+    listening: {word:"Listening…",        help:"Speak now. Tap Talk again when you finish, or just pause."},
+    thinking:  {word:"Thinking…",         help:"Searching your documents for the answer."},
+    speaking:  {word:"Speaking",          help:"Tap Talk any time to interrupt and ask something else."},
+    error:     {word:"Something needs attention", help:"Read the note in the conversation, then try again or type your question."}
+  };
+  var state = "idle", handsFree = false, voiceReplies = true;
+  var stream = null, audioCtx = null, analyser = null, levelRaf = null;
+  var recognition = null, recognizing = false, finalHeard = "";
+  var orb = document.getElementById("orb");
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function setState(next, helpOverride){
+    state = next;
+    document.body.setAttribute("data-state", next);
+    document.getElementById("stateWord").textContent = STATES[next].word;
+    document.getElementById("stateHelp").textContent = helpOverride || STATES[next].help;
+    document.getElementById("talkBtn").setAttribute("aria-pressed", next === "listening" ? "true" : "false");
+    document.getElementById("talkBtn").textContent = next === "listening" ? "■ Stop" : "Talk";
+  }
+  function addMsg(text, who, label){
+    var box = document.getElementById("transcript");
+    var div = document.createElement("div");
+    div.className = "msg " + who;
+    if (label){
+      var s = document.createElement("span"); s.className = "who"; s.textContent = label; div.appendChild(s);
+    }
+    div.appendChild(document.createTextNode(text));
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    return div;
+  }
+
+  /* ---------- microphone level + orb reaction ---------- */
+  function startLevelMeter(mediaStream){
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var src = audioCtx.createMediaStreamSource(mediaStream);
+      analyser = audioCtx.createAnalyser(); analyser.fftSize = 512;
+      src.connect(analyser);
+      var data = new Uint8Array(analyser.frequencyBinCount);
+      var fill = document.getElementById("levelFill");
+      (function tick(){
+        analyser.getByteTimeDomainData(data);
+        var sum = 0;
+        for (var i = 0; i < data.length; i++){ var v = (data[i] - 128) / 128; sum += v * v; }
+        var level = Math.min(1, Math.sqrt(sum / data.length) * 3.2);
+        fill.style.width = Math.round(level * 100) + "%";
+        if (!reducedMotion && state === "listening"){
+          orb.style.setProperty("--orb-scale", (1 + level * 0.22).toFixed(3));
+        }
+        levelRaf = requestAnimationFrame(tick);
+      })();
+    }catch(e){ /* level meter is decoration; talk still works */ }
+  }
+  function stopLevelMeter(){
+    if (levelRaf) cancelAnimationFrame(levelRaf);
+    levelRaf = null;
+    document.getElementById("levelFill").style.width = "0%";
+    orb.style.setProperty("--orb-scale", "1");
+  }
+
+  /* ---------- camera (only on tap) ---------- */
+  var cameraOn = false;
+  document.getElementById("cameraBtn").addEventListener("click", function(){
+    var btn = this;
+    if (cameraOn){
+      if (stream) stream.getVideoTracks().forEach(function(t){ t.stop(); });
+      document.getElementById("camBox").classList.remove("on");
+      cameraOn = false; btn.setAttribute("aria-pressed","false"); btn.textContent = "Camera: off";
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      addMsg("This browser cannot open a camera here. Voice and typing still work.", "system");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({video:true}).then(function(s){
+      stream = s;
+      document.getElementById("camVideo").srcObject = s;
+      document.getElementById("camBox").classList.add("on");
+      cameraOn = true; btn.setAttribute("aria-pressed","true"); btn.textContent = "Camera: on";
+    }).catch(function(){
+      addMsg("Camera permission was not given, so the camera stays off. Voice and typing still work.", "system");
+    });
+  });
+
+  /* ---------- speech recognition ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function ensureRecognition(){
+    if (!SR || recognition) return recognition;
+    recognition = new SR();
+    recognition.lang = "en-US";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onresult = function(ev){
+      var interim = "";
+      for (var i = ev.resultIndex; i < ev.results.length; i++){
+        if (ev.results[i].isFinal) finalHeard += ev.results[i][0].transcript;
+        else interim += ev.results[i][0].transcript;
+      }
+      document.getElementById("heard").textContent = (finalHeard + interim).trim();
+    };
+    recognition.onerror = function(ev){
+      recognizing = false;
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        setState("error", "Microphone permission was not given. Allow the microphone in your browser, or type your question.");
+        addMsg("Microphone permission was not given. Jarvis cannot hear you until you allow it — typing works right now.", "system");
+      } else if (ev.error === "no-speech"){
+        setState("idle", "I did not hear anything. Tap Talk and try again, closer to the microphone.");
+      } else {
+        setState("idle");
+      }
+      stopLevelMeter();
+    };
+    recognition.onend = function(){
+      recognizing = false;
+      stopLevelMeter();
+      var q = finalHeard.trim(); finalHeard = "";
+      document.getElementById("heard").textContent = "";
+      if (q){ ask(q); }
+      else if (state === "listening"){ setState("idle"); }
+    };
+    return recognition;
+  }
+
+  function startListening(){
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    if (!SR){
+      setState("error", "This browser cannot turn speech into text. Type your question below — Jarvis still answers out loud.");
+      addMsg("Speech-to-text is not available in this browser (Chrome or Edge support it). Typing works, and voice replies still speak.", "system");
+      document.getElementById("typeInput").focus();
+      return;
+    }
+    ensureRecognition();
+    finalHeard = "";
+    setState("listening");
+    /* Mic level meter needs its own stream; permission prompt is the same tap. */
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+        startLevelMeter(s);
+        recognition._meterStream = s;
+      }).catch(function(){ /* recognition error handler reports plainly */ });
+    }
+    try{ recognition.start(); recognizing = true; }
+    catch(e){ setState("idle"); }
+  }
+  function stopListening(){
+    if (recognition && recognizing){ try{ recognition.stop(); }catch(e){} }
+    if (recognition && recognition._meterStream){
+      recognition._meterStream.getTracks().forEach(function(t){ t.stop(); });
+      recognition._meterStream = null;
+    }
+  }
+
+  document.getElementById("talkBtn").addEventListener("click", function(){
+    if (state === "listening"){ stopListening(); }
+    else { startListening(); }
+  });
+  document.getElementById("handsFreeBtn").addEventListener("click", function(){
+    handsFree = !handsFree;
+    this.setAttribute("aria-pressed", handsFree ? "true" : "false");
+    this.textContent = "Hands-free: " + (handsFree ? "on" : "off");
+    if (handsFree && state === "idle") startListening();
+    if (!handsFree && state === "listening") stopListening();
+  });
+  document.getElementById("voiceBtn").addEventListener("click", function(){
+    voiceReplies = !voiceReplies;
+    this.setAttribute("aria-pressed", voiceReplies ? "true" : "false");
+    this.textContent = "Voice replies: " + (voiceReplies ? "on" : "off");
+    if (!voiceReplies && window.speechSynthesis) speechSynthesis.cancel();
+    if (state === "speaking") setState("idle");
+  });
+
+  /* ---------- speaking ---------- */
+  function speak(text){
+    if (!voiceReplies || !window.speechSynthesis){ setState("idle"); maybeHandsFree(); return; }
+    speechSynthesis.cancel();
+    var clean = text.replace(/[*_`#>]/g, "").slice(0, 1200);
+    var utter = new SpeechSynthesisUtterance(clean);
+    utter.rate = 1.02;
+    var pulse = null;
+    utter.onstart = function(){
+      setState("speaking");
+      if (!reducedMotion){
+        var t = 0;
+        pulse = setInterval(function(){
+          t += 0.35;
+          orb.style.setProperty("--orb-scale", (1 + Math.abs(Math.sin(t)) * 0.09).toFixed(3));
+        }, 90);
+      }
+    };
+    utter.onend = utter.onerror = function(){
+      if (pulse) clearInterval(pulse);
+      orb.style.setProperty("--orb-scale", "1");
+      if (state === "speaking") setState("idle");
+      maybeHandsFree();
+    };
+    speechSynthesis.speak(utter);
+  }
+  function maybeHandsFree(){
+    if (handsFree && state === "idle"){
+      setTimeout(function(){ if (handsFree && state === "idle") startListening(); }, 450);
+    }
+  }
+
+  /* ---------- ask the real RAG backend ---------- */
+  function ask(question){
+    addMsg(question, "user", "You");
+    setState("thinking");
+    fetch("/api/query", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({query: question, workflow_type: "basic"})
+    }).then(function(res){ return res.json(); })
+    .then(function(data){
+      var rag = (data && data.rag_response) || {};
+      if (rag.error){
+        var msg = rag.text || "The document search reported a problem. Try again in a moment.";
+        addMsg(msg, "jarvis", "Jarvis");
+        setState("error", "The answer service reported a problem. The note is in the conversation.");
+        speak(msg);
+      } else {
+        var text = rag.text || "No answer came back from your documents for that question.";
+        addMsg(text, "jarvis", "Jarvis");
+        speak(text);
+      }
+    }).catch(function(){
+      var msg = "Jarvis could not reach the answer service. Is the PocketProRoot server still running?";
+      addMsg(msg, "jarvis", "Jarvis");
+      setState("error", "Could not reach the answer service. Check the server, then tap Talk again.");
+    });
+  }
+
+  document.getElementById("typeForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var input = document.getElementById("typeInput");
+    var q = input.value.trim();
+    if (!q) return;
+    input.value = "";
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    ask(q);
+  });
+
+  addMsg("Hello. I am Jarvis, the voice of PocketProRoot. Tap Talk and ask about your documents, or type below.", "jarvis", "Jarvis");
+  if (!SR){
+    addMsg("Note: this browser has no speech-to-text, so Talk will ask you to type. Chrome or Edge can hear you. Voice replies work here either way.", "system");
+  }
+})();
+</script>
+</body>
+</html>
