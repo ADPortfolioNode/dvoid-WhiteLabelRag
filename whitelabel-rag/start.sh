@@ -5,7 +5,7 @@ set -euo pipefail
 # Same pattern as the other projects: one command, persistent data
 # (named volumes are never wiped by this script), silo-safe ports.
 #
-# Usage: ./start.sh [--build] [--rebuild] [--no-build] [--test] [--down]
+# Usage: ./start.sh [--build] [--rebuild] [--no-build] [--test] [--nginx] [--down]
 #   (default)  start the stack (cached build; builds if the image is missing)
 #   --build    forced --no-cache rebuild, then start
 #   --rebuild  cached rebuild (reuses the pip/apt layers; use after a
@@ -27,6 +27,7 @@ cd "$SCRIPT_DIR"
 . "${SCRIPT_DIR}/scripts/resolve_host_ports.sh"
 
 COMPOSE_FILE="docker-compose.yml"
+COMPOSE_PROJECT="pocketproroot"
 APP_CONTAINER="whitelabel-rag-app"
 COMPOSE_CMD_ARRAY=()
 COMPOSE_CMD=""
@@ -34,9 +35,9 @@ COMPOSE_CMD=""
 choose_compose_command() {
     # Prefer 'docker compose' (v2) but fall back to 'docker-compose' (v1).
     if command docker compose version >/dev/null 2>&1; then
-        COMPOSE_CMD_ARRAY=(docker compose -f "${COMPOSE_FILE}")
+        COMPOSE_CMD_ARRAY=(docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}")
     elif command -v docker-compose >/dev/null 2>&1 && command docker-compose version >/dev/null 2>&1; then
-        COMPOSE_CMD_ARRAY=(docker-compose -f "${COMPOSE_FILE}")
+        COMPOSE_CMD_ARRAY=(docker-compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}")
     else
         echo "ERROR: Neither 'docker compose' nor 'docker-compose' is available." >&2
         echo "Install Docker Desktop (https://www.docker.com/products/docker-desktop) and make sure it is running." >&2
@@ -71,10 +72,31 @@ check_env() {
     # Compose reads .env itself for interpolation; load it here too so
     # the port resolver sees a preset PORT and we can check the key.
     if [ -f .env ]; then
-        set -a
-        # shellcheck disable=SC1091
-        . ./.env
-        set +a
+        # Parse .env as plain KEY=VALUE lines. Never source it:
+        # .env is data, not shell code, and must not execute.
+        local line key value
+        while IFS= read -r line || [ -n "$line" ]; do
+            case "$line" in
+                ''|'#'*) continue ;;
+                export\ *) line="${line#export }" ;;
+            esac
+            case "$line" in *=*) ;; *) continue ;; esac
+            key="${line%%=*}"
+            value="${line#*=}"
+            key="$(printf '%s' "$key" | tr -d ' \t\r')"
+            value="$(printf '%s' "$value" | sed -e 's/\r$//')"
+            case "$value" in
+                \"*\") value="${value#\"}"; value="${value%\"}" ;;
+                \'*\') value="${value#\'}"; value="${value%\'}" ;;
+            esac
+            case "$key" in
+                ''|*[!A-Za-z0-9_]*) continue ;;
+            esac
+            # A value already set in the shell wins over .env.
+            if [ -z "${!key:-}" ]; then
+                export "${key}=${value}"
+            fi
+        done < .env
     fi
     if [ -z "${GEMINI_API_KEY:-}" ]; then
         echo "ERROR: GEMINI_API_KEY is not set." >&2
@@ -126,8 +148,11 @@ wait_for_app() {
     echo "Waiting for http://127.0.0.1:${port}/health ..."
     for i in $(seq 1 "${max_checks}"); do
         if curl -s -f --max-time "${interval}" "http://127.0.0.1:${port}/health" >/dev/null 2>&1; then
-            echo "✓ App answers /health."
-            return 0
+            if check_app_identity "${port}"; then
+                echo "✓ PocketProRoot answers /health and identified itself."
+                return 0
+            fi
+            return 1
         fi
         if [ "$i" -eq "${max_checks}" ]; then
             echo "✗ ERROR: Timed out waiting for /health on port ${port}." >&2
@@ -142,7 +167,7 @@ print_success() {
     local port="$1"
     echo ""
     echo "================================================="
-    echo "✓ WhiteLabelRAG Started Successfully"
+    echo "✓ PocketProRoot Started Successfully"
     echo "================================================="
     echo ""
     echo "  App: http://127.0.0.1:${port}"
@@ -162,6 +187,7 @@ BUILD=false
 REBUILD=false
 DOWN=false
 TEST_REQUESTED=false
+NGINX=false
 
 while [ "${#}" -gt 0 ]; do
     case "$1" in
@@ -170,25 +196,31 @@ while [ "${#}" -gt 0 ]; do
         --no-build) BUILD=false; shift ;;
         --down) DOWN=true; shift ;;
         --test) TEST_REQUESTED=true; shift ;;
+        --nginx) NGINX=true; shift ;;
         -h|--help)
-            echo "Usage: $0 [--build] [--rebuild] [--no-build] [--test] [--down]"
+            echo "Usage: $0 [--build] [--rebuild] [--no-build] [--test] [--nginx] [--down]"
             echo "  (default)  start the stack"
             echo "  --build    forced --no-cache rebuild, then start"
             echo "  --rebuild  cached rebuild, then start"
             echo "  --no-build start without building (default)"
             echo "  --test     monitored startup: wait for /health, report PASS/FAIL"
+            echo "  --nginx    also start the nginx web proxy (its ports bump if busy)"
             echo "  --down     stop the stack (data is kept)"
             exit 0
             ;;
-        *) echo "Unknown arg: $1" >&2; echo "Usage: $0 [--build] [--rebuild] [--no-build] [--test] [--down]" >&2; exit 2 ;;
+        *) echo "Unknown arg: $1" >&2; echo "Usage: $0 [--build] [--rebuild] [--no-build] [--test] [--nginx] [--down]" >&2; exit 2 ;;
     esac
 done
 
 choose_compose_command
 
+if [ "${NGINX}" = true ]; then
+    export COMPOSE_PROFILES="${COMPOSE_PROFILES:+${COMPOSE_PROFILES},}nginx"
+fi
+
 if [ "${DOWN}" = true ]; then
     echo "Stopping WhiteLabelRAG (data is kept in the named volumes)..."
-    compose_cmd down --remove-orphans
+    compose_cmd down
     echo "✓ Stack is down."
     exit 0
 fi
@@ -204,7 +236,7 @@ resolve_compose_host_ports || {
 echo "App host port: ${PORT}"
 
 echo "Stopping any running WhiteLabelRAG containers to clear ports..."
-compose_cmd down --remove-orphans 2>/dev/null || true
+compose_cmd down 2>/dev/null || true
 sleep 2
 
 # Re-check right before starting: a holder may have appeared meanwhile.

@@ -1,0 +1,159 @@
+"""PocketPro port-conflict standard tests for start.sh.
+
+Plain-words contract: bind-tested ports, busy bumps +1 and stops
+nothing else, invalid/untestable refused plainly, identity check
+names PocketProRoot, compose project pinned, .env parsed not run.
+"""
+import json
+import os
+import socket
+import subprocess
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RESOLVER = ROOT / "scripts" / "resolve_host_ports.sh"
+START = ROOT / "start.sh"
+COMPOSE = ROOT / "docker-compose.yml"
+
+
+def run_resolver(script, env_extra=None, path=None):
+    env = dict(os.environ)
+    # Keep docker out of the way: a stub that reports no containers.
+    env.pop("PORT", None)
+    env.pop("COMPOSE_PROFILES", None)
+    if env_extra:
+        env.update(env_extra)
+    if path is not None:
+        env["PATH"] = path
+    return subprocess.run(
+        ["/bin/bash", "-c", f'. "{RESOLVER}"; {script}'],
+        capture_output=True, text=True, env=env, timeout=60,
+    )
+
+
+def free_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def test_free_preset_port_is_kept():
+    port = free_port()
+    r = run_resolver(
+        'resolve_compose_host_port PORT 5000 "the app" && echo "GOT=$PORT"',
+        {"PORT": str(port)},
+    )
+    assert r.returncode == 0, r.stderr
+    assert f"GOT={port}" in r.stdout
+
+
+def test_busy_port_bumps_and_stops_nothing():
+    holder = socket.socket()
+    holder.bind(("0.0.0.0", 0))
+    holder.listen(1)
+    port = holder.getsockname()[1]
+    try:
+        r = run_resolver(
+            'resolve_compose_host_port PORT 5000 "the app" && echo "GOT=$PORT"',
+            {"PORT": str(port)},
+        )
+        assert r.returncode == 0, r.stderr
+        assert f"GOT={port + 1}" in r.stdout
+        assert "is busy" in r.stderr
+        assert "Nothing else was stopped" in r.stderr
+        # The foreign holder is untouched and still listening.
+        holder.settimeout(2)
+        assert holder.getsockname()[1] == port
+    finally:
+        holder.close()
+
+
+def test_invalid_preset_port_refused_plainly():
+    for bad in ("abc", "0", "70000", "-1"):
+        r = run_resolver(
+            'resolve_compose_host_port PORT 5000 "the app"',
+            {"PORT": bad},
+        )
+        assert r.returncode != 0
+        assert "not a usable port number" in r.stderr
+
+
+def test_untestable_port_refused_not_guessed(tmp_path):
+    # PATH with no python/ss/netstat/docker: resolver must refuse.
+    empty = tmp_path / "emptybin"
+    empty.mkdir()
+    r = run_resolver(
+        'resolve_compose_host_port PORT 5000 "the app"',
+        {"PORT": str(free_port())},
+        path=str(empty),
+    )
+    assert r.returncode != 0
+    assert "Refusing to guess" in r.stderr
+
+
+def _serve(body):
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            data = body.encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *a):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    return srv, srv.server_address[1]
+
+
+def test_identity_check_names_pocketproroot():
+    srv, port = _serve(json.dumps({"status": "ok", "app": "PocketProRoot"}))
+    try:
+        r = run_resolver(f"check_app_identity {port}")
+        assert r.returncode == 0, r.stderr
+    finally:
+        srv.shutdown()
+
+
+def test_identity_check_rejects_foreign_app():
+    srv, port = _serve(json.dumps({"status": "ok", "app": "SomeOtherApp"}))
+    try:
+        r = run_resolver(f"check_app_identity {port}")
+        assert r.returncode != 0
+        assert "did not identify itself as PocketProRoot" in r.stderr
+    finally:
+        srv.shutdown()
+
+
+def test_health_endpoint_identifies_app(app):
+    client = app.test_client()
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["status"] == "ok"
+    assert data["app"] == "PocketProRoot"
+
+
+def test_compose_project_pinned_and_nginx_ports_parameterized():
+    text = COMPOSE.read_text()
+    assert text.startswith("name: pocketproroot")
+    assert "${NGINX_HTTP_PORT:-80}:80" in text
+    assert "${NGINX_HTTPS_PORT:-443}:443" in text
+    assert '"80:80"' not in text
+    assert '"443:443"' not in text
+
+
+def test_start_sh_never_removes_orphans_or_sources_env():
+    text = START.read_text()
+    assert "--remove-orphans" not in text
+    assert ". ./.env" not in text
+    assert 'COMPOSE_PROJECT="pocketproroot"' in text
+    assert "check_app_identity" in text
