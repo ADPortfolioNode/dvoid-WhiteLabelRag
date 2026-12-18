@@ -1,0 +1,34 @@
+/* PocketPro LCARS palette — brand tokens inspired by Star Trek LCARS + Jarvis.
+   Black ground, rounded pill panels, orange/gold/lavender/blue blocks.
+   Text on color blocks is black (contrast-checked); text on black is warm white. */
+:root{
+  --pp-black:#000000;
+  --pp-panel:#0d0d12;
+  --pp-panel-2:#14141c;
+  --pp-line:#2a2a3a;
+  --pp-ink:#f5efe6;
+  --pp-muted:#c9c2b4;
+  --pp-orange:#ff9c00;
+  --pp-gold:#ffcc66;
+  --pp-lavender:#cc99cc;
+  --pp-blue:#9999ff;
+  --pp-sky:#66ccff;
+  --pp-red:#cc6666;
+  --pp-green:#66cc99;
+  --pp-on-color:#000000;
+  --pp-pill:999px;
+  --pp-radius:22px;
+}
+body{background:var(--pp-black);color:var(--pp-ink)}
+a{color:var(--pp-sky)}
+/* LCARS segmented bar */
+.pp-segbar{display:flex;gap:6px;height:14px;margin:10px 0}
+.pp-segbar span{border-radius:var(--pp-pill)}
+.pp-segbar .s1{flex:3;background:var(--pp-orange)}
+.pp-segbar .s2{flex:1;background:var(--pp-lavender)}
+.pp-segbar .s3{flex:2;background:var(--pp-blue)}
+.pp-segbar .s4{flex:1;background:var(--pp-gold)}
+.pp-segbar .s5{flex:4;background:var(--pp-red)}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+}
