@@ -99,6 +99,7 @@
 
         <!-- Main shell: stepped centered column; right context rail at xl+. -->
         <div class="app-shell">
+            <div class="wifi-link wifi-bar" data-wifi-link>📱 Open on your phone (same WiFi): checking…</div>
             <div class="workflow-bar d-none d-md-flex">
                 <span class="workflow-label">Workflow: <strong id="workflowCurrentLabel">Basic RAG</strong></span>
                 <div class="dropdown workflow-switcher-wrap d-none d-xl-block">
@@ -218,6 +219,7 @@
     </footer>
 
     <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/wifi-link.js"></script>
     <script>
         // RAG workflows: the four real backend modes. The copy matches what
         // rag_manager actually does for each one; the label is what Chat shows.

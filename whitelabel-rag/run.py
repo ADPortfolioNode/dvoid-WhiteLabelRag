@@ -85,7 +85,8 @@ if __name__ == '__main__':
         
         socketio.run(
             app,
-            host='127.0.0.1',
+            # 0.0.0.0 so the WiFi phone link works on a trusted network.
+            host='0.0.0.0',
             port=port,
             debug=debug,
             use_reloader=False,

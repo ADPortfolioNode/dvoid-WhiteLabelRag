@@ -23,9 +23,11 @@
     radial-gradient(800px 500px at 85% 110%, #120a1a 0%, transparent 55%),
     var(--bg);}
   a{color:var(--cyan)}
-  .topbar{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line)}
+  .topbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:14px 20px;border-bottom:1px solid var(--line)}
   .topbar .brand{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:15px}
   .topbar .brand span{color:var(--orange)}
+  .topbar .wifi-link{font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+  .topbar .wifi-link a{color:var(--cyan);font-weight:700;text-decoration:underline;text-underline-offset:2px}
   .topbar .back{margin-left:auto;font-size:14px;text-decoration:none;border:1px solid var(--line);
     padding:8px 14px;border-radius:999px;background:var(--panel)}
   .layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:18px;
@@ -150,8 +152,11 @@
   .pill.not-running{background:var(--red);color:var(--on-color)}
   .pill.checking{background:var(--blue);color:var(--on-color)}
   .app-card .open-btn{text-align:center;text-decoration:none;border-radius:999px;padding:11px 18px;
-    font-weight:700;background:var(--orange);color:var(--on-color)}
+    font-weight:700;background:var(--orange);color:var(--on-color);overflow-wrap:anywhere;line-height:1.4}
+  .app-card .open-btn.wifi-btn{background:var(--gold)}
+  .app-card .open-btn.local-btn{background:var(--blue)}
   .app-card .open-btn.disabled{background:var(--line);color:var(--muted);pointer-events:none}
+  .app-card .link-note{color:var(--muted);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
   .app-card code{display:block;background:#000;border:1px solid var(--line);border-radius:12px;
     padding:9px 11px;font-size:12.5px;color:var(--gold);white-space:pre-wrap;word-break:break-all}
   .hub-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
@@ -168,6 +173,7 @@
 <body data-state="idle">
 <header class="topbar">
   <div class="brand">PocketPro<span>Root</span> · Jarvis</div>
+  <div class="wifi-link" data-wifi-link>📱 Open on your phone (same WiFi): checking…</div>
   <a class="back" href="/">← Back to documents chat</a>
 </header>
 <div class="kente-band" aria-hidden="true"></div>
@@ -217,7 +223,7 @@
   <div class="hub-panel">
     <h2>Your PocketPro <span>builds</span></h2>
     <div class="segbar" aria-hidden="true"><span class="s1"></span><span class="s2"></span><span class="s3"></span><span class="s4"></span><span class="s5"></span></div>
-    <p class="hub-help">Jarvis checks each build on <strong>this laptop only</strong> and tells you plainly what is running. Say or type <strong>“what's running?”</strong> or <strong>“open DeoShop”</strong>. If a build is not running, its card shows the exact command to start it — Jarvis cannot start apps for you from the browser.</p>
+    <p class="hub-help">Jarvis checks each build on <strong>this laptop only</strong> and tells you plainly what is running. Every <strong>Running</strong> card has two clickable links: <strong>📱 Open on your phone (same WiFi)</strong> and <strong>💻 On this computer</strong> (localhost), both at the port that build is really on. Say or type <strong>“what's running?”</strong> or <strong>“open DeoShop”</strong>. If a build is not running, its card shows the exact command to start it — Jarvis cannot start apps for you from the browser.</p>
     <div class="app-grid" id="appGrid"></div>
     <div class="hub-actions">
       <button type="button" id="checkAppsBtn">Check again</button>
@@ -228,11 +234,12 @@
       <video id="screenVideo" autoplay muted playsinline></video>
       <p class="limits">This is a live view of the screen or window <strong>you</strong> picked. Jarvis can see it here in this page — Jarvis cannot click, type, or control your laptop, and nothing is sent anywhere. Stop any time with “Stop showing” or the browser's own stop button.</p>
     </div>
-    <p class="limits" id="hubLimits">Honest limits: checking happens from your browser to this laptop (localhost) — no outside scanning, no passwords. “Running” means the app answered and named itself. “Something is answering” means a program replied on that port but Jarvis could not confirm which one. Ports can move up by one when busy, so Jarvis checks the next few ports too.</p>
+    <p class="limits" id="hubLimits">Honest limits: checking happens from your browser to this laptop (localhost) — no outside scanning, no passwords. “Running” means the app answered and named itself; only then does its card get a WiFi phone link. “Something is answering” means a program replied on that port but Jarvis could not confirm which one, so no WiFi link is shown for it. Anyone on the same WiFi can open a phone link too — only use it on a network you trust. Ports can move up by one when busy, so Jarvis checks the next few ports too, and the links use the port each build was really found on.</p>
   </div>
 </section>
 
 
+<script src="/static/js/wifi-link.js"></script>
 <script>
 (function(){
   "use strict";
@@ -502,6 +509,13 @@
      health:"/api/health", expect:"PocketProSBA", start:"cd PocketProSBA\n./start.sh --build", aliases:["sba","grants","small business"]}
   ];
   var appState = {}; /* name -> {status, port} */
+  /* This computer's WiFi/LAN address, supplied by the PocketProRoot
+     backend (start.sh detected it on the host). Null = not known, so
+     Running cards show the plain fallback instead of a WiFi link. */
+  var lanIp = null;
+  if (window.PocketProWifiLanIp){
+    window.PocketProWifiLanIp.then(function(ip){ lanIp = ip; renderApps(); });
+  }
 
   function probeOnce(app, offset){
     var port = app.probePort + offset;
@@ -555,9 +569,26 @@
       var html = '<div class="app-name">' + app.name + '</div>' +
         '<span class="pill ' + st.status + '">' + statusWords(st.status) + '</span>' +
         '<div class="app-what">' + app.what + '</div>';
-      if (st.status === "running" || st.status === "answering"){
-        html += '<a class="open-btn" target="_blank" rel="noopener" href="http://localhost:' +
-                openPort + '">Open ' + app.name + '</a>';
+      if (st.status === "running"){
+        /* Identity-confirmed: clickable WiFi link + clickable localhost
+           link, both at the actual running frontend port. */
+        if (lanIp){
+          var wifiUrl = "http://" + lanIp + ":" + openPort;
+          html += '<a class="open-btn wifi-btn" target="_blank" rel="noopener" href="' + wifiUrl +
+                  '">📱 Open on your phone (same WiFi): ' + wifiUrl + '</a>';
+        } else {
+          html += '<div class="link-note">📱 Open on your phone (same WiFi): could not find your WiFi address — use the localhost link on this computer</div>';
+        }
+        var localUrl = "http://localhost:" + openPort;
+        html += '<a class="open-btn local-btn" target="_blank" rel="noopener" href="' + localUrl +
+                '">💻 On this computer: ' + localUrl + '</a>';
+      } else if (st.status === "answering"){
+        /* Not identity-confirmed: localhost only, clearly unconfirmed,
+           and no WiFi link until the build names itself. */
+        var answerUrl = "http://localhost:" + openPort;
+        html += '<a class="open-btn local-btn" target="_blank" rel="noopener" href="' + answerUrl +
+                '">💻 Open (not confirmed): ' + answerUrl + '</a>' +
+                '<div class="link-note">Something answered but did not name itself, so no WiFi link yet — check again after it finishes starting.</div>';
       } else if (st.status === "not-running"){
         html += '<span class="open-btn disabled">Open ' + app.name + '</span>' +
                 '<div class="app-what">Start it in Git Bash:</div><code>' + app.start + '</code>';
