@@ -67,8 +67,7 @@ def run_server():
         # Start the server
         socketio.run(
             app,
-            # 0.0.0.0 so the WiFi phone link works on a trusted network.
-            host='0.0.0.0',
+            host='127.0.0.1',
             port=port,
             debug=False,  # Disable debug to avoid reloader issues
             use_reloader=False,

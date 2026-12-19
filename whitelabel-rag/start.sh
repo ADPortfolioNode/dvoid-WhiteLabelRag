@@ -19,20 +19,14 @@ set -euo pipefail
 # If port 5000 is held by another app, the host port bumps to 5001..5010
 # and the app still starts; a stale WhiteLabelRAG container is stopped
 # instead and the port is kept.
-# On success it also prints "Open on your phone (same WiFi):" with this
-# computer's LAN address at the resolved port (POCKETPROOT_LAN_IP
-# overrides detection), and passes that address into the app so the
-# in-app header link and the Jarvis hub cards can show clickable WiFi
-# links. Anyone on the same WiFi can open that link — trusted networks
-# only.
+# The app is published on 127.0.0.1 only — this computer, not the
+# local network.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 # shellcheck source=scripts/resolve_host_ports.sh
 . "${SCRIPT_DIR}/scripts/resolve_host_ports.sh"
-# shellcheck source=scripts/wifi_link.sh
-. "${SCRIPT_DIR}/scripts/wifi_link.sh"
 
 COMPOSE_FILE="docker-compose.yml"
 COMPOSE_PROJECT="pocketproroot"
@@ -179,7 +173,6 @@ print_success() {
     echo "================================================="
     echo ""
     echo "  App: http://127.0.0.1:${port}"
-    print_wifi_link "${port}"
     echo "  Health: http://127.0.0.1:${port}/health"
     echo ""
     echo "Container status:"
@@ -237,17 +230,6 @@ fi
 check_docker
 check_env
 echo ""
-
-# WiFi phone link: detect this computer's LAN address on the host
-# (bounded, never fatal) and export it so Compose passes it into the
-# app for the clickable header/hub links. POCKETPROOT_LAN_IP already
-# set in the shell or .env wins when it holds a usable address.
-LAN_IP="$(detect_lan_ip || true)"
-if [ -n "${LAN_IP}" ]; then
-    export POCKETPROOT_LAN_IP="${LAN_IP}"
-else
-    export POCKETPROOT_LAN_IP=""
-fi
 
 # Build first, separately, so the port check below runs immediately
 # before start — a holder appearing during a long build (another
