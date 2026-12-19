@@ -41,9 +41,12 @@ def create_app(config_name=None):
     upload_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), app.config['UPLOAD_FOLDER'])
     os.makedirs(upload_path, exist_ok=True)
     
-    # Enable CORS
+    # Enable CORS. /health too: the Jarvis hub probes it from the
+    # browser (possibly a 127.0.0.1 origin) and "Running" requires
+    # reading the identity answer, not just any reply.
     CORS(app, resources={
         r"/api/*": {"origins": "*"},
+        r"/health": {"origins": "*"},
         r"/socket.io/*": {"origins": "*"}
     })
     
