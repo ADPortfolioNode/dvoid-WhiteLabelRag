@@ -7,12 +7,11 @@ services:
       dockerfile: Dockerfile
     container_name: whitelabel-rag-app
     ports:
-      - "0.0.0.0:${PORT:-5000}:5000"
+      - "127.0.0.1:${PORT:-5000}:5000"
     environment:
       - GEMINI_API_KEY=${GEMINI_API_KEY:?GEMINI_API_KEY environment variable is required}
       - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
       - INTERNET_SEARCH_ENGINE_ID=${INTERNET_SEARCH_ENGINE_ID:-}
-      - POCKETPROOT_LAN_IP=${POCKETPROOT_LAN_IP:-}
       - FLASK_ENV=production
       - SECRET_KEY=${SECRET_KEY:-}
       - CHROMA_DB_PATH=/app/chromadb_data

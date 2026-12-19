@@ -160,8 +160,8 @@ def test_start_sh_never_removes_orphans_or_sources_env():
 
 
 def test_loopback_only_holder_bumps():
-    # Compose publishes 0.0.0.0; a holder on 127.0.0.1 only must still
-    # read busy (both wildcard and loopback are bind-tested).
+    # Compose publishes 127.0.0.1 only; a holder on 127.0.0.1 only must
+    # still read busy (both wildcard and loopback are bind-tested).
     holder = socket.socket()
     holder.bind(("127.0.0.1", 0))
     holder.listen(1)
@@ -212,3 +212,20 @@ def test_start_sh_port_standard_shape():
     # Compose-up +1 retry on port-allocated, bounded, plain busy words.
     assert "port is already allocated" in start
     assert "attempt" in start and "is busy — using" in start
+
+
+def test_localhost_only_no_wifi_links():
+    # WiFi/LAN links removed (Deo 2026-12-19): localhost only.
+    start = START.read_text()
+    compose = COMPOSE.read_text()
+    dev = (ROOT / "docker-compose.dev.yml").read_text()
+    for text in (start, compose, dev):
+        assert "wifi" not in text.lower()
+        assert "lan_ip" not in text.lower()
+    assert '"127.0.0.1:${PORT:-5000}:5000"' in compose
+    assert '"127.0.0.1:${PORT:-5000}:5000"' in dev
+    assert "host='127.0.0.1'" in (ROOT / "run.py").read_text()
+    assert "host='127.0.0.1'" in (ROOT / "run_stable.py").read_text()
+    assert not (ROOT / "scripts" / "wifi_link.sh").exists()
+    assert not (ROOT / "app" / "services" / "wifi_link.py").exists()
+    assert not (ROOT / "app" / "static" / "js" / "wifi-link.js").exists()

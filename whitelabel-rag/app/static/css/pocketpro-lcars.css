@@ -40,21 +40,3 @@ a{color:var(--pp-sky)}
 
 /* Kente-inspired geometric band (abstract, respectful) */
 .pp-kente-band{height:16px;background:repeating-linear-gradient(90deg,var(--pp-gold) 0 26px,#000 26px 30px,var(--pp-kente-rust) 30px 52px,#000 52px 56px,var(--pp-kente-green) 56px 78px,#000 78px 82px,var(--pp-bronze) 82px 104px,#000 104px 108px)}
-
-/* Clickable WiFi phone link (header). Inherits the surrounding
-   text color so it stays readable on the light home page and on the
-   black Jarvis page; the underline + weight mark it as a link. */
-.wifi-link{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
-.wifi-link a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}
-.wifi-link a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
-/* Home header WiFi bar: own row at the top of the app shell, visible
-   at every width. Warm white + sky link on the black ground. */
-.wifi-bar{padding:10px 4px;border-bottom:1px solid var(--pp-line);color:var(--pp-ink)}
-.wifi-bar a{color:var(--pp-sky)}
-@media (min-width:1200px){
-  .app-shell{grid-template-rows:auto auto 1fr}
-  .wifi-bar{grid-column:1;grid-row:1}
-  .workflow-bar{grid-row:2}
-  #chatSection,#helpSection,#ragWorkflowSection{grid-row:3}
-  .context-rail{grid-row:1 / span 3}
-}
