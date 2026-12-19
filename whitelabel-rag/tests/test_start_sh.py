@@ -157,3 +157,58 @@ def test_start_sh_never_removes_orphans_or_sources_env():
     assert ". ./.env" not in text
     assert 'COMPOSE_PROJECT="pocketproroot"' in text
     assert "check_app_identity" in text
+
+
+def test_loopback_only_holder_bumps():
+    # Compose publishes 0.0.0.0; a holder on 127.0.0.1 only must still
+    # read busy (both wildcard and loopback are bind-tested).
+    holder = socket.socket()
+    holder.bind(("127.0.0.1", 0))
+    holder.listen(1)
+    port = holder.getsockname()[1]
+    try:
+        r = run_resolver(
+            'resolve_compose_host_port PORT 5000 "the app" && echo "GOT=$PORT"',
+            {"PORT": str(port)},
+        )
+        assert r.returncode == 0, r.stderr
+        assert f"GOT={port + 1}" in r.stdout
+        assert "is busy" in r.stderr
+    finally:
+        holder.close()
+
+
+def test_windows_python_stub_is_skipped(tmp_path):
+    # A python3 that hangs/fails (Microsoft Store stub) must never be
+    # trusted: candidates are proven with a bounded real run, py/python
+    # before python3.
+    import shutil, stat
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    stub = bindir / "python3"
+    stub.write_text("#!/bin/sh\nsleep 30\n")
+    stub.chmod(stub.stat().st_mode | stat.S_IEXEC)
+    real = shutil.which("python3")
+    (bindir / "python").symlink_to(real)
+    port = free_port()
+    r = run_resolver(
+        'resolve_compose_host_port PORT 5000 "the app" && echo "GOT=$PORT"',
+        {"PORT": str(port)},
+        path=f"{bindir}:{os.environ['PATH']}",
+    )
+    assert r.returncode == 0, r.stderr
+    assert f"GOT={port}" in r.stdout
+
+
+def test_start_sh_port_standard_shape():
+    start = START.read_text()
+    resolver = RESOLVER.read_text()
+    # Both binds probed; stub-safe proven Python; bounded waits.
+    assert 'for host in ("0.0.0.0", "127.0.0.1")' in resolver
+    assert "for cand in py python python3" in resolver
+    assert "wlr_run_bounded" in resolver and "wlr_run_bounded" in start
+    # Build separate, before the final resolve; re-resolve before up.
+    assert start.index("compose_cmd build") < start.index("resolve_compose_host_ports")
+    # Compose-up +1 retry on port-allocated, bounded, plain busy words.
+    assert "port is already allocated" in start
+    assert "attempt" in start and "is busy — using" in start

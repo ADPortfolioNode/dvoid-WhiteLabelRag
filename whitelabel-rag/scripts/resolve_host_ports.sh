@@ -17,6 +17,47 @@
 WLR_OWN_MATCH="whitelabel-rag"
 WLR_APP_NAME="PocketProRoot"
 WLR_RESERVED_PORTS=""  # ports already resolved this run; never reused
+WLR_PYTHON=""          # proven-working Python (never the Store stub)
+WLR_PYTHON_CHECKED=""
+
+# Bounded runner: wlr_run_bounded SECONDS command... (124 = timed out).
+# Every external wait in start.sh/resolver goes through this so a stuck
+# Docker/Python/PowerShell can never lock startup up silently.
+wlr_run_bounded() {
+    local limit="$1"; shift
+    # timeout(1) cannot run shell functions (e.g. compose_cmd), so those
+    # take the background path below; external commands use timeout.
+    if [ "$(type -t "$1" 2>/dev/null)" != "function" ]; then
+        if command -v timeout >/dev/null 2>&1; then timeout "$limit" "$@"; return $?; fi
+        if command -v gtimeout >/dev/null 2>&1; then gtimeout "$limit" "$@"; return $?; fi
+    fi
+    "$@" & local pid=$! waited=0
+    while kill -0 "$pid" 2>/dev/null; do
+        if [ "$waited" -ge "$limit" ]; then
+            kill "$pid" 2>/dev/null; sleep 2; kill -9 "$pid" 2>/dev/null
+            wait "$pid" 2>/dev/null; return 124
+        fi
+        sleep 1; waited=$((waited + 1))
+    done
+    wait "$pid"; return $?
+}
+
+# Find a Python that actually runs. On Windows Git Bash "python3" can be
+# the Microsoft Store stub (hangs / opens the Store / exits nonzero), so
+# candidates are tried py, python, python3 and each must pass a bounded
+# real run before it is trusted. Result is cached for the whole start.
+wlr_python() {
+    if [ -n "$WLR_PYTHON_CHECKED" ]; then printf '%s' "$WLR_PYTHON"; return 0; fi
+    WLR_PYTHON_CHECKED=1
+    local cand
+    for cand in py python python3; do
+        if command -v "$cand" >/dev/null 2>&1 && \
+           wlr_run_bounded 5 "$cand" -c "pass" >/dev/null 2>&1; then
+            WLR_PYTHON="$cand"; break
+        fi
+    done
+    printf '%s' "$WLR_PYTHON"
+}
 
 # Echoes one of: free | busy | permission | untestable
 port_state() {
@@ -30,32 +71,34 @@ port_state() {
     # mapping even though nothing listens yet (docker ps -a).
     if command -v docker >/dev/null 2>&1; then
         local ps_out
-        ps_out=$(docker ps -a --format '{{.Ports}}' 2>/dev/null || true)
+        ps_out=$(wlr_run_bounded 10 docker ps -a --format '{{.Ports}}' 2>/dev/null || true)
         case "$ps_out" in
             *":${port}->"*) echo "busy"; return 0 ;;
         esac
     fi
 
-    # Real bind test. Python is present wherever this app runs
-    # (host tooling / Git Bash machines have python or py).
-    local py=""
-    for cand in python3 python py; do
-        if command -v "$cand" >/dev/null 2>&1; then py="$cand"; break; fi
-    done
+    # Real bind test of BOTH wildcard and loopback: Compose publishes
+    # 0.0.0.0, and on Windows a bind to only one of 0.0.0.0 / 127.0.0.1
+    # can succeed while another app already holds the other — the port
+    # then reads free here and Compose fails with the app stopped.
+    # Both binds must pass for the port to count as free.
+    local py
+    py="$(wlr_python)"
     if [ -n "$py" ]; then
-        "$py" - "$port" <<'PYEOF' 2>/dev/null
+        wlr_run_bounded 5 "$py" - "$port" <<'PYEOF' 2>/dev/null
 import socket, sys, errno
 port = int(sys.argv[1])
-s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-try:
-    s.bind(("0.0.0.0", port))
-except OSError as e:
-    if e.errno in (errno.EADDRINUSE,):
-        sys.exit(10)  # busy
-    if e.errno in (errno.EACCES, errno.EPERM):
-        sys.exit(11)  # permission (e.g. privileged port, non-root)
-    sys.exit(12)      # untestable
-finally:
+for host in ("0.0.0.0", "127.0.0.1"):
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind((host, port))
+    except OSError as e:
+        s.close()
+        if e.errno in (errno.EADDRINUSE,):
+            sys.exit(10)  # busy
+        if e.errno in (errno.EACCES, errno.EPERM):
+            sys.exit(11)  # permission (e.g. privileged port, non-root)
+        sys.exit(12)      # untestable
     s.close()
 sys.exit(0)           # free
 PYEOF
@@ -71,8 +114,8 @@ PYEOF
     case "$(uname -s 2>/dev/null || echo unknown)" in
         MINGW*|MSYS*|CYGWIN*)
             if command -v powershell.exe >/dev/null 2>&1; then
-                if powershell.exe -NoProfile -Command \
-                    "if (Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1) { exit 0 } else { exit 1 }" \
+                if wlr_run_bounded 10 powershell.exe -NoProfile -NonInteractive -Command \
+                    "try { foreach (\$a in @('0.0.0.0','127.0.0.1')) { \$l=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Parse(\$a),${port}); \$l.Start(); \$l.Stop() }; exit 1 } catch { exit 0 }" \
                     >/dev/null 2>&1; then
                     echo "busy"
                 else
@@ -84,7 +127,7 @@ PYEOF
     esac
 
     if command -v ss >/dev/null 2>&1; then
-        if ss -ltn 2>/dev/null | grep -qE ":${port}[[:space:]]"; then
+        if wlr_run_bounded 5 ss -ltn 2>/dev/null | grep -qE ":${port}[[:space:]]"; then
             echo "busy"
         else
             echo "free"
@@ -93,7 +136,7 @@ PYEOF
     fi
 
     if command -v netstat >/dev/null 2>&1; then
-        if netstat -ltn 2>/dev/null | grep -qE ":${port}[[:space:]]"; then
+        if wlr_run_bounded 5 netstat -ltn 2>/dev/null | grep -qE ":${port}[[:space:]]"; then
             echo "busy"
         else
             echo "free"
@@ -115,7 +158,7 @@ valid_port() {
 port_holder_container() {
     local port="$1"
     local ps_out name image ports
-    ps_out=$(docker ps -a --format '{{.Names}}|{{.Image}}|{{.Ports}}' 2>/dev/null || true)
+    ps_out=$(wlr_run_bounded 10 docker ps -a --format '{{.Names}}|{{.Image}}|{{.Ports}}' 2>/dev/null || true)
     while IFS='|' read -r name image ports; do
         case "$ports" in
             *":${port}->"*)
@@ -181,7 +224,7 @@ resolve_compose_host_port() {
                     himage="${holder#*|}"
                     if is_own_holder "$hname" "$himage"; then
                         echo "Port ${port} is held by our own container ${hname}; stopping it and keeping port ${port}." >&2
-                        docker rm -f "$hname" >/dev/null 2>&1 || true
+                        wlr_run_bounded 30 docker rm -f "$hname" >/dev/null 2>&1 || true
                         if [ "$(port_state "$port")" = "free" ]; then
                             export "${var_name}=${port}"
                             WLR_RESERVED_PORTS="${WLR_RESERVED_PORTS} ${port}"
@@ -223,7 +266,7 @@ check_app_identity() {
         echo "ERROR: curl is not available, so ${WLR_APP_NAME} cannot check that the answering server is really ${WLR_APP_NAME}." >&2
         return 1
     fi
-    body=$(curl -s --max-time 5 "http://127.0.0.1:${port}/health" 2>/dev/null || true)
+    body=$(curl -s --connect-timeout 2 --max-time 5 "http://127.0.0.1:${port}/health" 2>/dev/null || true)
     case "$body" in
         *'"app"'*"PocketProRoot"*|*'"app": "PocketProRoot"'*)
             return 0
