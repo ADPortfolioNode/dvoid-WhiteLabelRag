@@ -101,8 +101,8 @@ if [ -n "$REDIS_URL" ]; then
 fi
 
 # Validate required environment variables
-if [ -z "$GEMINI_API_KEY" ]; then
-    echo "❌ Error: GEMINI_API_KEY environment variable is required"
+if [ -z "${GEMINI_API_KEY:-}" ] && [ -z "${GOOGLE_API_KEY:-}" ] && [ -z "${GROQ_API_KEY:-}" ] && [ -z "${OLLAMA_ENABLED:-}" ]; then
+    echo "❌ Error: No LLM configured: set GEMINI_API_KEY (or GOOGLE_API_KEY), GROQ_API_KEY, or OLLAMA_ENABLED=1"
     exit 1
 fi
 

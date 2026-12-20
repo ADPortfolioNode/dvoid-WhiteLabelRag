@@ -71,38 +71,34 @@ check_docker() {
 }
 
 check_env() {
-    # Compose reads .env itself for interpolation; load it here too so
-    # the port resolver sees a preset PORT and we can check the key.
-    if [ -f .env ]; then
-        # Parse .env as plain KEY=VALUE lines. Never source it:
-        # .env is data, not shell code, and must not execute.
+    # Load ../.env (repo root) then ./.env (whitelabel-rag, wins).
+    # Last duplicate wins. A real shell value wins over files; a
+    # placeholder shell value does not block a real file value.
+    # Parse as plain KEY=VALUE, never source .env as shell code.
+    local _shell_gemini="${GEMINI_API_KEY:-}" _shell_google="${GOOGLE_API_KEY:-}" _shell_groq="${GROQ_API_KEY:-}"
+    _load_env_file() {
+        [ -f "$1" ] || return 0
         local line key value
         while IFS= read -r line || [ -n "$line" ]; do
-            case "$line" in
-                ''|'#'*) continue ;;
-                export\ *) line="${line#export }" ;;
-            esac
+            line="$(printf '%s' "$line" | sed -e 's/^\xef\xbb\xbf//' -e 's/\r$//')"
+            case "$line" in ''|'#'*) continue ;; export\ *) line="${line#export }" ;; esac
             case "$line" in *=*) ;; *) continue ;; esac
-            key="${line%%=*}"
-            value="${line#*=}"
-            key="$(printf '%s' "$key" | tr -d ' \t\r')"
-            value="$(printf '%s' "$value" | sed -e 's/\r$//')"
-            case "$value" in
-                \"*\") value="${value#\"}"; value="${value%\"}" ;;
-                \'*\') value="${value#\'}"; value="${value%\'}" ;;
-            esac
-            case "$key" in
-                ''|*[!A-Za-z0-9_]*) continue ;;
-            esac
-            # A value already set in the shell wins over .env.
-            if [ -z "${!key:-}" ]; then
-                export "${key}=${value}"
-            fi
-        done < .env
-    fi
-        case "${GEMINI_API_KEY:-}" in your-*|*-here|*placeholder*|*changeme*) GEMINI_API_KEY="" ;; esac
+            key="$(printf '%s' "${line%%=*}" | tr -d ' \t\r')"
+            value="$(printf '%s' "${line#*=}" | sed -e 's/^[ \t]*//' -e 's/[ \t]*$//' -e 's/\r$//')"
+            case "$value" in \"*\") value="${value#\"}"; value="${value%\"}" ;; \'*\') value="${value#\'}"; value="${value%\'}" ;; esac
+            case "$key" in ''|*[!A-Za-z0-9_]*) continue ;; esac
+            export "${key}=${value}"
+        done < "$1"
+    }
+    _load_env_file ../.env
+    _load_env_file .env
+    case "${_shell_gemini}" in ''|your-*|*-here|*placeholder*|*changeme*) ;; *) export GEMINI_API_KEY="${_shell_gemini}" ;; esac
+    case "${_shell_google}" in ''|your-*|*-here|*placeholder*|*changeme*) ;; *) export GOOGLE_API_KEY="${_shell_google}" ;; esac
+    case "${_shell_groq}" in ''|your-*|*-here|*placeholder*|*changeme*) ;; *) export GROQ_API_KEY="${_shell_groq}" ;; esac
+    case "${GEMINI_API_KEY:-}" in your-*|*-here|*placeholder*|*changeme*) GEMINI_API_KEY="" ;; esac
+    case "${GOOGLE_API_KEY:-}" in your-*|*-here|*placeholder*|*changeme*) GOOGLE_API_KEY="" ;; esac
     case "${GROQ_API_KEY:-}" in your-*|*-here|*placeholder*|*changeme*) GROQ_API_KEY="" ;; esac
-    if [ -z "${GEMINI_API_KEY:-}" ] && [ -z "${GROQ_API_KEY:-}" ] && [ -z "${OLLAMA_ENABLED:-}" ]; then
+    if [ -z "${GEMINI_API_KEY:-}" ] && [ -z "${GOOGLE_API_KEY:-}" ] && [ -z "${GROQ_API_KEY:-}" ] && [ -z "${OLLAMA_ENABLED:-}" ]; then
         echo "ERROR: No LLM configured (placeholder keys do not count)." >&2
         echo "Add a real key to whitelabel-rag/.env (never share it):" >&2
         echo "       GEMINI_API_KEY=<your key>   # https://aistudio.google.com/app/apikey" >&2
@@ -110,6 +106,7 @@ check_env() {
         echo "  or   OLLAMA_ENABLED=1" >&2
         exit 1
     fi
+    echo "LLM key source: $([ -n "${GEMINI_API_KEY:-}" ] && echo GEMINI_API_KEY || ([ -n "${GOOGLE_API_KEY:-}" ] && echo GOOGLE_API_KEY || ([ -n "${GROQ_API_KEY:-}" ] && echo GROQ_API_KEY || echo OLLAMA_ENABLED))) (value not shown)"
 }
 
 # Wait for the app container to be healthy (or at least Up), then for

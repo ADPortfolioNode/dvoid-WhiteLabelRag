@@ -37,6 +37,8 @@ def test_config_requires_api_key(monkeypatch):
     from app.config import Config
 
     monkeypatch.setattr(Config, "GEMINI_API_KEY", "")
+    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY", "OLLAMA_ENABLED"):
+        monkeypatch.delenv(k, raising=False)
     with pytest.raises(ValueError):
         Config.validate_config()
 

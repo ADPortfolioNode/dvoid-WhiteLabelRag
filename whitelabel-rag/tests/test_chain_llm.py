@@ -153,7 +153,7 @@ def test_generate_response_falls_back_without_context(monkeypatch):
     monkeypatch.setattr(ChainLLM, "generate",
                         classmethod(lambda cls, *a, **k: (None, None)))
     text = LLMFactory.generate_response("plain question, no context")
-    assert "No LLM provider was available" in text
+    assert "No LLM provider answered" in text or "No LLM provider was available" in text
     assert "Error generating response" not in text
 
 
@@ -209,3 +209,27 @@ def test_llm_status_endpoint(app):
     assert gemini["name"] == "gemini"
     assert gemini["available"] is True  # conftest sets a test GEMINI_API_KEY
     assert data["providers"][1]["available"] is False  # no GROQ_API_KEY
+
+
+def test_google_api_key_alias_and_error_surfaced(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("GOOGLE_API_KEY", "AIza-real-looking-key")
+    ChainLLM.provider_errors = {}
+    monkeypatch.setattr(ChainLLM, "_call_gemini", classmethod(_raise))
+    text, provider = ChainLLM.generate("hi")
+    assert text is None
+    status = ChainLLM.status()
+    assert status["configured_provider"] == "gemini"
+    assert status["providers"][0]["key_source"] == "GOOGLE_API_KEY"
+    assert "429" in status["provider_errors"]["gemini"]
+    assert "configured but" in status["setup"]
+    out = LLMFactory.generate_response("plain question")
+    assert "key is configured" in out and "429" in out
+
+
+def test_placeholder_no_false_positive(monkeypatch):
+    from app.services.chain_llm import is_placeholder, real_key
+    assert not is_placeholder("AIzaSyExampleXXXrealkey123")
+    assert is_placeholder("your-gemini-api-key-here")
+    monkeypatch.setenv("GROQ_API_KEY", '  "gsk_real"  ')
+    assert real_key("GROQ_API_KEY") == "gsk_real"
