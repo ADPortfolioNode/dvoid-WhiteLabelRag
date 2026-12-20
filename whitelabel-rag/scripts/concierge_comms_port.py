@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Concierge comms port server (stdlib only, localhost only).
+"""DeoistHost (Dee) comms port server (stdlib only, localhost only).
 
-One dedicated port where all PocketPro concierges dialogue and Root
+One dedicated port where all PocketPro concierges dialogue and DeoistHost (Dee)
 tracks step agents. Port standard: bind-tested wildcard+loopback,
 +1 walk, plain busy message, identity check. Default base 5099
 (ROOT_COMMS_PORT overrides). Protocol: docs/CONCIERGE_COMMS.md.
@@ -43,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/health":
-            return self._json({"status": "ok", "app": "PocketProRoot", "service": "concierge-comms"})
+            return self._json({"status": "ok", "app": "PocketProRoot", "host": "DeoistHost", "host_short": "Dee", "service": "concierge-comms"})
         if self.path == "/board":
             return self._json(COMMS.board())
         if self.path.startswith("/thread/"):
@@ -77,5 +77,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     base = int(os.environ.get("ROOT_COMMS_PORT", "5099"))
     port = resolve_port(base)
-    print(f"PocketProRoot concierge comms ready: http://127.0.0.1:{port} (localhost only)", flush=True)
+    print(f"DeoistHost (Dee) comms ready for PocketProRoot: http://127.0.0.1:{port} (localhost only)", flush=True)
     HTTPServer(("127.0.0.1", port), Handler).serve_forever()

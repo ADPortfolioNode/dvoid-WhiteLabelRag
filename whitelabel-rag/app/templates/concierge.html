@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PocketProRoot — Concierge</title>
+<title>PocketProRoot — DeoistHost (Dee)</title>
 <style>
 body{background:#0b0e1a;color:#f5eeda;font-family:system-ui,sans-serif;margin:0;padding:16px}
 h1{font-size:26px;margin:0 0 4px}.sub{opacity:.8;margin-bottom:14px}
@@ -17,14 +17,14 @@ label{font-size:14px;opacity:.9}
 .bar>i{display:block;height:100%;background:#e8a33d;transition:width .4s}
 .tl{border-left:3px solid #2a3358;padding-left:12px;margin:6px 0}
 </style></head><body>
-<h1>PocketProRoot Concierge</h1>
-<div class="sub">Main IO. Every step, agent and tool action shows here plain — no hidden actions. Writes need your confirm.</div>
-<div class="card"><h2>Concierge thread</h2><div id="thread" aria-live="polite"></div>
-<label for="talk">Talk to Root</label>
+<h1>DeoistHost (Dee)</h1>
+<div class="sub">PocketProRoot concierge, main IO. Every step, agent and tool action shows here plain — no hidden actions. Writes need your confirm.</div>
+<div class="card"><h2>DeoistHost (Dee) thread</h2><div id="thread" aria-live="polite"></div>
+<label for="talk">Talk to Dee</label>
 <input id="talk" placeholder="e.g. snapshot, projects, help">
 <button id="send">Send</button><button id="micBtn">🎙 Talk</button><span id="voiceNote"></span>
 <button id="snapshotBtn">Dojo builds snapshot</button>
-<button id="boardBtn">Concierge board</button><a href="/jarvis"><button type="button">Jarvis</button></a>
+<button id="boardBtn">Dee board</button><a href="/jarvis"><button type="button">Jarvis</button></a>
 <a href="/classic"><button type="button">Classic home</button></a></div>
 <div class="card"><h2>Task timeline</h2><div id="overall" class="bar" role="progressbar" aria-label="Overall progress"><i style="width:0%"></i></div>
 <div id="timeline" class="tl">Steps appear here with a progress bar between each step.</div></div>
@@ -50,18 +50,18 @@ label{font-size:14px;opacity:.9}
 const thread=document.getElementById('thread');let lastBackup=null,lastProject=null,lastRel=null;
 function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||'');d.textContent=text;thread.appendChild(d);thread.scrollTop=thread.scrollHeight}
 async function j(url,opts){const r=await fetch(url,opts);return r.json()}
-async function snapshot(){add('Step: Root concierge — fetching dojo builds snapshot (running)','step');
+async function snapshot(){add('Step: DeoistHost (Dee) — fetching dojo builds snapshot (running)','step');
  const s=await j('/api/root/snapshot');add(s.plain,'step');
  document.getElementById('snap').innerHTML='<table><tr><th>Project</th><th>Repo</th><th>Main</th><th>Branch</th><th>Tests</th><th>Denise</th><th>Status</th></tr>'+
  s.projects.map(p=>`<tr><td>${p.name}</td><td>${p.repo}</td><td>${p.main}</td><td>${p.branch}</td><td>${p.tests}</td><td>${p.denise}</td><td>${p.status}</td></tr>`).join('')+'</table>';
  const sel=document.getElementById('project');sel.innerHTML=s.projects.map(p=>`<option>${p.name}</option>`).join('')}
 document.getElementById('snapshotBtn').onclick=snapshot;
-document.getElementById('boardBtn').onclick=async()=>{add('Step: Root concierge — reading comms board (running)','step');
- const b=await j('/api/concierge/board');add('Concierges: '+(b.concierges.map(c=>c.name+' ('+c.status+')').join(', ')||'none yet'),'step');
+document.getElementById('boardBtn').onclick=async()=>{add('Step: DeoistHost (Dee) — reading comms board (running)','step');
+ const b=await j('/api/concierge/board');add('DeoistHost (Dee) board — concierges: '+(b.concierges.map(c=>c.name+' ('+c.status+')').join(', ')||'none yet'),'step');
  b.threads.forEach(t=>add('Thread '+t.thread_id+' '+t.title+' — '+t.last_step,'step'))};
 document.getElementById('send').onclick=async()=>{const v=document.getElementById('talk').value.trim();if(!v)return;
  add('You: '+v);const r=await j('/api/concierge/talk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v})});
- if(r.task_id){renderTask(r)}else{(r.steps||[]).forEach(s=>add(s.plain,'step'));add('Root concierge: '+r.reply)}};
+ if(r.task_id){renderTask(r)}else{(r.steps||[]).forEach(s=>add(s.plain,'step'));add('DeoistHost (Dee): '+r.reply)}};
 function payload(){return{project:document.getElementById('project').value,path:document.getElementById('rel').value,content:document.getElementById('content').value}}
 document.getElementById('planBtn').onclick=async()=>{const r=await j('/api/root/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});
  add('Step: Root admin — plan write (done). '+(r.plain||r.error),'step')};
@@ -76,7 +76,7 @@ function renderTask(t){if(t.confirm&&t.confirm.action==='start')pendingStart=t.c
   const b=document.createElement('div');b.className='bar';b.setAttribute('role','progressbar');
   b.innerHTML='<i style="width:'+(s.progress||0)+'%"></i>';tl.appendChild(b);add(s.plain,'step')});
  document.querySelector('#overall>i').style.width=(t.progress||0)+'%';
- if(t.reply)add((t.app||'Root concierge')+': '+t.reply)}
+ if(t.reply)add((t.app||'DeoistHost (Dee)')+': '+t.reply)}
 async function taskCall(url,body){const r=await j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});renderTask(r);return r}
 document.getElementById('searchBtn').onclick=()=>taskCall('/api/concierge/search',{query:document.getElementById('q').value});
 document.getElementById('askBtn').onclick=()=>taskCall('/api/concierge/ask',{text:document.getElementById('askApp').value});
@@ -95,15 +95,15 @@ document.getElementById('micBtn').onclick=()=>{if(!SR){add('Voice recognition no
   if(/confirm start/i.test(v)&&pendingStart){document.getElementById('confirmStartBtn').click()}
   else document.getElementById('send').click()};
  r.onerror=()=>add('Mic did not hear that — type it instead.','step');r.start();
- add('Listening… say “start DeoShop” or “scan document into RAG”.','step')};
+ add('Dee listening… say “start DeoShop” or “scan document into RAG”.','step')};
 document.getElementById('confirmStartBtn').onclick=async()=>{if(!pendingStart){add('No start waiting. Say “start DeoShop” first.','step');return}
  const r=await taskCall('/api/concierge/start',{app:pendingStart,confirmed:true});pendingStart=null;speak(r.reply||'')};
 document.getElementById('scanBtn').onclick=()=>{document.getElementById('scanFile').click();
- add('Scan: point camera or pick a file, then Confirm scan into RAG.','step');speak('Pick a document, then confirm scan into RAG')};
+ add('Scan: point camera or pick a file, then Confirm scan into RAG.','step');speak('Dee here. Pick a document, then confirm scan into RAG')};
 document.getElementById('confirmScanBtn').onclick=async()=>{const f=document.getElementById('scanFile').files[0];
  if(!f){add('No document picked yet.','step');return}
  const fd=new FormData();fd.append('file',f);fd.append('confirmed','true');
  const r=await j('/api/concierge/scan',{method:'POST',body:fd});renderTask(r);speak(r.reply||'')};
-add('Root concierge: I am the main IO now. Ask for snapshot, projects, or plan a write — every step shows here.');
+add('DeoistHost (Dee): I am Dee, the PocketProRoot concierge and main IO now. Ask for snapshot, projects, or plan a write — every step shows here.');
 snapshot();
 </script></body></html>

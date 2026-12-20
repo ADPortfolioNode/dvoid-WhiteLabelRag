@@ -62,11 +62,11 @@ class Config:
     # Assistant Configuration
     ASSISTANT_CONFIGS = {
         'Concierge': {
-            'name': 'Concierge',
+            'name': 'DeoistHost',
             'task': 'general',
             'temperature': 0.2,
             'max_tokens': 1024,
-            'system_prompt': 'You are the WhiteLabelRAG Concierge, an expert assistant that helps users find information and complete tasks.'
+            'system_prompt': 'You are DeoistHost (Dee for short), the PocketProRoot concierge, an expert assistant that helps users find information and complete tasks.'
         },
         'SearchAgent': {
             'name': 'SearchAgent',

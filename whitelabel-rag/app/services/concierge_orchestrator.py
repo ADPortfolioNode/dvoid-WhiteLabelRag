@@ -1,4 +1,4 @@
-"""Root concierge orchestrator — optimum architecture (Deo 2026-12-20).
+"""DeoistHost (Dee) orchestrator — optimum architecture (Deo 2026-12-20).
 
 Root is the orchestrator, not a monolith: it routes each ask to the
 PocketPro concierge that owns the capability, over the comms registry
@@ -83,7 +83,7 @@ class Orchestrator:
         task["steps"].append(entry)
         return entry
 
-    def finish(self, task, reply, app="PocketProRoot", ok=True):
+    def finish(self, task, reply, app="DeoistHost (Dee)", ok=True):
         task.update(reply=reply, app=app, status="done" if ok else "blocked",
                     progress=100 if ok else task["progress"])
         self.comms.message(task["thread_id"], app, reply)
@@ -112,7 +112,7 @@ class Orchestrator:
                                f"({'; '.join(' '.join(c) for c in RUN_ALLOWLIST)}). Nothing ran.",
                                ok=False)
         proj, cwd = self.admin.resolve(project, ".")
-        self.step(task, "Root concierge", f"run {' '.join(cmd)} in {proj['name']}", "running", 30)
+        self.step(task, "DeoistHost (Dee)", f"run {' '.join(cmd)} in {proj['name']}", "running", 30)
         try:
             p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=30)
             out = (p.stdout + p.stderr).strip()[:4000] or "(no output)"
@@ -129,7 +129,7 @@ class Orchestrator:
             return r.read().decode("utf-8", "replace")
 
     def search(self, task, query):
-        self.step(task, "Root concierge", f"search internet: {query}", "running", 30)
+        self.step(task, "DeoistHost (Dee)", f"search internet: {query}", "running", 30)
         url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote_plus(query)
         try:
             html = self.fetcher(url)
@@ -145,7 +145,7 @@ class Orchestrator:
                                + (f" ({err})" if err else "") +
                                f". Open by hand: https://duckduckgo.com/?q={urllib.parse.quote_plus(query)}"
                                " — no results faked.", ok=False)
-        self.step(task, "Root concierge", f"{len(clean)} results found", "done", 90)
+        self.step(task, "DeoistHost (Dee)", f"{len(clean)} results found", "done", 90)
         reply = "\n".join(f"• {t} — {u}" for t, u in clean)
         return self.finish(task, reply)
 
@@ -183,12 +183,12 @@ class Orchestrator:
         return None, last
 
     def ask_app(self, task, app, text):
-        self.step(task, "Root concierge", f"route to {app} concierge", "running", 20)
+        self.step(task, "DeoistHost (Dee)", f"route to {app} concierge", "running", 20)
         base, why = self.probe(app)
         if not base:
             return self.finish(task, f"Plain fallback: {why}. Start {app} (Git Bash, its folder, "
                                "./start.sh --build), then ask again — I won't fake its answer.",
-                               app="PocketProRoot", ok=False)
+                               app="DeoistHost (Dee)", ok=False)
         self.step(task, app, "identity checked, asking via adapter API", "running", 50)
         try:
             r = self.http(base + "/api/concierge/ask",
@@ -207,7 +207,7 @@ class Orchestrator:
         """One entry: intent -> file/run/search/app-route/snapshot/help."""
         text = str(text).strip()
         task = self.new_task(text)
-        self.step(task, "Root concierge", f"heard: {text}", "done", 10)
+        self.step(task, "DeoistHost (Dee)", f"heard: {text}", "done", 10)
         low = text.lower()
         m = re.match(r"(?:start|launch|open|run)\s+(.+?)(?:\s+app)?$", text, re.I)
         if m and not low.startswith("run git"):
@@ -216,7 +216,7 @@ class Orchestrator:
                 return self.plan_start(task, app)
         if re.search(r"\b(scan|ingest|add document|upload document)\b", low) and \
            ("rag" in low or "document" in low or "scan" in low):
-            self.step(task, "Root concierge", "scan prompt: pick camera or file, confirm ingest", "done", 40)
+            self.step(task, "DeoistHost (Dee)", "scan prompt: pick camera or file, confirm ingest", "done", 40)
             return self.finish(task, "Say or tap Scan document: point the camera or pick a file, "
                                "check the preview, then Confirm scan into RAG. I OCR images when "
                                "OCR is available and ingest text into the RAG store — nothing "
@@ -255,14 +255,14 @@ class Orchestrator:
     def plan_start(self, task, app):
         proj = next((p for p in self.admin.projects if p["name"] == app),
                     {"name": app, "path": f"D:/2026build/{app}"})
-        self.step(task, "Root concierge", f"plan start {app}: {' '.join(START_COMMAND)} in {proj['path']}",
+        self.step(task, "DeoistHost (Dee)", f"plan start {app}: {' '.join(START_COMMAND)} in {proj['path']}",
                   "done", 40)
         task.update(status="awaiting-confirm", confirm={"action": "start", "app": app,
                     "command": START_COMMAND, "cwd": proj["path"]})
         reply = (f"Ready to start {app}: Git Bash, cd \"{proj['path']}\", ./start.sh --build. "
                  "Say 'confirm start' or tap Confirm start — nothing runs without your confirm.")
-        task.update(reply=reply, app="PocketProRoot")
-        self.comms.message(task["thread_id"], "PocketProRoot", reply)
+        task.update(reply=reply, app="DeoistHost (Dee)")
+        self.comms.message(task["thread_id"], "DeoistHost (Dee)", reply)
         return task
 
     def start_app(self, app, confirmed=False):
@@ -271,7 +271,7 @@ class Orchestrator:
         if not confirmed:
             return self.plan_start(task, name)
         proj, cwd = self.admin.resolve(name, ".")
-        self.step(task, "Root concierge", f"starting {name} (confirmed)", "running", 30)
+        self.step(task, "DeoistHost (Dee)", f"starting {name} (confirmed)", "running", 30)
         if not os.path.isdir(cwd):
             return self.finish(task, f"Plain: {cwd} not found on this machine. "
                                f"Git Bash there: ./start.sh --build", ok=False)
@@ -294,7 +294,7 @@ class Orchestrator:
             task.update(status="awaiting-confirm", reply=f"Preview {filename} ({len(data)} bytes). "
                         "Tap Confirm scan into RAG to ingest — nothing stored yet.")
             return task
-        self.step(task, "Root concierge", f"scan received {filename}", "running", 25)
+        self.step(task, "DeoistHost (Dee)", f"scan received {filename}", "running", 25)
         ext = os.path.splitext(str(filename))[1].lower()
         text = ""
         if ext in (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff"):

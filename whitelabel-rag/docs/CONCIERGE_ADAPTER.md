@@ -1,12 +1,12 @@
-# PocketPro concierge adapter contract — optimum architecture
+# PocketPro concierge adapter contract — DeoistHost (Dee) — optimum architecture
 
-Root is the orchestrator. Each PocketPro app keeps its own concierge
+DeoistHost (Dee), the PocketProRoot concierge, is the orchestrator. Each PocketPro app keeps its own concierge
 and answers for its own capability; Root routes, tracks the thread
 timeline with progress between steps, and attributes every answer to
 the app that gave it. No app speaks in another app's name.
 
 ```
-Deo ── talk ──▶ Root concierge (main IO, timeline + progress bars)
+Deo ── talk ──▶ DeoistHost (Dee) (main IO, timeline + progress bars)
                   │  comms registry :5099 (+1 standard, localhost)
                   ├─▶ DeoShop concierge      flip / products / buyers
                   ├─▶ PocketProRE concierge  homes / real estate

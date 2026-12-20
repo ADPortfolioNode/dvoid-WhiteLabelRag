@@ -8,7 +8,7 @@ def health():
 
 @main_bp.route('/')
 def home():
-    """Concierge chat is the main IO; classic home stays at /classic."""
+    """DeoistHost (Dee) chat is the main IO; classic home stays at /classic."""
     return render_template('concierge.html')
 
 @main_bp.route('/classic')
@@ -28,7 +28,7 @@ def jarvis():
     """Jarvis camera/audio talk interface, wired to POST /api/query."""
     return render_template('jarvis.html')
 
-# --- Root admin + concierge comms (transparent, allowlist, confirm) ---
+# --- Root admin + DeoistHost (Dee) comms (transparent, allowlist, confirm) ---
 def _admin():
     from app.services.root_admin import RootAdmin
     return RootAdmin()
@@ -112,7 +112,7 @@ def concierge_talk():
     text = str(d.get('text', '')).strip()
     comms = _comms()
     thread = comms.open_thread(text[:60] or 'Talk')
-    steps = [comms.step(thread['thread_id'], 'Root concierge', f'heard: {text}', 'done')]
+    steps = [comms.step(thread['thread_id'], 'DeoistHost (Dee)', f'heard: {text}', 'done')]
     low = text.lower()
     if low.startswith(('search ', 'search internet', 'google ', 'ask ', 'tell ')) or \
        any(w in low for w in ('flip', 'lottery', 'rss', 'recruiter', 'grant', 'scan')) or low.startswith(('start ', 'launch ', 'open ')):
@@ -125,19 +125,20 @@ def concierge_talk():
         steps.append(comms.step(thread['thread_id'], 'Root PM', 'dojo builds snapshot', 'done', snap['plain']))
         reply = snap['plain'] + ' ' + ', '.join(f"{p['name']} main {p['main']}" for p in snap['projects'])
     elif 'admin' in low or 'elevat' in low:
-        reply = 'Root edits only allowlisted D: projects, backup first, confirm before write. Elevation is a UAC tap you approve — never silent.'
+        reply = 'Dee edits only allowlisted D: projects, backup first, confirm before write. Elevation is a UAC tap you approve — never silent.'
         steps.append(comms.step(thread['thread_id'], 'Root admin', 'explained safe admin', 'done'))
     else:
         reply = 'Say snapshot for dojo builds, or use Plan write below — writes need your confirm and show every step here.'
-        steps.append(comms.step(thread['thread_id'], 'Root concierge', 'offered next steps', 'done'))
-    comms.message(thread['thread_id'], 'Root concierge', reply)
+        steps.append(comms.step(thread['thread_id'], 'DeoistHost (Dee)', 'offered next steps', 'done'))
+    comms.message(thread['thread_id'], 'DeoistHost (Dee)', reply)
     return jsonify({'thread_id': thread['thread_id'], 'steps': steps, 'reply': reply})
 
-# --- Concierge orchestrator: routing, timeline, files, run, search ---
+# --- DeoistHost (Dee) orchestrator: routing, timeline, files, run, search ---
 @main_bp.route('/api/concierge/capabilities', methods=['GET'])
 def concierge_capabilities():
     from app.services.concierge_orchestrator import ROOT_CAPABILITIES, CAPABILITY_ROUTES
-    return jsonify({'app': 'PocketProRoot', 'capabilities': ROOT_CAPABILITIES,
+    return jsonify({'app': 'PocketProRoot', 'host': 'DeoistHost', 'host_short': 'Dee',
+                    'host_label': 'DeoistHost (Dee)', 'capabilities': ROOT_CAPABILITIES,
                     'routes': {a: list(w) for a, w in CAPABILITY_ROUTES},
                     'registered': _comms().board()['concierges']})
 

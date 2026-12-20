@@ -47,15 +47,34 @@ def test_comms_thread_steps_handoff(tmp_path):
     t = c.open_thread("Flip check")
     s = c.step(t["thread_id"], "DeoShop concierge", "checked products", "done")
     assert "Step 1" in s["plain"]
-    c.message(t["thread_id"], "DeoShop concierge", "ready", to="Root concierge")
-    c.handoff(t["thread_id"], "DeoShop concierge", "Root concierge", "your turn")
+    c.message(t["thread_id"], "DeoShop concierge", "ready", to="DeoistHost (Dee)")
+    c.handoff(t["thread_id"], "DeoShop concierge", "DeoistHost (Dee)", "your turn")
     b = c.board()
     assert b["concierges"][0]["status"] == "online"
     assert b["threads"][0]["steps"] == 2
 
 def test_concierge_home_is_main_io():
     html = open(os.path.join(os.path.dirname(__file__), "..", "app", "templates", "concierge.html")).read()
-    for needle in ("Concierge thread", "Dojo builds PM snapshot", "Confirm write", "Undo last write", "no hidden"):
+    for needle in ("DeoistHost (Dee) thread", "Dojo builds PM snapshot", "Confirm write", "Undo last write", "no hidden"):
         assert needle in html
     routes = open(os.path.join(os.path.dirname(__file__), "..", "app", "main", "routes.py")).read()
     assert "render_template('concierge.html')" in routes and "/classic" in routes
+
+
+def test_deoisthost_dee_identity_everywhere(tmp_path):
+    from app.services.concierge_comms import HOST_NAME, HOST_SHORT, HOST_LABEL
+    assert (HOST_NAME, HOST_SHORT, HOST_LABEL) == ("DeoistHost", "Dee", "DeoistHost (Dee)")
+    b = ConciergeComms(data_dir=str(tmp_path)).board()
+    assert b["host"] == "DeoistHost" and b["host_short"] == "Dee" and b["app"] == "PocketProRoot"
+    base = os.path.join(os.path.dirname(__file__), "..")
+    html = open(os.path.join(base, "app", "templates", "concierge.html")).read()
+    for needle in ("<title>PocketProRoot — DeoistHost (Dee)</title>", "<h1>DeoistHost (Dee)</h1>",
+                   "Talk to Dee", "Dee board", "I am Dee, the PocketProRoot concierge",
+                   "Dee listening", "Dee here. Pick a document"):
+        assert needle in html, needle
+    assert "Root concierge:" not in html and "Step: Root concierge" not in html
+    for rel in ("app/main/routes.py", "app/services/concierge_orchestrator.py",
+                "docs/CONCIERGE_COMMS.md", "docs/CONCIERGE_ADAPTER.md",
+                "scripts/concierge_comms_port.py"):
+        text = open(os.path.join(base, rel)).read()
+        assert "DeoistHost (Dee)" in text and "Root concierge" not in text.replace("PocketProRoot concierge",""), rel
