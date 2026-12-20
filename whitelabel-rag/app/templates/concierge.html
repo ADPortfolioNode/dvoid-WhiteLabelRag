@@ -51,32 +51,46 @@ label{font-size:14px;opacity:.9}
 .collapsedNode{cursor:pointer}.badge{fill:#b03a2e;stroke:#f5eeda;stroke-width:2}
 @media (max-width:560px){.hud{padding:4px}}
 @media (prefers-reduced-motion:reduce){.ring,.ring2,.mainflow,.pulse,.lane{animation:none;stroke-dashoffset:0}}
-/* Dee avatar: tasteful Black female holographic face, Afrocentric Black tech + Jarvis HUD */
-#deeFace{width:min(300px,80vw);margin:8px auto;display:block}
-#deeAvatar{width:100%;height:auto;display:block;filter:drop-shadow(0 0 18px rgba(232,163,61,.35))}
-#deeAvatar .ringA{fill:none;stroke:#2e7d6b;stroke-width:2.5;stroke-dasharray:16 10;transform-origin:160px 160px;animation:spin 16s linear infinite}
-#deeAvatar .ringB{fill:none;stroke:#b03a2e;stroke-width:2;stroke-dasharray:5 11;transform-origin:160px 160px;animation:spinR 22s linear infinite}
-#deeAvatar .ringC{fill:none;stroke:#d4af37;stroke-width:1.6;stroke-dasharray:2 7;transform-origin:160px 160px;animation:spin 30s linear infinite}
-#deeAvatar .lid{transform-origin:center;transform-box:fill-box;animation:blink 4.6s infinite}
-@keyframes blink{0%,92%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
-#deeAvatar .pupils{animation:gaze 7s ease-in-out infinite}
-@keyframes gaze{0%,100%{transform:translate(0,0)}25%{transform:translate(2.5px,-1px)}55%{transform:translate(-2.5px,1px)}80%{transform:translate(1px,1.5px)}}
-#deeAvatar .brow{transition:transform .35s}
-#deeAvatar[data-emotion="frustrated"] .browL{transform:translateY(3px) rotate(7deg)}
-#deeAvatar[data-emotion="frustrated"] .browR{transform:translateY(3px) rotate(-7deg)}
-#deeAvatar[data-emotion="excited"] .brow{transform:translateY(-4px)}
-#deeAvatar[data-emotion="curious"] .browL{transform:translateY(-5px) rotate(-4deg)}
-#deeAvatar[data-emotion="tired"] .lid{animation:none;transform:scaleY(.55)}
-#deeAvatar .mouthSmirk,#deeAvatar .mouthSmile,#deeAvatar .mouthFlat,#deeAvatar .mouthOpen{opacity:0;transition:opacity .25s}
-#deeAvatar[data-emotion="neutral"] .mouthSmirk,#deeAvatar[data-emotion="curious"] .mouthSmirk{opacity:1}
-#deeAvatar[data-emotion="excited"] .mouthSmile,#deeAvatar[data-emotion="calm"] .mouthSmile{opacity:1}
-#deeAvatar[data-emotion="frustrated"] .mouthFlat,#deeAvatar[data-emotion="tired"] .mouthFlat{opacity:1}
-#deeAvatar.speaking .mouthSmirk,#deeAvatar.speaking .mouthSmile,#deeAvatar.speaking .mouthFlat{opacity:0}
-#deeAvatar.speaking .mouthOpen{opacity:1;transform-origin:160px 218px;animation:talk .28s ease-in-out infinite alternate}
-@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-#deeAvatar .scan{opacity:.16}
-#deeAvatar .coil{fill:#170b12;stroke:#5b4a8a;stroke-width:1.4}
-@media (prefers-reduced-motion:reduce){ #deeAvatar .ringA,#deeAvatar .ringB,#deeAvatar .ringC,#deeAvatar .lid,#deeAvatar .pupils,#deeAvatar.speaking .mouthOpen{animation:none}}
+/* Dee avatar: hyperreal game-grade portrait asset + animated holographic HUD overlays.
+   Blink/glow/scanline/speaking/emotion are overlays; the face itself is the portrait. */
+#deeFace{width:min(420px,92vw);margin:8px auto;display:block}
+#deeAvatar{position:relative;width:100%;aspect-ratio:1;border-radius:0 22px 0 22px;overflow:hidden;background:#050914;
+ box-shadow:0 0 34px rgba(46,224,196,.35),0 22px 44px rgba(0,0,0,.6),inset 0 0 0 1px rgba(232,193,90,.65)}
+#deePortrait,#deeVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+ animation:deeBreath 7s ease-in-out infinite;transition:filter .45s}
+@keyframes deeBreath{0%,100%{transform:scale(1.015)}50%{transform:scale(1.045) translateY(-.6%)}}
+#deeVideo{opacity:0;transition:opacity .8s}
+#deeAvatar.video-ready #deeVideo{opacity:1}
+#deeAvatar[data-emotion="excited"] #deePortrait,#deeAvatar[data-emotion="excited"] #deeVideo{filter:saturate(1.22) brightness(1.08)}
+#deeAvatar[data-emotion="calm"] #deePortrait,#deeAvatar[data-emotion="calm"] #deeVideo{filter:saturate(1.05) brightness(1.03)}
+#deeAvatar[data-emotion="curious"] #deePortrait,#deeAvatar[data-emotion="curious"] #deeVideo{filter:saturate(1.12) hue-rotate(-6deg)}
+#deeAvatar[data-emotion="frustrated"] #deePortrait,#deeAvatar[data-emotion="frustrated"] #deeVideo{filter:saturate(1.18) contrast(1.08) hue-rotate(8deg)}
+#deeAvatar[data-emotion="tired"] #deePortrait,#deeAvatar[data-emotion="tired"] #deeVideo{filter:saturate(.82) brightness(.92)}
+#deeAvatar .hudSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#deeAvatar .ringA{fill:none;stroke:#2ee0c4;stroke-width:3;stroke-dasharray:80 22 14 22;opacity:.85;transform-origin:320px 320px;animation:spin 18s linear infinite}
+#deeAvatar .ringB{fill:none;stroke:#e8c15a;stroke-width:2.4;stroke-dasharray:6 15;opacity:.9;transform-origin:320px 320px;animation:spinR 26s linear infinite}
+#deeAvatar .ringC{fill:none;stroke:#8f7bd8;stroke-width:1.8;stroke-dasharray:2 10;opacity:.75;transform-origin:320px 320px;animation:spin 36s linear infinite}
+#deeAvatar .scanlines{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.16;
+ background:repeating-linear-gradient(0deg,rgba(191,252,240,.5) 0 1px,transparent 1px 5px)}
+#deeAvatar .holoBand{position:absolute;left:0;right:0;top:0;height:12%;pointer-events:none;mix-blend-mode:screen;
+ background:linear-gradient(180deg,transparent,rgba(46,224,196,.34),transparent);animation:holoSweep 5.5s ease-in-out infinite}
+@keyframes holoSweep{0%,100%{transform:translateY(-30%);opacity:.25}50%{transform:translateY(760%);opacity:.8}}
+#deeAvatar .vignette{position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(3,6,16,.55) 100%)}
+#deeAvatar .lid{position:absolute;width:11%;height:3.4%;border-radius:50%;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse,#8a5834 55%,rgba(90,52,26,0) 78%);filter:blur(1.5px);animation:blink 4.8s infinite}
+#deeAvatar .lidL{left:39.5%;top:38.6%}#deeAvatar .lidR{left:56%;top:40.4%}
+@keyframes blink{0%,92%,100%{opacity:0;transform:scaleY(.2)}95%{opacity:.92;transform:scaleY(1)}}
+#deeAvatar[data-emotion="tired"] .lid{animation:none;opacity:.55;transform:scaleY(.7)}
+#deeAvatar .speakGlow{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
+ box-shadow:inset 0 0 60px rgba(46,224,196,.55),inset 0 0 18px rgba(232,193,90,.7)}
+#deeAvatar.speaking .speakGlow{opacity:1;animation:speakPulse .55s ease-in-out infinite alternate}
+@keyframes speakPulse{from{opacity:.45}to{opacity:1}}
+#deeAvatar.speaking #deePortrait,#deeAvatar.speaking #deeVideo{animation-duration:2.2s}
+#deeAvatar .hudTag{position:absolute;left:12px;bottom:10px;color:#bffcf0;font-size:12px;letter-spacing:3px;
+ text-shadow:0 0 10px #2ee0c4;pointer-events:none}
+#deeAvatar .hudTagR{left:auto;right:12px;color:#f0c46c;text-shadow:0 0 10px #e8a33d}
+@media (prefers-reduced-motion:reduce){ #deePortrait,#deeVideo,#deeAvatar .ringA,#deeAvatar .ringB,#deeAvatar .ringC,#deeAvatar .holoBand,#deeAvatar .lid,#deeAvatar.speaking .speakGlow{animation:none}}
 
 </style></head><body>
 <div class="lcars"></div>
@@ -89,56 +103,23 @@ label{font-size:14px;opacity:.9}
 <button class="goalCard" data-goal="scan document into RAG">📄 Scan document into RAG</button>
 <button class="goalCard" data-goal="flip products status">🛒 DeoShop flip status</button>
 <div id="deeFace" role="img" aria-label="Dee — DeoistHost holographic avatar, smart and sarcastic, face of PocketProRoot">
-<svg id="deeAvatar" data-emotion="neutral" viewBox="0 0 320 320" aria-hidden="true">
-<defs>
-<radialGradient id="skinGrad" cx="50%" cy="38%"><stop offset="0%" stop-color="#a06a42"/><stop offset="55%" stop-color="#7c4a2a"/><stop offset="100%" stop-color="#59331d"/></radialGradient>
-<linearGradient id="lipGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c94f6d"/><stop offset="100%" stop-color="#7e2438"/></linearGradient>
-<radialGradient id="coreGrad"><stop offset="0%" stop-color="#fff7e0"/><stop offset="50%" stop-color="#e8a33d"/><stop offset="100%" stop-color="#b03a2e"/></radialGradient>
-<pattern id="scanlines" width="4" height="5" patternUnits="userSpaceOnUse"><rect width="4" height="1.4" fill="#f5eeda"/></pattern>
-</defs>
-<circle class="ringA" cx="160" cy="160" r="150"/><circle class="ringB" cx="160" cy="160" r="138"/><circle class="ringC" cx="160" cy="160" r="126"/>
-<circle class="coil" cx="68" cy="148" r="23"/><circle class="coil" cx="69" cy="136" r="17"/><circle class="coil" cx="71" cy="124" r="17"/><circle class="coil" cx="74" cy="113" r="23"/><circle class="coil" cx="79" cy="102" r="17"/><circle class="coil" cx="86" cy="92" r="17"/><circle class="coil" cx="93" cy="82" r="23"/><circle class="coil" cx="101" cy="74" r="17"/><circle class="coil" cx="111" cy="67" r="17"/><circle class="coil" cx="121" cy="61" r="23"/><circle class="coil" cx="132" cy="57" r="17"/><circle class="coil" cx="143" cy="54" r="17"/><circle class="coil" cx="154" cy="52" r="23"/><circle class="coil" cx="166" cy="52" r="17"/><circle class="coil" cx="177" cy="54" r="17"/><circle class="coil" cx="188" cy="57" r="23"/><circle class="coil" cx="199" cy="61" r="17"/><circle class="coil" cx="209" cy="67" r="17"/><circle class="coil" cx="219" cy="74" r="23"/><circle class="coil" cx="227" cy="82" r="17"/><circle class="coil" cx="234" cy="92" r="17"/><circle class="coil" cx="241" cy="102" r="23"/><circle class="coil" cx="246" cy="113" r="17"/><circle class="coil" cx="249" cy="124" r="17"/><circle class="coil" cx="251" cy="136" r="23"/><circle class="coil" cx="252" cy="148" r="17"/><circle class="coil" cx="66" cy="150" r="20"/><circle class="coil" cx="64" cy="186" r="19"/><circle class="coil" cx="70" cy="220" r="17"/><circle class="coil" cx="254" cy="150" r="20"/><circle class="coil" cx="256" cy="186" r="19"/><circle class="coil" cx="250" cy="220" r="17"/><circle class="coil" cx="92" cy="74" r="20"/><circle class="coil" cx="228" cy="74" r="20"/><circle class="coil" cx="160" cy="50" r="22"/>
-<!-- shoulders: tasteful teal top, gold trim -->
-<path d="M58 320 C70 272 112 256 160 256 C208 256 250 272 262 320 Z" fill="#14423a" stroke="#d4af37" stroke-width="2.5"/>
-<path d="M118 262 L160 292 L202 262" fill="none" stroke="#e8a33d" stroke-width="3"/>
-<circle cx="160" cy="296" r="11" fill="url(#coreGrad)" stroke="#f5eeda" stroke-width="1.6"/>
-<!-- neck + face -->
-<path d="M142 226 h36 v34 c0 12 -36 12 -36 0 Z" fill="#6b3f24"/>
-<ellipse cx="160" cy="158" rx="72" ry="86" fill="url(#skinGrad)"/>
-<ellipse cx="160" cy="158" rx="72" ry="86" fill="url(#scanlines)" class="scan"/>
-<!-- ears + gold hoops -->
-<circle cx="88" cy="172" r="11" fill="#7c4a2a"/><circle cx="232" cy="172" r="11" fill="#7c4a2a"/>
-<circle cx="86" cy="198" r="13" fill="none" stroke="#e8c15a" stroke-width="4"/>
-<circle cx="234" cy="198" r="13" fill="none" stroke="#e8c15a" stroke-width="4"/>
-<!-- brows: one raised, sarcastic -->
-<g class="brow browL"><path d="M104 132 Q126 120 148 130" fill="none" stroke="#170b12" stroke-width="6" stroke-linecap="round"/></g>
-<g class="brow browR"><path d="M174 138 Q196 129 216 136" fill="none" stroke="#170b12" stroke-width="6" stroke-linecap="round"/></g>
-<!-- eyes -->
-<g>
-<path d="M104 152 Q126 138 148 152 Q126 163 104 152 Z" fill="#fff8ee"/>
-<path d="M174 152 Q196 138 218 152 Q196 163 174 152 Z" fill="#fff8ee"/>
-<g class="pupils"><circle cx="126" cy="151" r="8.5" fill="#3a1f10"/><circle cx="196" cy="151" r="8.5" fill="#3a1f10"/>
-<circle cx="126" cy="151" r="3.6" fill="#0d0603"/><circle cx="196" cy="151" r="3.6" fill="#0d0603"/>
-<circle cx="129" cy="148" r="2" fill="#fff"/><circle cx="199" cy="148" r="2" fill="#fff"/></g>
-<path d="M102 151 Q126 136 150 151" fill="none" stroke="#170b12" stroke-width="4.5" stroke-linecap="round"/>
-<path d="M172 151 Q196 136 220 151" fill="none" stroke="#170b12" stroke-width="4.5" stroke-linecap="round"/>
-<path d="M104 148 l-7 -5 M218 148 l7 -5" stroke="#170b12" stroke-width="3.5" stroke-linecap="round"/>
-<ellipse class="lid" cx="126" cy="151" rx="24" ry="13" fill="#7c4a2a"/>
-<ellipse class="lid" cx="196" cy="151" rx="24" ry="13" fill="#7c4a2a"/>
-</g>
-<!-- nose + cheeks -->
-<path d="M160 158 Q154 182 150 190 Q160 197 171 190" fill="none" stroke="#59331d" stroke-width="3.5" stroke-linecap="round"/>
-<ellipse cx="112" cy="190" rx="15" ry="8" fill="#c97b4a" opacity=".45"/>
-<ellipse cx="208" cy="190" rx="15" ry="8" fill="#c97b4a" opacity=".45"/>
-<!-- lips: smirk / smile / flat / speaking -->
-<path class="mouthSmirk" d="M128 218 Q158 232 192 210 Q196 224 184 230 Q152 240 132 228 Q124 224 128 218 Z" fill="url(#lipGrad)"/>
-<path class="mouthSmile" d="M126 214 Q160 242 194 214 Q188 236 160 238 Q132 236 126 214 Z" fill="url(#lipGrad)"/>
-<path class="mouthFlat" d="M132 222 Q160 226 188 222 L186 230 Q160 234 134 230 Z" fill="url(#lipGrad)"/>
-<g class="mouthOpen"><ellipse cx="160" cy="220" rx="24" ry="13" fill="#4a1420"/><path d="M136 214 Q160 204 184 214 Q160 222 136 214 Z" fill="url(#lipGrad)"/><path d="M138 228 Q160 238 182 228 Q160 234 138 228 Z" fill="url(#lipGrad)"/></g>
-<!-- gold hair cuff -->
-<path d="M104 78 Q160 58 216 78" fill="none" stroke="#e8c15a" stroke-width="5" stroke-linecap="round"/>
-<circle cx="160" cy="66" r="7" fill="url(#coreGrad)" stroke="#f5eeda"/>
+<div id="deeAvatar" data-emotion="neutral">
+<img id="deePortrait" alt="Dee — DeoistHost hyperreal holographic avatar, smart and sarcastic, face of PocketProRoot">
+<video id="deeVideo" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+<svg class="hudSvg" viewBox="0 0 640 640" aria-hidden="true"><line x1="616" y1="320" x2="628" y2="320" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="615" y1="346" x2="621" y2="346" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="612" y1="371" x2="617" y2="372" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="606" y1="397" x2="612" y2="398" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="598" y1="421" x2="604" y2="423" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="588" y1="445" x2="594" y2="448" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="576" y1="468" x2="587" y2="474" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="562" y1="490" x2="567" y2="493" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="547" y1="510" x2="551" y2="514" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="529" y1="529" x2="534" y2="534" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="510" y1="547" x2="514" y2="551" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="490" y1="562" x2="493" y2="567" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="468" y1="576" x2="474" y2="587" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="445" y1="588" x2="448" y2="594" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="421" y1="598" x2="423" y2="604" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="397" y1="606" x2="398" y2="612" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="371" y1="612" x2="372" y2="617" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="346" y1="615" x2="346" y2="621" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="320" y1="616" x2="320" y2="628" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="294" y1="615" x2="294" y2="621" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="269" y1="612" x2="268" y2="617" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="243" y1="606" x2="242" y2="612" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="219" y1="598" x2="217" y2="604" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="195" y1="588" x2="192" y2="594" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="172" y1="576" x2="166" y2="587" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="150" y1="562" x2="147" y2="567" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="130" y1="547" x2="126" y2="551" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="111" y1="529" x2="106" y2="534" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="93" y1="510" x2="89" y2="514" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="78" y1="490" x2="73" y2="493" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="64" y1="468" x2="53" y2="474" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="52" y1="445" x2="46" y2="448" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="42" y1="421" x2="36" y2="423" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="34" y1="397" x2="28" y2="398" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="28" y1="371" x2="23" y2="372" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="25" y1="346" x2="19" y2="346" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="24" y1="320" x2="12" y2="320" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="25" y1="294" x2="19" y2="294" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="28" y1="269" x2="23" y2="268" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="34" y1="243" x2="28" y2="242" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="42" y1="219" x2="36" y2="217" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="52" y1="195" x2="46" y2="192" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="64" y1="172" x2="53" y2="166" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="78" y1="150" x2="73" y2="147" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="93" y1="130" x2="89" y2="126" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="111" y1="111" x2="106" y2="106" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="130" y1="93" x2="126" y2="89" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="150" y1="78" x2="147" y2="73" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="172" y1="64" x2="166" y2="53" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="195" y1="52" x2="192" y2="46" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="219" y1="42" x2="217" y2="36" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="243" y1="34" x2="242" y2="28" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="269" y1="28" x2="268" y2="23" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="294" y1="25" x2="294" y2="19" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="320" y1="24" x2="320" y2="12" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="346" y1="25" x2="346" y2="19" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="371" y1="28" x2="372" y2="23" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="397" y1="34" x2="398" y2="28" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="421" y1="42" x2="423" y2="36" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="445" y1="52" x2="448" y2="46" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="468" y1="64" x2="474" y2="53" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="490" y1="78" x2="493" y2="73" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="510" y1="93" x2="514" y2="89" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="529" y1="111" x2="534" y2="106" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="547" y1="130" x2="551" y2="126" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="562" y1="150" x2="567" y2="147" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="576" y1="172" x2="587" y2="166" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="588" y1="195" x2="594" y2="192" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="598" y1="219" x2="604" y2="217" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="606" y1="243" x2="612" y2="242" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="612" y1="269" x2="617" y2="268" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="615" y1="294" x2="621" y2="294" stroke="#2ee0c4" stroke-width="2" opacity=".5"/>
+<circle class="ringA" cx="320" cy="320" r="312"/><circle class="ringB" cx="320" cy="320" r="292"/><circle class="ringC" cx="320" cy="320" r="274"/>
+<path d="M40 140 V64 Q40 40 64 40 H140 M500 40 H576 Q600 40 600 64 V140 M600 500 V576 Q600 600 576 600 H500 M140 600 H64 Q40 600 40 576 V500" fill="none" stroke="#e8c15a" stroke-width="4" stroke-linecap="round" opacity=".9"/>
 </svg>
+<div class="scanlines"></div><div class="holoBand"></div><div class="vignette"></div>
+<div class="lid lidL"></div><div class="lid lidR"></div><div class="speakGlow"></div>
+<div class="hudTag">HOLOGRAPHIC</div><div class="hudTag hudTagR">DEOISTHOST</div>
+</div>
+<script src="/static/js/dee-portrait.js"></script>
+<script src="/static/js/dee-video.js"></script>
+<script>(function(){var img=document.getElementById('deePortrait');if(window.DEE_PORTRAIT)img.src=window.DEE_PORTRAIT;
+var v=document.getElementById('deeVideo'),a=document.getElementById('deeAvatar');
+if(window.DEE_VIDEO){v.src=window.DEE_VIDEO;v.addEventListener('canplay',function(){a.classList.add('video-ready');v.play().catch(function(){})})}
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause()}})();</script>
 <div style="text-align:center;font-weight:800;letter-spacing:2px;color:#f0c46c">DEE · DEOISTHOST</div>
 <div style="text-align:center;opacity:.85;font-size:13px">Smart, sarcastic, running your main thread.</div>
 </div>
