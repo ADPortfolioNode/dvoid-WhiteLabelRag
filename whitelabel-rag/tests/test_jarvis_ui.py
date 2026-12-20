@@ -60,7 +60,7 @@ def test_jarvis_camera_mic_only_on_tap_with_honest_fallbacks(app):
 
 def test_home_links_to_jarvis(app):
     client = app.test_client()
-    resp = client.get("/")
+    resp = client.get("/classic")  # concierge is home now; classic home moved
     assert resp.status_code == 200
     assert b'href="/jarvis"' in resp.data
     assert b"Talk to Jarvis" in resp.data

@@ -49,7 +49,7 @@ def test_home_has_working_chat_wiring(app):
     """Home page wires chat to the REST query API (not the dead Socket.IO
     app.js, which needs a socket.io client this template never loads)."""
     client = app.test_client()
-    resp = client.get("/")
+    resp = client.get("/classic")  # concierge is home now; classic home moved
     assert resp.status_code == 200
     assert b"welcomeMessage" in resp.data
     assert b"chatForm" in resp.data
@@ -73,7 +73,7 @@ def test_home_is_responsive_bootstrap(app):
     (540/720/768/800/860px) and a persistent right rail at xl+, with the
     Bootstrap bundle actually served (it 404'd before vendoring)."""
     client = app.test_client()
-    resp = client.get("/")
+    resp = client.get("/classic")  # concierge is home now; classic home moved
     assert resp.status_code == 200
     html = resp.data
     # Drawer / sidebar shell (Bootstrap offcanvas-lg pattern).
@@ -139,7 +139,7 @@ def test_home_workflow_views_complete(app):
     """Complete-workflows pass: no 'coming soon' placeholder; the workflow,
     documents, stats and help views all have their real markup."""
     client = app.test_client()
-    resp = client.get("/")
+    resp = client.get("/classic")  # concierge is home now; classic home moved
     assert resp.status_code == 200
     html = resp.data.decode()
     assert "coming soon" not in html
