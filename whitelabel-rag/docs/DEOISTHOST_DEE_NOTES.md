@@ -1,0 +1,46 @@
+# PocketProRoot — DeoistHost (Dee) Notes
+
+Deo, 2026-12-20. Root concierge name is **DeoistHost**, **Dee** for short. App remains PocketProRoot.
+
+## What Dee is
+- Concierge chat is the main IO of PocketProRoot. Home opens Dee's thread.
+- The thread is transparent to the user: every step, agent, tool, and result shown plain in the thread — no silent anything.
+- Real-time status as a thread timeline, with progress bars between task steps and an overall bar.
+
+## Orchestrator, apps unchanged
+- Dee is orchestrator, not monolith. Talk → capability routing → existing PocketPro app answers, attributed by app name.
+  - flip/retail → DeoShop · homes → PocketProRE · lottery → PocketProNYGames · media/RSS → PocketProMedia · jobs → PocketProWS · grants → PocketProSBA · documents → PocketProFSA
+- Root-side adapters only. **Apps are not changed**; Dee accesses existing apps via API once they are running.
+- Discovery: registered concierges → localhost candidate ports → home WiFi LAN (192.168.1.169) only with `ROOT_LAN_DISCOVERY=1` opt-in. Localhost default; LAN exposes to home network, plain.
+- Identity-checked `/health` — wrong app refused. App down or no ask endpoint = plain fallback, never faked.
+
+## Comms port
+- Dedicated localhost comms port, base **5099**, port-standard +1 walk, identity PocketProRoot/Dee.
+- All PocketPro concierges dialogue there: register / heartbeat / thread / step / message / handoff / board.
+- Dee tracks thread id, step, agent, status, handoff — step agents visible on the board.
+
+## Forking timeline (how a task flows)
+1. Parent thread (Dee) receives the ask.
+2. Thread **forks** to step agents / app concierges — each fork is a branch with its own progress bar.
+3. Forks work in parallel where independent; progress animates between steps.
+4. Completed task **returns to parent as complete** — fork merges back, result attributed, parent bar advances.
+5. Nothing completes silently: fork, work, merge-back all shown in the thread.
+
+## Voice
+- 🎙 Talk to Dee: browser speech recognition, typed fallback plain, spoken prompts.
+- "Start DeoShop" (any app): Dee plans exact Git Bash start, runs only after "confirm start" / tap, status in timeline.
+- "Scan document into RAG": camera/file pick, preview, Confirm scan — OCR when available (honest failure otherwise), text/PDF chunks into RAG.
+
+## Admin over D: (safe)
+- Allowlist registry of D: projects; edit only inside allowlist. `.env`, system folders, path escape refused.
+- Backup snapshot before write, pillars ledger hash before/after chained, undo, confirm before write, git guard on every plan.
+- Elevation named actions only (install/service/firewall/ACL) via UAC tap instructions — never silent admin.
+- Run: exact allowlist, no shell, output streamed into thread.
+- Internet search: free/keyless, honest open-by-hand fallback, results never faked.
+
+## Dojo PM snapshot
+- Snapshot of dojo builds in Dee + panel: project, repo, main, branch, tests, Denise, status.
+
+## State
+- PR #20 admin + concierge main IO · PR #21 test fix 93 passed · PR #22 orchestrator + voice 107 tests · PR #23 Dee rename, main `a2da8f46`, 108 tests, Denise HAPPY.
+- Live proof owed: Git Bash `cd "/d/2024 RESET/dvoid-WhiteLabelRag/whitelabel-rag"`, `git pull origin main`, `./start.sh --build`.
