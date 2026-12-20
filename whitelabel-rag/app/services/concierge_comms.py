@@ -24,8 +24,9 @@ class ConciergeComms:
         with open(self.path, "w") as f:
             json.dump(self.state, f, indent=1)
 
-    def register(self, name, port=None, app=None):
+    def register(self, name, port=None, app=None, base_url=None, capabilities=None):
         self.state["concierges"][name] = {"name": name, "app": app or name, "port": port,
+                                          "base_url": base_url, "capabilities": capabilities or [],
                                           "last_seen": time.time(), "status": "online"}
         self._save()
         return {"ok": True, "concierge": name, "plain": f"{name} concierge registered on the comms port."}
