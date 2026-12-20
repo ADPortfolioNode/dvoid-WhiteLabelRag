@@ -57,29 +57,23 @@ def get_all_py_files(root_dir):
 
 @api_bp.route('/metrics/accuracy_regression', methods=['GET'])
 def get_accuracy_regression():
-    """Calculate and return accuracy and regression percentages."""
-    try:
-        instructions_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'INSTRUCTIONS.md'))
-        with open(instructions_path, 'r', encoding='utf-8') as f:
-            instructions_text = f.read()[:1000]  # Use first 1000 chars as summary
-        
-        root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'whitelabel-rag'))
-        py_files = get_all_py_files(root_dir)
-        texts = []
-        for file in py_files:
-            texts.append(extract_docstrings_and_comments(file))
-        codebase_text = "\n".join(texts)
-        
-        similarity = difflib.SequenceMatcher(None, instructions_text, codebase_text).ratio()
-        regression = 1 - similarity
-        
-        return jsonify({
-            'accuracy_percent': round(similarity * 100, 2),
-            'regression_percent': round(regression * 100, 2)
-        })
-    except Exception as e:
-        logger.error(f"Error calculating accuracy and regression: {str(e)}")
-        return jsonify({'error': 'Internal server error'}), 500
+    """Honest measured metrics from real LLM chain counters.
+
+    Accuracy = successful LLM answers / attempts this run. Regression =
+    failed attempts / attempts. No attempts yet -> null + measured
+    false, never a placeholder 0%/100%.
+    """
+    st = ChainLLM.status()
+    attempts = st.get('attempts', 0)
+    if not attempts:
+        return jsonify({'accuracy_percent': None, 'regression_percent': None,
+                        'measured': False, 'attempts': 0,
+                        'basis': 'Not measured yet — no LLM answers this run. Ask Dee a question, then refresh.'})
+    return jsonify({
+        'accuracy_percent': round(100 * st['successes'] / attempts, 2),
+        'regression_percent': round(100 * st['failures'] / attempts, 2),
+        'measured': True, 'attempts': attempts,
+        'basis': 'Measured this run: successful LLM answers / attempts; regression = failed attempts / attempts.'})
 
 @api_bp.route('/llm/status', methods=['GET'])
 def get_llm_status():
@@ -112,12 +106,17 @@ def get_stats():
         chroma_available = False
         try:
             stats = get_rag_manager().get_collection_stats()
-            chroma_available = True
+            chroma_available = not stats.get('store_error')
         except Exception as exc:
             logger.warning(f"Stats: collection stats unavailable: {exc}")
         return jsonify({
             'files': file_count,
-            'documents_count': stats.get('documents_count', 0),
+            'documents_count': stats.get('documents_in_store', stats.get('documents_count', 0)),
+            'chunks_indexed': stats.get('chunks_indexed', stats.get('documents_count', 0)),
+            'documents_in_store': stats.get('documents_in_store', 0),
+            'llm_provider': ChainLLM.status().get('provider'),
+            'store_error': stats.get('store_error'),
+            'ingest_note': ('Files uploaded but 0 chunks indexed — re-upload via Upload & ingest; if it stays 0 the document store is failing (see store_error).' if file_count and not stats.get('chunks_indexed', stats.get('documents_count', 0)) else None),
             'steps_count': stats.get('steps_count', 0),
             'total_items': stats.get('total_items', 0),
             'chroma_available': chroma_available,
@@ -387,6 +386,8 @@ def upload_and_ingest_document():
         
         # Extract text and create chunks
         chunks = processor.process_document(file_path)
+        if not chunks:
+            return jsonify({'error': 'No text could be extracted from that file, so 0 chunks were indexed. Try a text-based PDF, DOCX, TXT or MD.'}), 422
         
         # Store in vector database
         for i, chunk in enumerate(chunks):
@@ -401,8 +402,10 @@ def upload_and_ingest_document():
                 }
             )
         
+        verified = rag_manager.get_collection_stats().get('chunks_indexed')
         return jsonify({
-            'message': f'Document uploaded and ingested successfully. Created {len(chunks)} chunks.',
+            'message': f'Document uploaded and ingested successfully. Created {len(chunks)} chunks. Chunks indexed now: {verified}.',
+            'chunks_indexed': verified,
             'filename': filename,
             'chunks_created': len(chunks)
         })

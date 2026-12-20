@@ -61,8 +61,8 @@ def _http_json(url, payload=None, timeout=4):
         return json.loads(r.read().decode("utf-8", "replace"))
 
 class Orchestrator:
-    def __init__(self, admin, comms, fetcher=None, http=_http_json):
-        self.admin, self.comms, self.http = admin, comms, http
+    def __init__(self, admin, comms, fetcher=None, http=_http_json, llm=None):
+        self.admin, self.comms, self.http, self.llm = admin, comms, http, llm
         self.fetcher = fetcher or self._fetch
         self.tasks = {}
 
@@ -310,7 +310,26 @@ class Orchestrator:
         app = route_app(text)
         if app and app != "PocketProRoot":
             return self.ask_app(task, app, text)
-        return self.finish(task, "I route by capability: products/flip → DeoShop, homes → PocketProRE, "
+        # General chat/discussion: Dee answers via the LLM chain,
+        # attributed to the rung that answered. No key -> honest setup.
+        self.step(task, "DeoistHost (Dee)", "asking LLM chain (Gemini → Groq → Ollama)", "running", 40)
+        try:
+            if self.llm is not None:
+                text_out, provider = self.llm(text)
+            else:
+                from app.services.chain_llm import ChainLLM
+                text_out, provider = ChainLLM.generate(
+                    text, system_prompt="You are DeoistHost (Dee), the PocketProRoot concierge. Answer plainly and helpfully.", task="general")
+        except Exception as exc:
+            text_out, provider = None, None
+            self.step(task, "DeoistHost (Dee)", f"LLM chain error: {exc}", "done", 60)
+        if text_out:
+            self.step(task, provider or "LLM", "answered via LLM chain", "done", 90)
+            return self.finish(task, text_out + f"\n\n— Dee via {provider}", app="DeoistHost (Dee)")
+        from app.services.chain_llm import ChainLLM
+        setup = ChainLLM.status().get("setup") or "LLM chain did not answer; check /api/llm/status."
+        return self.finish(task, "No LLM answered, so I won't fake one. " + setup +
+                           " I still route by capability: products/flip → DeoShop, homes → PocketProRE, "
                            "lottery → PocketProNYGames, media/rss → PocketProMedia, jobs → PocketProWS, "
                            "grants → PocketProSBA. Or: search <topic>, snapshot, read/list/run/write below.")
 

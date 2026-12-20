@@ -35,6 +35,13 @@ REQUEST_TIMEOUT = 30
 CHAIN_ORDER = ["gemini", "groq", "ollama"]
 
 
+PLACEHOLDERS = ("your-", "-here", "changeme", "placeholder", "example", "xxx")
+def is_placeholder(value):
+    v = (value or "").strip().lower()
+    return (not v) or any(x in v for x in PLACEHOLDERS)
+def real_key(name):
+    v = os.environ.get(name, "").strip()
+    return "" if is_placeholder(v) else v
 def _env_flag(name):
     return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
 
@@ -44,6 +51,9 @@ class ChainLLM:
 
     last_provider = None
     last_error = None
+    attempts = 0
+    successes = 0
+    failures = 0
 
     # ------------------------------------------------------------------
     # Public API
@@ -57,6 +67,7 @@ class ChainLLM:
         when every rung failed or was unconfigured. The caller falls
         back to retrieved text in that case.
         """
+        cls.attempts += 1
         for name in CHAIN_ORDER:
             if not cls._is_configured(name):
                 continue
@@ -69,11 +80,13 @@ class ChainLLM:
                 continue
             if text:
                 cls.last_provider = name
+                cls.successes += 1
                 cls.last_error = None
                 logger.info("LLM answered via %s", name)
                 return text, name
             logger.warning("LLM rung %s returned no text", name)
         cls.last_provider = None
+        cls.failures += 1
         return None, None
 
     @classmethod
@@ -82,12 +95,12 @@ class ChainLLM:
         return [
             {
                 "name": "gemini",
-                "available": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
-                "model": os.environ.get("GEMINI_MODEL", "") or "gemini-1.5-flash",
+                "available": bool(real_key("GEMINI_API_KEY")),
+                "model": os.environ.get("GEMINI_MODEL", "") or "gemini-2.5-flash",
             },
             {
                 "name": "groq",
-                "available": bool(os.environ.get("GROQ_API_KEY", "").strip()),
+                "available": bool(real_key("GROQ_API_KEY")),
                 "model": os.environ.get("GROQ_MODEL", GROQ_MODEL_DEFAULT),
             },
             {
@@ -100,8 +113,13 @@ class ChainLLM:
     @classmethod
     def status(cls):
         """Chain status for /api/llm/status."""
+        configured = next((p["name"] for p in cls.providers() if p["available"]), None)
         return {
-            "provider": cls.last_provider,
+            "provider": cls.last_provider or configured,
+            "last_provider": cls.last_provider,
+            "configured_provider": configured,
+            "setup": None if configured else "No LLM key configured. Add GEMINI_API_KEY or GROQ_API_KEY to whitelabel-rag/.env (placeholder values do not count), or set OLLAMA_ENABLED=1, then restart.",
+            "attempts": cls.attempts, "successes": cls.successes, "failures": cls.failures,
             "providers": cls.providers(),
             "chain": list(CHAIN_ORDER),
             "last_error": cls.last_error,
@@ -113,9 +131,9 @@ class ChainLLM:
     @classmethod
     def _is_configured(cls, name):
         if name == "gemini":
-            return bool(os.environ.get("GEMINI_API_KEY", "").strip())
+            return bool(real_key("GEMINI_API_KEY"))
         if name == "groq":
-            return bool(os.environ.get("GROQ_API_KEY", "").strip())
+            return bool(real_key("GROQ_API_KEY"))
         if name == "ollama":
             return _env_flag("OLLAMA_ENABLED")
         return False

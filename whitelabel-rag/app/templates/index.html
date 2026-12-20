@@ -456,7 +456,7 @@
                     } else {
                         setUploadStatus(data.message || 'File uploaded and indexed.', 'success');
                         document.getElementById('fileInput').value = '';
-                        loadFiles();
+                        loadFiles(); loadStats();
                     }
                 })
                 .catch(() => {
@@ -511,17 +511,20 @@
                     }
                     let html = '<div class="wlr-stat-grid">';
                     html += statCard('Files uploaded', s.files);
-                    html += statCard('Chunks indexed', s.total_items);
-                    html += statCard('Documents in store', s.documents_count);
-                    html += statCard('LLM provider', l && l.provider ? l.provider : '—');
-                    if (m && m.accuracy_percent != null) html += statCard('Answer accuracy', m.accuracy_percent + '%');
-                    if (m && m.regression_percent != null) html += statCard('Regression', m.regression_percent + '%');
+                    html += statCard('Chunks indexed', s.chunks_indexed != null ? s.chunks_indexed : s.total_items);
+                    html += statCard('Documents in store', s.documents_in_store != null ? s.documents_in_store : s.documents_count);
+                    html += statCard('LLM provider', (l && (l.provider || l.configured_provider)) || s.llm_provider || 'none configured');
+                    html += statCard('Answer accuracy', m && m.accuracy_percent != null ? m.accuracy_percent + '%' : 'not measured yet');
+                    html += statCard('Regression', m && m.regression_percent != null ? m.regression_percent + '%' : 'not measured yet');
                     html += '</div>';
                     if (!s.chroma_available) {
                         html += '<p class="wlr-stat-warn">Document store unavailable — answers fall back to retrieved text only. Restart the app if this persists.</p>';
                     }
                     if (l && l.chain) {
-                        html += '<p class="wlr-stat-note">Answer chain: ' + escapeHtml(l.chain.join(' → ')) + '</p>';
+                        if (s.ingest_note) html += '<p class="wlr-stat-warn">' + escapeHtml(s.ingest_note) + '</p>';
+                    if (m && m.basis) html += '<p class="wlr-stat-note">' + escapeHtml(m.basis) + '</p>';
+                    if (l && l.setup) html += '<p class="wlr-stat-warn">' + escapeHtml(l.setup) + '</p>';
+                    html += '<p class="wlr-stat-note">Answer chain: ' + escapeHtml(l.chain.join(' → ')) + '</p>';
                     }
                     out.innerHTML = html;
                 });

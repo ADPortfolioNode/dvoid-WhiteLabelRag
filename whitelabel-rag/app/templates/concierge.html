@@ -55,6 +55,13 @@ label{font-size:14px;opacity:.9}
 <div class="lcars"></div>
 <h1>DeoistHost (Dee)</h1>
 <div class="sub">PocketProRoot concierge, main IO. Every step, agent and tool action shows here plain — no hidden actions. Writes need your confirm.</div>
+<div class="card"><h2>Goal cards</h2><div class="sub">Pick a goal — Dee forks the task from her main thread.</div>
+<button class="goalCard" data-goal="What can you do?">💬 Ask Dee anything</button>
+<button class="goalCard" data-goal="search ">🔎 Search with Trends cardinal</button>
+<button class="goalCard" data-goal="snapshot">📸 Dojo builds snapshot</button>
+<button class="goalCard" data-goal="scan document into RAG">📄 Scan document into RAG</button>
+<button class="goalCard" data-goal="flip products status">🛒 DeoShop flip status</button>
+<div id="llmStatus" aria-live="polite">LLM chain: checking…</div></div>
 <div class="card"><h2>DeoistHost (Dee) thread</h2><div id="thread" aria-live="polite"></div>
 <label for="talk">Talk to Dee</label>
 <input id="talk" placeholder="e.g. snapshot, projects, help">
@@ -281,6 +288,8 @@ function forkDemo(){forkTimers.forEach(clearTimeout);forkTimers=[];
  steps.forEach((s,i)=>{[35,70,100].forEach((p,j)=>at(700+i*350+j*650,()=>{s.progress=p;if(p>=100)s.status='done';
    renderFork(steps,15+steps.filter(x=>x.progress>=100).length*21)}))});
  at(4200,()=>renderFork(steps,100))}
+document.querySelectorAll('.goalCard').forEach(b=>b.onclick=()=>{const t=document.getElementById('talk');t.value=b.getAttribute('data-goal');t.focus()});
+fetch('/api/llm/status').then(r=>r.json()).then(l=>{document.getElementById('llmStatus').textContent='LLM provider: '+(l.provider||l.configured_provider||'none configured')+' · chain '+(l.chain||[]).join(' → ')+(l.setup?' · '+l.setup:'')}).catch(()=>{document.getElementById('llmStatus').textContent='LLM status unavailable'});
 document.getElementById('forkReplay').onclick=forkDemo;
 document.querySelectorAll('.forkScope').forEach(b=>b.onclick=()=>{forkScope=b.getAttribute('data-scope');renderFork(forkSteps,50)});
 document.getElementById('forkToggle').onclick=()=>{forkCollapsed=!forkIsCollapsed();renderFork(forkSteps,forkSteps.every(s=>(s.progress||0)>=100)?100:50)};
