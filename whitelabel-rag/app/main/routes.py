@@ -210,7 +210,7 @@ def concierge_search():
     d = request.get_json(force=True)
     orch = _orch()
     task = orch.new_task(f"search {d.get('query', '')}")
-    return jsonify(orch.search(task, d.get('query', '')))
+    return jsonify(orch.search(task, d.get('query', ''), d.get('region', 'US'), d.get('timeframe', 'today 12-m')))
 
 @main_bp.route('/api/concierge/start', methods=['POST'])
 def concierge_start():

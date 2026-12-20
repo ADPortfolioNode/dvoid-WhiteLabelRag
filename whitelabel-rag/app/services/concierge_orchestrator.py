@@ -36,7 +36,7 @@ RUN_ALLOWLIST = [
     ["git", "branch", "--show-current"], ["git", "diff", "--stat"],
 ]
 ROOT_CAPABILITIES = ["snapshot", "files.read", "files.list", "files.add",
-                     "files.edit", "run.allowlisted", "internet.search", "route.ask",
+                     "files.edit", "run.allowlisted", "internet.search", "search.trends-cardinal", "route.ask",
                      "voice.start", "voice.scan-rag"]
 START_COMMAND = ["bash", "start.sh", "--build"]  # Git Bash on Deo's machine
 # Root-side only: existing apps unchanged. Discovery candidates from
@@ -128,12 +128,75 @@ class Orchestrator:
         with urllib.request.urlopen(req, timeout=8) as r:
             return r.read().decode("utf-8", "replace")
 
-    def search(self, task, query):
-        self.step(task, "DeoistHost (Dee)", f"search internet: {query}", "running", 30)
+    def trends_signal(self, query, region="US", timeframe="today 12-m"):
+        """Google Trends cardinal signal, free/keyless, honest.
+
+        Route: Trends trending RSS (keyless) where available for rising
+        queries/direction; Trends Explore is open-by-hand (no free
+        keyless Trends API) — direction is never faked when RSS has
+        no match or is unreachable.
+        """
+        region = (region or "US").upper()[:2]
+        explore = ("https://trends.google.com/trends/explore?geo=" + region +
+                   "&date=" + urllib.parse.quote_plus(timeframe) +
+                   "&q=" + urllib.parse.quote_plus(query))
+        sig = {"query": query, "region": region, "timeframe": timeframe,
+               "direction": "unknown", "rising_queries": [],
+               "source": "Google Trends Explore (open by hand)",
+               "explore_url": explore, "honest": "no free keyless Trends API; direction not faked"}
+        try:
+            rss = self.fetcher(f"https://trends.google.com/trending/rss?geo={region}")
+            titles = re.findall(r"<item>.*?<title>(.*?)</title>", rss, re.S)
+            titles = [re.sub("<[^>]+>", "", t).strip() for t in titles if t.strip()]
+            terms = [w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2]
+            rising = [t for t in titles if any(w in t.lower() for w in terms)][:5]
+            sig["rising_queries"] = rising
+            sig["trending_now"] = titles[:5]
+            if rising:
+                sig["direction"] = "rising"
+                sig["source"] = "Google Trends trending RSS (keyless)"
+                sig["honest"] = "query appears in current trending RSS for " + region
+            elif titles:
+                sig["source"] = "Google Trends trending RSS (keyless) + Explore open by hand"
+                sig["honest"] = "not in current trending RSS; direction unknown, check Explore"
+        except Exception as e:
+            sig["honest"] = f"Trends RSS unreachable ({e}); Explore open by hand, direction not faked"
+        return sig
+
+    @staticmethod
+    def cardinal_rank(results, query, signal):
+        """Cardinal ranking factors, plain: relevance + trend direction."""
+        terms = [w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2]
+        boost = 2 if signal.get("direction") == "rising" else 0
+        ranked = []
+        for title, url in results:
+            hits = sum(1 for w in terms if w in title.lower())
+            rising_hit = any(w in " ".join(signal.get("rising_queries", [])).lower()
+                             for w in terms)
+            score = hits * 2 + boost + (1 if rising_hit else 0)
+            ranked.append({"title": title, "url": url, "score": score,
+                           "cardinals": {"relevance_hits": hits,
+                                         "trend_direction": signal.get("direction"),
+                                         "trend_boost": boost,
+                                         "region": signal.get("region"),
+                                         "timeframe": signal.get("timeframe")}})
+        return sorted(ranked, key=lambda r: -r["score"])
+
+    def search(self, task, query, region="US", timeframe="today 12-m"):
+        self.step(task, "DeoistHost (Dee)", f"search internet: {query}", "running", 20)
+        signal = self.trends_signal(query, region, timeframe)
+        arrow = {"rising": "↑ rising", "falling": "↓ falling"}.get(
+            signal["direction"], "? direction unknown")
+        cardinals = (f"Trends cardinal: direction {arrow} · region {signal['region']} · "
+                     f"timeframe {signal['timeframe']} · rising queries: "
+                     f"{', '.join(signal['rising_queries']) or 'none in RSS'} · "
+                     f"source {signal['source']} · {signal['honest']} · "
+                     f"Explore by hand: {signal['explore_url']}")
+        self.step(task, "Google Trends", cardinals, "done", 45, detail=cardinals)
         url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote_plus(query)
         try:
             html = self.fetcher(url)
-            results = re.findall(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', html)[:5]
+            results = re.findall(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', html)[:8]
             clean = [(re.sub("<[^>]+>", "", t).strip(), u) for u, t in results]
             clean = [(t, u) for t, u in clean if t]
         except Exception as e:
@@ -141,12 +204,22 @@ class Orchestrator:
         else:
             err = ""
         if not clean:
-            return self.finish(task, "Internet search returned nothing usable"
+            task["trends"] = signal
+            return self.finish(task, cardinals + "\nInternet search returned nothing usable"
                                + (f" ({err})" if err else "") +
                                f". Open by hand: https://duckduckgo.com/?q={urllib.parse.quote_plus(query)}"
                                " — no results faked.", ok=False)
-        self.step(task, "DeoistHost (Dee)", f"{len(clean)} results found", "done", 90)
-        reply = "\n".join(f"• {t} — {u}" for t, u in clean)
+        ranked = self.cardinal_rank(clean, query, signal)[:5]
+        task["trends"] = signal
+        task["ranked"] = ranked
+        self.step(task, "DeoistHost (Dee)",
+                  f"{len(ranked)} results, cardinal-ranked (relevance + trend {arrow})",
+                  "done", 90, detail=cardinals)
+        reply = cardinals + "\n" + "\n".join(
+            f"{i+1}. {r['title']} — {r['url']} [score {r['score']}: relevance "
+            f"{r['cardinals']['relevance_hits']}, trend {r['cardinals']['trend_direction']} "
+            f"+{r['cardinals']['trend_boost']}, {r['cardinals']['region']}, "
+            f"{r['cardinals']['timeframe']}]" for i, r in enumerate(ranked))
         return self.finish(task, reply)
 
     # --- routing to app concierges ----------------------------------

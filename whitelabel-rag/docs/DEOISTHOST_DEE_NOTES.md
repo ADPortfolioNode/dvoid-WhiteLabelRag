@@ -60,3 +60,4 @@ Left → right, linear, following the main thread.
 - Responsive collapse: when space is limited, task/steps minimize to a single node icon; tap expands detail; Root main stays visible. Minimize/Expand toggle too.
 - Chronological scope zoom: Now / Hour / Day / All; nodes positioned by actual chronological offset on Dee thread; steps outside scope collapse to a node, tap expands scope to All.
 - Discussion: Dee can discuss with the user in the thread — questions, options, confirm/redirect — attached to timeline nodes, transparent.
+- Google Trends cardinal search: direction, rising queries, region, timeframe in search parameters and timeline detail; trending RSS keyless where available, Explore open-by-hand, never faked. Ranking = relevance + trend boost, factors shown plain per result.

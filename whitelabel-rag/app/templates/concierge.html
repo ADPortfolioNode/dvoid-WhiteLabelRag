@@ -71,6 +71,9 @@ label{font-size:14px;opacity:.9}
 <div id="forkDetail" aria-live="polite"><h3>Tap an icon on Dee's thread</h3><div class="meta">Labels sit in chronological order relative to the Dee thread (T+0s = Dee starts). Every icon is a button — click, tap, or Tab + Enter for that task's detail.</div></div></div>
 <div class="card"><h2>Search, files, run</h2>
 <label>Internet search <input id="q" placeholder="search topic"></label>
+<label>Trends region <select id="trendRegion"><option>US</option><option>GB</option><option>CA</option><option>AU</option></select></label>
+<label>Trends timeframe <select id="trendTime"><option>today 12-m</option><option>today 3-m</option><option>today 1-m</option><option>now 7-d</option><option>now 1-d</option></select></label>
+<div class="sub">Google Trends cardinal ranking: trend direction, rising queries, region, timeframe shown plain in timeline detail. Trends Explore open-by-hand, RSS trending where available — never faked.</div>
 <button id="searchBtn">Search internet</button>
 <button id="listBtn">List files</button><button id="readBtn">Read file</button>
 <button id="runBtn">Run git status</button>
@@ -291,7 +294,7 @@ function renderTask(t){if(t.confirm&&t.confirm.action==='start')pendingStart=t.c
  document.querySelector('#overall>i').style.width=(t.progress||0)+'%';
  if(t.reply)add((t.app||'DeoistHost (Dee)')+': '+t.reply)}
 async function taskCall(url,body){const r=await j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});renderTask(r);return r}
-document.getElementById('searchBtn').onclick=()=>taskCall('/api/concierge/search',{query:document.getElementById('q').value});
+document.getElementById('searchBtn').onclick=()=>taskCall('/api/concierge/search',{query:document.getElementById('q').value,region:document.getElementById('trendRegion').value,timeframe:document.getElementById('trendTime').value});
 document.getElementById('askBtn').onclick=()=>taskCall('/api/concierge/ask',{text:document.getElementById('askApp').value});
 document.getElementById('runBtn').onclick=()=>taskCall('/api/root/run',{project:document.getElementById('project').value,command:['git','status','--short']});
 document.getElementById('listBtn').onclick=async()=>{const p=payload();const r=await j('/api/root/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:p.project,path:p.path||'.'})});
