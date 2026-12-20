@@ -56,3 +56,26 @@ def test_marvel_hud_render_readable():
     assert "lcars" in HTML
     assert "prefers-reduced-motion" in HTML
     assert "#f5eeda" in HTML  # readable light labels on dark HUD
+
+
+def test_arc_branch_graph_lanes_hover_dim_arrows():
+    # Deo chose Option 2 Arc branch graph style 2026-12-20; own code,
+    # no Pro source copied: colored lanes draw in, hover/arrow detail,
+    # other branches dim on focus, merge curves home.
+    for lane in ("lane0", "lane1", "lane2", "lane3", "drawin", "branchGroup"):
+        assert lane in HTML
+    assert "focusBranch" in HTML and "dim" in HTML
+    assert "mouseenter" in HTML  # hover detail
+    assert "ArrowRight" in HTML and "ArrowLeft" in HTML  # arrow-key browsing
+    assert "Escape" in HTML
+    assert "other branches dim" in HTML
+
+
+def test_horizontal_commit_graph_lanes_rows():
+    # Deo: horizontal commit graph, time left->right, lanes horizontal rows,
+    # Dee main lane continuous, forks branch lanes, merge curves back.
+    assert "horizontal commit graph" in HTML
+    assert "time left → right, lanes are horizontal rows" in HTML
+    assert "main lane — Dee, continuous" in HTML
+    assert "branch lane (horizontal row)" in HTML and "laneRow" in HTML
+    assert "merge curves back to main" in HTML
