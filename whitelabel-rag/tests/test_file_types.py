@@ -195,6 +195,6 @@ def test_upload_endpoint_rejects_unknown_type_with_list(client):
 
 
 def test_home_file_picker_lists_supported_types(client):
-    resp = client.get("/")
+    resp = client.get("/classic")  # concierge is home now; classic home moved
     assert resp.status_code == 200
     assert b'accept=".txt,.pdf,.docx' in resp.data

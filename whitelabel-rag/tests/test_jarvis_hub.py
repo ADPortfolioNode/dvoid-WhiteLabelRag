@@ -61,7 +61,7 @@ def test_lcars_palette_tokens(app):
 
 
 def test_root_ui_links_lcars_palette(app):
-    resp = app.test_client().get("/")
+    resp = app.test_client().get("/classic")  # concierge is home now; classic home moved
     assert resp.status_code == 200
     assert b"pocketpro-lcars.css" in resp.data
 
