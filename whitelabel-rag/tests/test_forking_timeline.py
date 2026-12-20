@@ -32,3 +32,27 @@ def test_segment_progress_bars_between_action_nodes():
     assert "stroke-dashoffset" in HTML  # animated fill
     assert "main segment progress bars, action node -> action node" in HTML
     assert "bp*2" in HTML  # fork segment fills, then return segment
+
+
+def test_chronological_icon_labels_click_for_detail():
+    # Deo 2026-12-20: labels relative to Dee thread chronologically;
+    # labels are icons to click for more detail of each task.
+    assert "Chronological, relative to Dee thread" in HTML
+    assert "T+0s" in HTML and "relTime" in HTML
+    assert "iconNode" in HTML and 'role="button"' in HTML and 'tabindex="0"' in HTML
+    assert "showDetail" in HTML and 'id="forkDetail"' in HTML
+    assert "click for task detail" in HTML
+    assert "keydown" in HTML and "Enter" in HTML  # keyboard accessible
+    for field in ("<b>Task:</b>", "<b>Agent:</b>", "<b>App:</b>", "<b>Status:</b>", "<b>Ledger:</b>"):
+        assert field in HTML
+    assert "sort(" in HTML  # chronological ordering of fork labels
+
+
+def test_marvel_hud_render_readable():
+    # Marvel-styled: Jarvis HUD rings, arc-reactor Dee node, holographic glass,
+    # LCARS + Afrocentric palette, reduced-motion respected.
+    assert "reactorGrad" in HTML and 'class="reactor' in HTML
+    assert 'class="ring' in HTML and "halo" in HTML and "hud" in HTML
+    assert "lcars" in HTML
+    assert "prefers-reduced-motion" in HTML
+    assert "#f5eeda" in HTML  # readable light labels on dark HUD

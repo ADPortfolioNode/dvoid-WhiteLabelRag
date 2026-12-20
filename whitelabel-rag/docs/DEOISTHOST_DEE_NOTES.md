@@ -45,3 +45,12 @@ Left → right, linear, following the main thread.
 ## State
 - PR #20 admin + concierge main IO · PR #21 test fix 93 passed · PR #22 orchestrator + voice 107 tests · PR #23 Dee rename, main `a2da8f46`, 108 tests, Denise HAPPY.
 - Live proof owed: Git Bash `cd "/d/2024 RESET/dvoid-WhiteLabelRag/whitelabel-rag"`, `git pull origin main`, `./start.sh --build`.
+
+## Chronological icon timeline — Deo 2026-12-20
+- Labels sit relative to the Dee thread chronologically: T+0s is Dee (main,
+  always running), each fork label shows its T+ offset, ordered left → right.
+- Labels are icons: click/tap (or Tab + Enter) an icon for that task's detail
+  panel — task, agent, app, status, progress, result, ledger.
+- Render is Marvel-styled HUD: Jarvis rings, arc-reactor Dee node, holographic
+  glass, LCARS bar, Afrocentric gold/red/teal/purple; labels stay readable,
+  reduced-motion respected. Segment progress bars between nodes preserved.
