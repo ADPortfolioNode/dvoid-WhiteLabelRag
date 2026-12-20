@@ -61,6 +61,35 @@ def dee_init_scan_run():
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 403
 
+def _profile():
+    from app.services.dee_profile import DeeProfile
+    return DeeProfile(_admin())
+
+def _emotion():
+    from app.services.dee_emotion import DeeEmotion
+    return DeeEmotion(_admin())
+
+@main_bp.route('/api/concierge/profile', methods=['GET'])
+def dee_profile_get():
+    return jsonify(_profile().prompt())
+
+@main_bp.route('/api/concierge/profile', methods=['POST'])
+def dee_profile_save():
+    d = request.get_json(silent=True) or {}
+    try:
+        return jsonify(_profile().save(d.get('birthday'), d.get('blood_type'), skip=bool(d.get('skip'))))
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+
+@main_bp.route('/api/concierge/emotion', methods=['GET', 'POST'])
+def dee_emotion():
+    if request.method == 'POST':
+        d = request.get_json(silent=True) or {}
+        if 'enabled' in d:
+            return jsonify(_emotion().set_enabled(bool(d['enabled'])))
+        return jsonify(_emotion().analyze(d.get('text', '')))
+    return jsonify({'enabled': _emotion().enabled()})
+
 @main_bp.route('/api/root/snapshot', methods=['GET'])
 def root_snapshot():
     return jsonify(_admin().snapshot())
@@ -133,8 +162,9 @@ def concierge_talk():
     if low.startswith(('search ', 'search internet', 'google ', 'ask ', 'tell ')) or \
        any(w in low for w in ('flip', 'lottery', 'rss', 'recruiter', 'grant')) or ('scan' in low and 'init' not in low) or low.startswith(('start ', 'launch ', 'open ')):
         task = _orch().ask(text)
-        return jsonify({'thread_id': task['thread_id'], 'task_id': task['task_id'],
-                        'steps': task['steps'], 'reply': task['reply'], 'app': task['app'],
+        reply, emo = _emotion().adapt(text, task['reply'])
+        return jsonify({'emotion': emo, 'thread_id': task['thread_id'], 'task_id': task['task_id'],
+                        'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status']})
     if 'init' in low and 'scan' in low:
         ask = _init_scan().prompt()
@@ -151,7 +181,8 @@ def concierge_talk():
         reply = 'Say snapshot for dojo builds, or use Plan write below — writes need your confirm and show every step here.'
         steps.append(comms.step(thread['thread_id'], 'DeoistHost (Dee)', 'offered next steps', 'done'))
     comms.message(thread['thread_id'], 'DeoistHost (Dee)', reply)
-    return jsonify({'thread_id': thread['thread_id'], 'steps': steps, 'reply': reply})
+    reply, emo = _emotion().adapt(text, reply)
+    return jsonify({'emotion': emo, 'thread_id': thread['thread_id'], 'steps': steps, 'reply': reply})
 
 # --- DeoistHost (Dee) orchestrator: routing, timeline, files, run, search ---
 @main_bp.route('/api/concierge/capabilities', methods=['GET'])
