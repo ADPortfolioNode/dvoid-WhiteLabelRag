@@ -45,6 +45,22 @@ def _orch():
         _ORCH = Orchestrator(_admin(), _comms())
     return _ORCH
 
+def _init_scan():
+    from app.services.dee_init_scan import DeeInitScan
+    return DeeInitScan(_admin())
+
+@main_bp.route('/api/concierge/init-scan/status', methods=['GET'])
+def dee_init_scan_status():
+    return jsonify(_init_scan().prompt())
+
+@main_bp.route('/api/concierge/init-scan', methods=['POST'])
+def dee_init_scan_run():
+    d = request.get_json(silent=True) or {}
+    try:
+        return jsonify(_init_scan().scan(confirmed=bool(d.get('confirmed'))))
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 403
+
 @main_bp.route('/api/root/snapshot', methods=['GET'])
 def root_snapshot():
     return jsonify(_admin().snapshot())
@@ -115,12 +131,16 @@ def concierge_talk():
     steps = [comms.step(thread['thread_id'], 'DeoistHost (Dee)', f'heard: {text}', 'done')]
     low = text.lower()
     if low.startswith(('search ', 'search internet', 'google ', 'ask ', 'tell ')) or \
-       any(w in low for w in ('flip', 'lottery', 'rss', 'recruiter', 'grant', 'scan')) or low.startswith(('start ', 'launch ', 'open ')):
+       any(w in low for w in ('flip', 'lottery', 'rss', 'recruiter', 'grant')) or ('scan' in low and 'init' not in low) or low.startswith(('start ', 'launch ', 'open ')):
         task = _orch().ask(text)
         return jsonify({'thread_id': task['thread_id'], 'task_id': task['task_id'],
                         'steps': task['steps'], 'reply': task['reply'], 'app': task['app'],
                         'progress': task['progress'], 'status': task['status']})
-    if 'snapshot' in low or 'dojo' in low or 'project' in low:
+    if 'init' in low and 'scan' in low:
+        ask = _init_scan().prompt()
+        reply = ask['plain']
+        steps.append(comms.step(thread['thread_id'], 'DeoistHost (Dee)', 'asked to run init Dee scan', 'done'))
+    elif 'snapshot' in low or 'dojo' in low or 'project' in low:
         snap = _admin().snapshot()
         steps.append(comms.step(thread['thread_id'], 'Root PM', 'dojo builds snapshot', 'done', snap['plain']))
         reply = snap['plain'] + ' ' + ', '.join(f"{p['name']} main {p['main']}" for p in snap['projects'])

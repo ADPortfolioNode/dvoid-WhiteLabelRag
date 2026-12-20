@@ -61,6 +61,8 @@ label{font-size:14px;opacity:.9}
 <button class="goalCard" data-goal="snapshot">📸 Dojo builds snapshot</button>
 <button class="goalCard" data-goal="scan document into RAG">📄 Scan document into RAG</button>
 <button class="goalCard" data-goal="flip products status">🛒 DeoShop flip status</button>
+<div id="initScan" aria-live="polite">Dee is checking whether she has learned your D: drive…</div>
+<button id="initScanBtn">Run init Dee scan</button><div id="initScanOut" aria-live="polite"></div>
 <div id="llmStatus" aria-live="polite">LLM chain: checking…</div></div>
 <div class="card"><h2>DeoistHost (Dee) thread</h2><div id="thread" aria-live="polite"></div>
 <label for="talk">Talk to Dee</label>
@@ -289,6 +291,8 @@ function forkDemo(){forkTimers.forEach(clearTimeout);forkTimers=[];
    renderFork(steps,15+steps.filter(x=>x.progress>=100).length*21)}))});
  at(4200,()=>renderFork(steps,100))}
 document.querySelectorAll('.goalCard').forEach(b=>b.onclick=()=>{const t=document.getElementById('talk');t.value=b.getAttribute('data-goal');t.focus()});
+fetch('/api/concierge/init-scan/status').then(r=>r.json()).then(a=>{document.getElementById('initScan').textContent=a.plain+(a.memory?' Memory store: '+(a.memory.learned?'learned, '+a.memory.files_cataloged+' files remembered':'not learned yet')+'.':'')}).catch(()=>{document.getElementById('initScan').textContent='Init scan status unavailable'});
+document.getElementById('initScanBtn').onclick=()=>{const o=document.getElementById('initScanOut');o.textContent='Dee is learning the drive — read-only, allowlisted D: folders only…';fetch('/api/concierge/init-scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:true})}).then(r=>r.json()).then(a=>{o.textContent=a.plain||a.error||'Scan finished.';if(a.proposal)o.textContent+=' '+a.proposal.steps.join(' ')}).catch(()=>{o.textContent='Init scan failed — nothing was touched.'})};
 fetch('/api/llm/status').then(r=>r.json()).then(l=>{document.getElementById('llmStatus').textContent='LLM provider: '+(l.provider||l.configured_provider||'none configured')+' · chain '+(l.chain||[]).join(' → ')+(l.setup?' · '+l.setup:'')}).catch(()=>{document.getElementById('llmStatus').textContent='LLM status unavailable'});
 document.getElementById('forkReplay').onclick=forkDemo;
 document.querySelectorAll('.forkScope').forEach(b=>b.onclick=()=>{forkScope=b.getAttribute('data-scope');renderFork(forkSteps,50)});
