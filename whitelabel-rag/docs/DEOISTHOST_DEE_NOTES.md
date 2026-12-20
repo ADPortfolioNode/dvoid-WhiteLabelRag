@@ -54,3 +54,9 @@ Left → right, linear, following the main thread.
 - Render is Marvel-styled HUD: Jarvis rings, arc-reactor Dee node, holographic
   glass, LCARS bar, Afrocentric gold/red/teal/purple; labels stay readable,
   reduced-motion respected. Segment progress bars between nodes preserved.
+
+## Deo sketch graph + collapse + scope + discussion — 2026-12-20
+- Graph matches Deo's sketch: ROOT main line along the bottom left → right, always running; TASK forks up from Root; TASK splits Step 1 / Step 2 / Step 3 parallel lanes; steps converge COMPLETE; complete returns down to Root main, main continues.
+- Responsive collapse: when space is limited, task/steps minimize to a single node icon; tap expands detail; Root main stays visible. Minimize/Expand toggle too.
+- Chronological scope zoom: Now / Hour / Day / All; nodes positioned by actual chronological offset on Dee thread; steps outside scope collapse to a node, tap expands scope to All.
+- Discussion: Dee can discuss with the user in the thread — questions, options, confirm/redirect — attached to timeline nodes, transparent.

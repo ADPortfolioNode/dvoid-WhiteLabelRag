@@ -45,6 +45,11 @@ label{font-size:14px;opacity:.9}
 .laneRow{stroke:#2a3358;stroke-width:1.5;stroke-dasharray:3 7}
 .branchGroup{transition:opacity .3s}.branchGroup.dim,.iconNode.dim{opacity:.18}
 .iconNode.focus .halo{stroke:#fff;stroke-width:3}
+.rootlbl{fill:#f0c46c;font-size:20px;font-weight:800;letter-spacing:2px}
+.tasklbl{fill:#f5eeda;font-size:19px;font-weight:800;letter-spacing:2px}
+.steplbl{fill:#f5eeda;font-size:15px;font-weight:700}
+.collapsedNode{cursor:pointer}.badge{fill:#b03a2e;stroke:#f5eeda;stroke-width:2}
+@media (max-width:560px){.hud{padding:4px}}
 @media (prefers-reduced-motion:reduce){.ring,.ring2,.mainflow,.pulse,.lane{animation:none;stroke-dashoffset:0}}
 </style></head><body>
 <div class="lcars"></div>
@@ -60,8 +65,8 @@ label{font-size:14px;opacity:.9}
 <div class="card"><h2>Task timeline</h2><div id="overall" class="bar" role="progressbar" aria-label="Overall progress"><i style="width:0%"></i></div>
 <div id="timeline" class="tl">Steps appear here with a progress bar between each step.</div></div>
 <div class="card"><h2>Forking timeline — horizontal commit graph</h2>
-<div class="sub">Horizontal commit graph: time left → right, lanes are horizontal rows, Dee main lane continuous, forks branch lanes, merge curves back to main. Left → right, linear, following the main thread. Labels are chronological relative to the Dee thread (T+0s, T+1s…) and each label is an icon button — hover, tap, or arrow-key to it for that task's detail — other branches dim. MAIN is Dee, the Root concierge, always running and never stops. A task starts by forking off main, its branch runs alongside main, and when done it returns to main as complete — main continues left → right.</div>
-<button id="forkReplay">▶ Replay: fork from main → branch works → back to main complete</button><span id="forkStatus" aria-live="polite"></span>
+<div class="sub">Horizontal commit graph matching Deo's sketch: ROOT main line along the bottom left → right, always running; TASK forks up from Root; TASK splits into Step 1 / Step 2 / Step 3 parallel lanes; steps converge at COMPLETE; complete returns down to Root main and main continues. time left → right, lanes are horizontal rows, Dee main lane continuous, merge curves back to main. When space is limited the task and steps minimize to a single node — tap the node to expand detail; Root main stays visible. Left → right, linear, following the main thread. Labels are chronological relative to the Dee thread (T+0s, T+1s…) and each label is an icon button — hover, tap, or arrow-key to it for that task's detail — other branches dim. MAIN is Dee, the Root concierge, always running and never stops. A task starts by forking off main, its branch runs alongside main, and when done it returns to main as complete — main continues left → right.</div>
+<span>Scope:</span><button class="forkScope" data-scope="now">Now</button><button class="forkScope" data-scope="hour">Hour</button><button class="forkScope" data-scope="day">Day</button><button class="forkScope" data-scope="all">All</button><button id="forkToggle">Minimize to node</button><button id="forkReplay">▶ Replay: fork from main → branch works → back to main complete</button><span id="forkStatus" aria-live="polite"></span>
 <div class="hud"><svg id="forkChart" viewBox="0 0 940 500" role="group" aria-label="Dee chronological icon timeline — click an icon for task detail"></svg></div>
 <div id="forkDetail" aria-live="polite"><h3>Tap an icon on Dee's thread</h3><div class="meta">Labels sit in chronological order relative to the Dee thread (T+0s = Dee starts). Every icon is a button — click, tap, or Tab + Enter for that task's detail.</div></div></div>
 <div class="card"><h2>Search, files, run</h2>
@@ -128,59 +133,134 @@ function showDetail(i){const s=forkSteps[i];if(!s)return;const d=document.getEle
  (s.detail?'<br><b>Detail:</b> '+esc(s.detail):'')+
  (s.result?'<br><b>Result:</b> '+esc(s.result):'')+
  '<br><b>Ledger:</b> '+(s.ledger?esc(s.ledger):'recorded on Dee comms board (thread step, transparent)')+
- '<br>'+(dn?'✓ Returned to main (Dee) as complete. Main continues.':'Forked from main; branch running alongside Dee.')+'</div>'}
+ '<br>'+(dn?'✓ Returned to main (Dee) as complete. Main continues.':'Forked from main; branch running alongside Dee.')+'</div>'+
+ '<div class="discuss"><h4>Discuss with Dee</h4><div class="meta">Ask a question, weigh options, confirm or redirect — discussion stays attached to this timeline node, transparent in the thread.</div>'+
+ '<input id="discussInput" placeholder="Discuss this node with Dee…">'+
+ '<button id="discussAsk">Ask Dee</button><button id="discussOptions">Options</button>'+
+ '<button id="discussConfirm">Confirm</button><button id="discussRedirect">Redirect</button>'+
+ '<div id="discussOut" class="meta" aria-live="polite"></div></div>';wireDiscuss(i)}
+let forkCollapsed=null;let forkScope='all';const SCOPE_SECS={now:60,hour:3600,day:86400,all:Infinity};function stepOffset(s,i){return typeof s.at==='number'?s.at:(s.ts&&forkSteps[0]&&forkSteps[0].ts?Math.max(0,(s.ts-forkSteps[0].ts)/1000):i+1)} // null=auto by width, true=minimized to node, false=expanded
+function forkIsCollapsed(){if(forkCollapsed!==null)return forkCollapsed;
+ const hud=document.querySelector('.hud');return !!(hud&&hud.clientWidth&&hud.clientWidth<560)}
+function wireDiscuss(i){const s=forkSteps[i];if(!s)return;
+ const out=document.getElementById('discussOut'),inp=document.getElementById('discussInput');
+ const node='Step '+(i+1)+' '+(s.agent||s.app||'')+' '+relTime(s,i);
+ async function discuss(kind){const q=(inp.value||'').trim();
+  const text=kind==='options'?('Give me options for '+node+': '+(s.plain||s.action||'')):
+   kind==='confirm'?('Confirm '+node):kind==='redirect'?('Redirect '+node+': '+q):(q||('Discuss '+node));
+  add('You → Dee ['+node+']: '+text,'step');
+  try{const r=await j('/api/concierge/talk',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({text:text,node:node,step:i})});
+   const reply=r.reply||(r.steps||[]).map(x=>x.plain).join(' ')||'Dee heard you — say more, or Confirm / Redirect.';
+   out.innerHTML='<b>Dee:</b> '+esc(reply)+'<br>Options: <b>Confirm</b> to proceed · <b>Redirect</b> to change direction · ask another question.';
+   add('Dee ['+node+']: '+reply,'step');if(r.task_id)renderTask(r);
+  }catch(e){out.innerHTML='<b>Dee:</b> I could not reach the thread service — your note is in the thread above, transparent. Options: Confirm, Redirect, or ask again.';
+   add('Dee ['+node+']: discussion noted transparently; service unreachable.','step')}}
+ const b=(id,k)=>{const el=document.getElementById(id);if(el)el.onclick=()=>discuss(k)};
+ b('discussAsk','ask');b('discussOptions','options');b('discussConfirm','confirm');b('discussRedirect','redirect');
+ if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter')discuss('ask')})}
 function renderFork(steps,overallPct){
  const svg=document.getElementById('forkChart');
- // chronological order relative to Dee thread: sort by at/ts, keep given order otherwise
  forkSteps=(steps&&steps.length?steps.slice():[{agent:'DeoistHost (Dee)',plain:'Waiting for a task',progress:0,status:'pending',at:0}])
-  .map((s,i)=>({...s,_i:i})).sort((a,b)=>((a.at??a.ts??a._i)-(b.at??b.ts??b._i))).slice(0,4);
- const forks=forkSteps,ys=[92,178,348,434],MY=263;let h='';
- h+=`<defs><radialGradient id="reactorGrad"><stop offset="0%" stop-color="#fff7e0"/><stop offset="45%" stop-color="#e8a33d"/><stop offset="100%" stop-color="#b03a2e"/></radialGradient></defs>`;
- // holographic HUD rings behind Dee (Jarvis), Afrocentric gold/teal/red
- h+=`<circle class="ring" cx="90" cy="${MY}" r="62"/><circle class="ring ring2" cx="90" cy="${MY}" r="52"/><circle class="halo" cx="90" cy="${MY}" r="72"/>`;
- h+=`<path class="mainline" d="M30 ${MY} H910"/><path class="mainflow" d="M30 ${MY} H910"/>`;
+  .map((s,i)=>({...s,_i:i})).sort((a,b)=>((a.at??a.ts??a._i)-(b.at??b.ts??b._i))).slice(0,12);
+ const inScope=forkSteps.filter((s,i)=>stepOffset(s,i)<=SCOPE_SECS[forkScope]);
+ const scopedOut=forkSteps.length-inScope.length;
+ const forks=inScope.slice(0,3),op=Math.max(0,Math.min(100,overallPct||0));
+ const doneAll=forks.length&&forks.every(s=>(s.progress||0)>=100||s.status==='done'||s.status==='complete');
  const seg=(d,pct)=>{const q=Math.max(0,Math.min(100,pct));return `<path class="seg" d="${d}"/><path class="segfill ${q>=100?'done':'run'}" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-q}" d="${d}"/>`};
- const op0=Math.max(0,Math.min(100,overallPct||0));
- // main segment progress bars, action node -> action node: Dee -> fork -> back-to-main -> continues
- h+=seg(`M140 ${MY} H210`,op0>0?100:0);
- h+=seg(`M318 ${MY} H701`,op0);
- h+=seg(`M769 ${MY} H884`,op0>=100?100:0);
- h+=`<text class="flbl" x="30" y="${MY-92}">MAIN — Dee (Root concierge), always running →</text>`;
- h+=`<text class="fsmall" x="910" y="${MY-66}" text-anchor="end">main continues → never stops</text>`;
+ const defs=`<defs><radialGradient id="reactorGrad"><stop offset="0%" stop-color="#fff7e0"/><stop offset="45%" stop-color="#e8a33d"/><stop offset="100%" stop-color="#b03a2e"/></radialGradient></defs>`;
+ const tog=document.getElementById('forkToggle');
+ if(forkIsCollapsed()){
+  // Responsive collapse: minimize task/steps to a single node, Root stays visible
+  svg.setAttribute('viewBox','0 0 420 240');
+  if(tog)tog.textContent='Expand task graph';
+  let h=defs;
+  h+=`<text class="fsmall" x="16" y="26">Space limited — task minimized to a node · tap node to expand</text>`;
+  h+=`<circle class="ring" cx="70" cy="185" r="34"/><path class="mainline" d="M16 185 H404"/><path class="mainflow" d="M16 185 H404"/>`;
+  h+=seg(`M110 185 H300`,op);
+  h+=`<text class="rootlbl" x="16" y="168">ROOT</text><text class="fsmall" x="404" y="168" text-anchor="end">main continues →</text>`;
+  h+=`<g class="iconNode" tabindex="0" role="button" data-detail="dee" aria-label="Dee Root main T+0s always running"><circle class="reactor pulse" cx="70" cy="185" r="24"/><text class="glyph" x="70" y="186">◉</text><rect class="tchip" x="38" y="212" width="64" height="20" rx="6"/><text class="fsmall" x="70" y="226" text-anchor="middle">T+0s MAIN</text></g>`;
+  h+=`<path class="lane lane0" pathLength="100" d="M150 185 C190 185 190 105 215 105"/><path class="lane lane1" pathLength="100" d="M255 105 C285 105 285 185 315 185"/>`;
+  h+=`<g class="iconNode collapsedNode" tabindex="0" role="button" data-detail="collapsed" aria-label="TASK minimized node, ${forks.length} steps — tap to expand detail"><circle class="halo" cx="235" cy="105" r="40"/><circle class="ring" cx="235" cy="105" r="35"/><circle class="fnode ${doneAll?'done':'pulse'}" cx="235" cy="105" r="30"/><text class="glyph" x="235" y="100">⬢</text><text class="flbl" x="235" y="124" text-anchor="middle">TASK</text><circle class="badge" cx="262" cy="80" r="13"/><text class="flbl" x="262" y="85" text-anchor="middle">${forks.length}</text></g>`;
+  h+=`<text class="fsmall" x="235" y="62" text-anchor="middle">${doneAll?'COMPLETE ✓':'Step 1 · Step 2 · Step 3 inside'} — tap to expand</text>`;
+  svg.innerHTML=h;wireForkNodes(svg);return;
+ }
+ svg.setAttribute('viewBox','0 0 940 500');
+ if(tog)tog.textContent='Minimize to node';
+ // Sketch geometry: ROOT bottom, TASK forks up, Step1/2/3 lanes, COMPLETE, return down
+ const RY=425,TX=300,TY=255,CX=715,CY=255,ys=[95,175,255];
+ let h=defs;
  h+=`<text class="fsmall" x="30" y="30">Chronological, relative to Dee thread · click an icon for task detail</text>`;
- const laneNames=['lane A','lane B','lane C','lane D'];
- ys.forEach((y,i)=>{h+=`<path class="laneRow" d="M30 ${y} H910"/><text class="fsmall" x="30" y="${y-38}">${laneNames[i]} — branch lane (horizontal row)</text>`});
- h+=`<text class="fsmall" x="30" y="${MY-38}">main lane — Dee, continuous</text>`;
- forks.forEach((s,i)=>{const y=ys[i],fx=210+i*36,rx=660+i*36;
-  const bp=Math.max(0,Math.min(100,s.progress||0));
-  h+=`<g class="branchGroup" data-branch="${i}"><path class="lane lane${i}" pathLength="100" d="M${fx} ${MY} C${fx+70} ${MY} ${fx+70} ${y} 400 ${y} L560 ${y} C${rx-70} ${y} ${rx-70} ${MY} ${rx} ${MY}"/>`;
-  h+=seg(`M${fx} ${MY} C${fx+70} ${MY} ${fx+70} ${y} 395 ${y}`,Math.min(100,bp*2));
-  h+=seg(`M565 ${y} C${rx-70} ${y} ${rx-70} ${MY} ${rx} ${MY}`,Math.max(0,bp*2-100));
-  h+=`<circle class="fnode" cx="${fx}" cy="${MY}" r="7"/><circle class="fnode" cx="${rx}" cy="${MY}" r="7"/></g>`});
- const doneAll=forks.every(s=>(s.progress||0)>=100||s.status==='done'||s.status==='complete');
- // Dee arc-reactor icon node, T+0s origin of the thread
- h+=`<g class="iconNode" tabindex="0" role="button" data-detail="dee" aria-label="Dee main thread origin T+0s, always running"><circle class="halo" cx="90" cy="${MY}" r="44"/><circle class="reactor pulse" cx="90" cy="${MY}" r="36"/><text class="glyph" x="90" y="${MY-4}">◉</text><text class="flbl" x="90" y="${MY+20}" text-anchor="middle">Dee</text><rect class="tchip" x="58" y="${MY+42}" width="64" height="20" rx="6"/><text class="fsmall" x="90" y="${MY+56}" text-anchor="middle">T+0s MAIN</text></g>`;
- h+=`<text class="fsmall" x="210" y="${MY+44}">task starts: fork from main</text>`;
- h+=`<g><circle class="halo" cx="735" cy="${MY}" r="42"/><circle class="fnode ${doneAll?'done':''}" cx="735" cy="${MY}" r="34"/><text class="flbl" x="735" y="${MY-2}" text-anchor="middle">${doneAll?'✓ DONE':'back to'}</text><text class="fsmall" x="735" y="${MY+16}" text-anchor="middle">${doneAll?'complete':'main'}</text></g>`;
- h+=`<text class="fsmall" x="735" y="${MY+62}" text-anchor="middle">done: returns to main as complete</text>`;
- h+=`<path d="M884 ${MY-12} L912 ${MY} L884 ${MY+12}" fill="none" stroke="#e8a33d" stroke-width="5"/>`;
+ h+=`<text class="flbl" x="30" y="54">MAIN — Dee (Root concierge), always running →</text>`;
+ h+=`<text class="fsmall" x="910" y="54" text-anchor="end">main continues → never stops</text>`;
+ // step lane rows
+ ys.forEach((y,i)=>{h+=`<path class="laneRow" d="M330 ${y} H700"/><text class="fsmall" x="330" y="${y-42}">branch lane (horizontal row)</text>`});
+ h+=`<text class="fsmall" x="30" y="${RY-52}">main lane — Dee, continuous</text>`;
+ // ROOT main line along bottom
+ h+=`<circle class="ring" cx="90" cy="${RY}" r="52"/><circle class="ring ring2" cx="90" cy="${RY}" r="43"/><circle class="halo" cx="90" cy="${RY}" r="60"/>`;
+ h+=`<path class="mainline" d="M24 ${RY} H912"/><path class="mainflow" d="M24 ${RY} H912"/>`;
+ // main segment progress bars, action node -> action node
+ h+=seg(`M140 ${RY} H215`,op>0?100:0);
+ h+=seg(`M250 ${RY} H770`,op);
+ h+=seg(`M830 ${RY} H884`,op>=100?100:0);
+ h+=`<text class="rootlbl" x="24" y="${RY-66}">ROOT</text>`;
+ h+=`<path d="M884 ${RY-12} L912 ${RY} L884 ${RY+12}" fill="none" stroke="#e8a33d" stroke-width="5"/>`;
+ // TASK forks up from Root
+ h+=`<g class="branchGroup" data-branch="task"><path class="lane lane0" pathLength="100" d="M215 ${RY} C255 ${RY} 255 ${TY} ${TX-34} ${TY}"/>`;
+ h+=seg(`M215 ${RY} C255 ${RY} 255 ${TY} ${TX-38} ${TY}`,op>0?100:0);
+ h+=`<circle class="fnode" cx="215" cy="${RY}" r="7"/></g>`;
+ h+=`<text class="fsmall" x="205" y="${RY+34}">task starts: fork from main</text>`;
+ // TASK node
+ h+=`<g class="iconNode" tabindex="0" role="button" data-detail="task" aria-label="TASK forked up from Root — click for task detail"><circle class="halo" cx="${TX}" cy="${TY}" r="46"/><circle class="ring" cx="${TX}" cy="${TY}" r="40"/><circle class="fnode ${doneAll?'done':'pulse'}" cx="${TX}" cy="${TY}" r="34"/><text class="tasklbl" x="${TX}" y="${TY+7}" text-anchor="middle">TASK</text></g>`;
+ // Step lanes split + converge
+ forks.forEach((s,i)=>{const y=ys[i],bp=Math.max(0,Math.min(100,s.progress||0));
+  h+=`<g class="branchGroup" data-branch="${i}">`;
+  h+=`<path class="lane lane${i}" pathLength="100" d="M${TX+34} ${TY} C400 ${TY} 400 ${y} 455 ${y} L575 ${y} C645 ${y} 645 ${CY} ${CX-40} ${CY}"/>`;
+  h+=seg(`M${TX+38} ${TY} C400 ${TY} 400 ${y} 452 ${y}`,Math.min(100,bp*2));
+  h+=seg(`M578 ${y} C645 ${y} 645 ${CY} ${CX-44} ${CY}`,Math.max(0,bp*2-100));
+  h+=`</g>`});
+ h+=`<text class="fsmall" x="505" y="78" text-anchor="middle">branches run alongside main (parallel)</text>`;
+ // COMPLETE convergence, returns down to Root
+ h+=`<g class="branchGroup" data-branch="complete"><path class="lane lane3" pathLength="100" d="M${CX+38} ${CY} C770 ${CY} 770 ${RY} 800 ${RY}"/>`;
+ h+=seg(`M${CX+42} ${CY} C770 ${CY} 770 ${RY} 796 ${RY}`,doneAll?100:Math.max(0,op*2-100));
+ h+=`<circle class="fnode" cx="800" cy="${RY}" r="7"/></g>`;
+ h+=`<g class="iconNode" tabindex="0" role="button" data-detail="complete" aria-label="COMPLETE steps converge, returns down to Root"><circle class="halo" cx="${CX}" cy="${CY}" r="50"/><circle class="fnode ${doneAll?'done':''}" cx="${CX}" cy="${CY}" r="42"/><text class="flbl" x="${CX}" y="${CY-2}" text-anchor="middle">${doneAll?'✓ COMPLETE':'COMPLETE'}</text><text class="fsmall" x="${CX}" y="${CY+18}" text-anchor="middle">${doneAll?'returns to Root':'converging…'}</text></g>`;
+ h+=`<text class="fsmall" x="800" y="${RY+34}" text-anchor="middle">done: returns to main as complete</text>`;
+ // Dee arc-reactor on Root line
+ h+=`<g class="iconNode" tabindex="0" role="button" data-detail="dee" aria-label="Dee main thread origin T+0s, always running"><circle class="halo" cx="90" cy="${RY}" r="44"/><circle class="reactor pulse" cx="90" cy="${RY}" r="36"/><text class="glyph" x="90" y="${RY-4}">◉</text><text class="flbl" x="90" y="${RY+20}" text-anchor="middle">Dee</text><rect class="tchip" x="58" y="${RY+42}" width="64" height="20" rx="6"/><text class="fsmall" x="90" y="${RY+56}" text-anchor="middle">T+0s MAIN</text></g>`;
+ // Step icon nodes
  forks.forEach((s,i)=>{const y=ys[i],p=Math.max(0,Math.min(100,s.progress||0)),dn=p>=100||s.status==='done'||s.status==='complete';
-  const name=esc((s.agent||s.app||('Step '+(i+1))).slice(0,22)),sub=esc((s.plain||s.action||'').slice(0,34));
-  h+=`<g class="iconNode" tabindex="0" role="button" data-detail="${i}" aria-label="${name} ${relTime(s,i)} ${dn?'done':'running'} — click for task detail">`+
-   `<circle class="halo" cx="430" cy="${y}" r="34"/><circle class="ring" cx="430" cy="${y}" r="30"/>`+
-   `<circle class="fnode ${dn?'done':'pulse'}" cx="430" cy="${y}" r="26"/><text class="glyph" x="430" y="${y+1}">${iconFor(s)}</text>`+
-   `<rect class="tchip" x="392" y="${y+30}" width="76" height="20" rx="6"/><text class="fsmall" x="430" y="${y+44}" text-anchor="middle">${relTime(s,i)}</text>`+
-   `<text class="flbl" x="472" y="${y-8}">${name}</text><text class="fsmall" x="472" y="${y+10}">${sub}</text>`+
-   `<rect class="barbg" x="472" y="${y+18}" width="110" height="7" rx="3"/><rect class="fbar" x="472" y="${y+18}" width="${110*p/100}" height="7" rx="3"/></g>`});
- h+=`<text class="fsmall" x="480" y="52" text-anchor="middle">branches run alongside main (parallel)</text>`;
- const op=Math.max(0,Math.min(100,overallPct||0));
+  const name=esc((s.agent||s.app||('Step '+(i+1))).slice(0,20)),sub=esc((s.plain||s.action||'').slice(0,30));
+  const cx=430+Math.min(110,(stepOffset(s,i)/Math.max(1,Math.min(SCOPE_SECS[forkScope],Math.max(...forks.map((x,j)=>stepOffset(x,j)),1))))*110);
+  h+=`<g class="iconNode" tabindex="0" role="button" data-detail="${i}" aria-label="Step ${i+1} ${name} ${relTime(s,i)} ${dn?'done':'running'} — click for task detail">`+
+   `<circle class="halo" cx="${cx}" cy="${y}" r="34"/><circle class="ring" cx="${cx}" cy="${y}" r="30"/>`+
+   `<circle class="fnode ${dn?'done':'pulse'}" cx="${cx}" cy="${y}" r="26"/><text class="glyph" x="${cx}" y="${y+1}">${iconFor(s)}</text>`+
+   `<rect class="tchip" x="${cx-38}" y="${y+30}" width="76" height="20" rx="6"/><text class="fsmall" x="${cx}" y="${y+44}" text-anchor="middle">${relTime(s,i)}</text>`+
+   `<text class="steplbl" x="${cx-110}" y="${y+5}">Step ${i+1}</text>`+
+   `<text class="flbl" x="${cx+42}" y="${y-8}">${name}</text><text class="fsmall" x="${cx+42}" y="${y+10}">${sub}</text>`+
+   `<rect class="barbg" x="${cx+42}" y="${y+18}" width="86" height="7" rx="3"/><rect class="fbar" x="${cx+42}" y="${y+18}" width="${86*p/100}" height="7" rx="3"/></g>`});
+ if(scopedOut>0){h+=`<g class="iconNode collapsedNode" tabindex="0" role="button" data-detail="scopedout" aria-label="${scopedOut} steps outside ${forkScope} scope collapsed to node — tap to expand scope to all"><circle class="halo" cx="845" cy="150" r="38"/><circle class="fnode pulse" cx="845" cy="150" r="30"/><text class="glyph" x="845" y="146">⬢</text><text class="flbl" x="845" y="168" text-anchor="middle">+${scopedOut}</text><text class="fsmall" x="845" y="205" text-anchor="middle">outside ${forkScope} scope — tap to expand</text></g>`}
+ h+=`<text class="fsmall" x="910" y="78" text-anchor="end">scope: ${forkScope} · nodes by chronological offset</text>`;
  h+=`<text class="fsmall" x="30" y="482">Main thread progress</text><rect class="barbg" x="30" y="488" width="880" height="10" rx="5"/><rect class="fbar" x="30" y="488" width="${880*op/100}" height="10" rx="5"/>`;
- svg.innerHTML=h;
+ svg.innerHTML=h;wireForkNodes(svg);
+ document.getElementById('forkStatus').textContent=doneAll?'✓ COMPLETE — returned down to Root main. Main continues.':'Root main running left → right along the bottom; TASK steps working above it.'}
+function wireForkNodes(svg){
  const nodes=[...svg.querySelectorAll('.iconNode')];
- const focusBranch=v=>{svg.querySelectorAll('.branchGroup').forEach(b=>b.classList.toggle('dim',v!==null&&b.getAttribute('data-branch')!==String(v)));
-  nodes.forEach(n=>{const d=n.getAttribute('data-detail');n.classList.toggle('dim',v!==null&&d!==String(v)&&d!=='dee');n.classList.toggle('focus',d===String(v))})};
- nodes.forEach((g,gi)=>{const open=()=>{const v=g.getAttribute('data-detail');focusBranch(v==='dee'?null:v);
-   if(v==='dee'){document.getElementById('forkDetail').innerHTML='<h3>◉ DeoistHost (Dee) — T+0s, main thread origin</h3><div class="meta">Root concierge, always running, never stops. Tasks fork off this line in chronological order and return here as complete.</div>'}
+ const focusBranch=v=>{svg.querySelectorAll('.branchGroup').forEach(b=>{const bn=b.getAttribute('data-branch');
+   b.classList.toggle('dim',v!==null&&bn!==String(v)&&bn!=='task'&&bn!=='complete')});
+  nodes.forEach(n=>{const d=n.getAttribute('data-detail');
+   n.classList.toggle('dim',v!==null&&d!==String(v)&&d!=='dee'&&d!=='task'&&d!=='complete');
+   n.classList.toggle('focus',d===String(v))})};
+ nodes.forEach((g,gi)=>{const open=()=>{const v=g.getAttribute('data-detail');
+   if(v==='scopedout'){forkScope='all';renderFork(forkSteps,50);return}
+   if(v==='collapsed'){forkCollapsed=false;renderFork(forkSteps,forkSteps.every(s=>(s.progress||0)>=100)?100:50);
+    document.getElementById('forkDetail').innerHTML='<h3>⬢ TASK expanded — Step 1 · Step 2 · Step 3</h3><div class="meta">'+
+     forkSteps.map((s,i)=>'<b>Step '+(i+1)+':</b> '+esc(s.agent||s.app||'')+' — '+esc(s.plain||s.action||'')+' ('+Math.round(s.progress||0)+'%, '+relTime(s,i)+')').join('<br>')+
+     '<br>Tap an icon for full detail. Minimize to node when space is limited.</div>';return}
+   focusBranch((v==='dee'||v==='task'||v==='complete')?null:v);
+   if(v==='dee'){document.getElementById('forkDetail').innerHTML='<h3>◉ ROOT — DeoistHost (Dee), T+0s</h3><div class="meta">Root main line along the bottom, always running, never stops. TASK forks up from here; COMPLETE returns down here.</div>'}
+   else if(v==='task'){document.getElementById('forkDetail').innerHTML='<h3>⬢ TASK — forked up from Root</h3><div class="meta">TASK splits into Step 1, Step 2 and Step 3 parallel lanes, then steps converge at COMPLETE.</div>'}
+   else if(v==='complete'){document.getElementById('forkDetail').innerHTML='<h3>✓ COMPLETE — steps converge</h3><div class="meta">All steps meet here, then complete returns down to the Root main line and main continues left → right.</div>'}
    else showDetail(+v)};
   g.addEventListener('click',open);
   g.addEventListener('mouseenter',open);g.addEventListener('focus',open);
@@ -188,11 +268,10 @@ function renderFork(steps,overallPct){
   g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}
    if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();(nodes[gi+1]||nodes[0]).focus()}
    if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();(nodes[gi-1]||nodes[nodes.length-1]).focus()}
-   if(e.key==='Escape'){focusBranch(null);g.blur()}})});
- document.getElementById('forkStatus').textContent=doneAll?'✓ Done — returned to main (Dee) as complete. Main continues.':'Main (Dee) running left → right; branches working alongside.'}
+   if(e.key==='Escape'){focusBranch(null);g.blur()}})})}
 let forkTimers=[];
 function forkDemo(){forkTimers.forEach(clearTimeout);forkTimers=[];
- const names=[['DeoShop','flip search'],['PocketProRE','homes evidence'],['File agent','allowlist edit + undo'],['Search agent','internet, honest']];
+ const names=[['DeoShop','flip search'],['PocketProRE','homes evidence'],['File agent','allowlist edit + undo']];
  const steps=names.map((n,i)=>({agent:n[0],app:n[0],plain:n[1],progress:0,status:'running',at:i+1,detail:'Forked from Dee main at T+'+(i+1)+'s',ledger:'Dee comms board step '+(i+1)}));
  const at=(t,fn)=>forkTimers.push(setTimeout(fn,t));
  renderFork(steps,5);
@@ -200,6 +279,9 @@ function forkDemo(){forkTimers.forEach(clearTimeout);forkTimers=[];
    renderFork(steps,15+steps.filter(x=>x.progress>=100).length*21)}))});
  at(4200,()=>renderFork(steps,100))}
 document.getElementById('forkReplay').onclick=forkDemo;
+document.querySelectorAll('.forkScope').forEach(b=>b.onclick=()=>{forkScope=b.getAttribute('data-scope');renderFork(forkSteps,50)});
+document.getElementById('forkToggle').onclick=()=>{forkCollapsed=!forkIsCollapsed();renderFork(forkSteps,forkSteps.every(s=>(s.progress||0)>=100)?100:50)};
+let forkResizeT=null;window.addEventListener('resize',()=>{clearTimeout(forkResizeT);forkResizeT=setTimeout(()=>{if(forkCollapsed===null)renderFork(forkSteps,50)},200)});
 function renderTask(t){if(t.confirm&&t.confirm.action==='start')pendingStart=t.confirm.app;
  renderFork(t.steps||[],t.progress||0);
  const tl=document.getElementById('timeline');tl.innerHTML='';
