@@ -100,12 +100,14 @@ check_env() {
             fi
         done < .env
     fi
-    if [ -z "${GEMINI_API_KEY:-}" ]; then
-        echo "ERROR: GEMINI_API_KEY is not set." >&2
-        echo "The app cannot answer questions without a Google Gemini key." >&2
-        echo "  1. Get a key: https://aistudio.google.com/app/apikey" >&2
-        echo "  2. Create whitelabel-rag/.env with this line (never share the key):" >&2
-        echo "       GEMINI_API_KEY=<redacted>" >&2
+        case "${GEMINI_API_KEY:-}" in your-*|*-here|*placeholder*|*changeme*) GEMINI_API_KEY="" ;; esac
+    case "${GROQ_API_KEY:-}" in your-*|*-here|*placeholder*|*changeme*) GROQ_API_KEY="" ;; esac
+    if [ -z "${GEMINI_API_KEY:-}" ] && [ -z "${GROQ_API_KEY:-}" ] && [ -z "${OLLAMA_ENABLED:-}" ]; then
+        echo "ERROR: No LLM configured (placeholder keys do not count)." >&2
+        echo "Add a real key to whitelabel-rag/.env (never share it):" >&2
+        echo "       GEMINI_API_KEY=<your key>   # https://aistudio.google.com/app/apikey" >&2
+        echo "  or   GROQ_API_KEY=<your key>" >&2
+        echo "  or   OLLAMA_ENABLED=1" >&2
         exit 1
     fi
 }

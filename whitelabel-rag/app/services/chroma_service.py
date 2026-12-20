@@ -185,15 +185,22 @@ class ChromaService:
             doc_count = self.documents_collection.count()
             step_count = self.steps_collection.count()
             
+            sources = set()
+            if doc_count:
+                for m in (self.documents_collection.get(include=['metadatas']).get('metadatas') or []):
+                    if m and m.get('source'): sources.add(m['source'])
             return {
                 'documents_count': doc_count,
+                'chunks_indexed': doc_count,
+                'documents_in_store': len(sources),
                 'steps_count': step_count,
-                'total_items': doc_count + step_count
+                'total_items': doc_count + step_count,
+                'store_error': None,
             }
             
         except Exception as e:
             logger.error(f"Error getting collection stats: {str(e)}")
-            return {'documents_count': 0, 'steps_count': 0, 'total_items': 0}
+            return {'documents_count': 0, 'chunks_indexed': 0, 'documents_in_store': 0, 'steps_count': 0, 'total_items': 0, 'store_error': str(e)}
     
     def delete_document(self, doc_id: str) -> bool:
         """Delete a document from the collection."""

@@ -73,8 +73,9 @@ class LLMFactory:
             logger.warning(f"Could not fetch available models: {str(e)}")
             # Fallback to known models
             fallback_models = [
+                'models/gemini-2.5-flash',
+                'models/gemini-2.0-flash',
                 'models/gemini-1.5-flash',
-                'models/gemini-1.5-pro',
                 'models/gemini-pro',
                 'models/gemini-1.0-pro'
             ]
@@ -88,12 +89,12 @@ class LLMFactory:
         
         # Model preferences for different tasks
         model_preferences = {
-            'general': ['models/gemini-1.5-flash', 'models/gemini-1.5-pro', 'models/gemini-pro', 'models/gemini-1.0-pro'],
-            'reasoning': ['models/gemini-1.5-pro', 'models/gemini-pro', 'models/gemini-1.5-flash', 'models/gemini-1.0-pro'],
-            'fast': ['models/gemini-1.5-flash', 'models/gemini-pro', 'models/gemini-1.5-pro', 'models/gemini-1.0-pro'],
+            'general': ['models/gemini-2.5-flash', 'models/gemini-2.0-flash', 'models/gemini-1.5-flash', 'models/gemini-1.5-pro', 'models/gemini-pro', 'models/gemini-1.0-pro'],
+            'reasoning': ['models/gemini-2.5-pro', 'models/gemini-2.5-flash', 'models/gemini-1.5-pro', 'models/gemini-pro', 'models/gemini-1.5-flash', 'models/gemini-1.0-pro'],
+            'fast': ['models/gemini-2.5-flash', 'models/gemini-2.0-flash', 'models/gemini-1.5-flash', 'models/gemini-pro', 'models/gemini-1.5-pro', 'models/gemini-1.0-pro'],
             'embedding': ['models/embedding-001', 'models/text-embedding-004'],
-            'search': ['models/gemini-1.5-flash', 'models/gemini-pro', 'models/gemini-1.5-pro'],
-            'classification': ['models/gemini-1.5-flash', 'models/gemini-pro', 'models/gemini-1.5-pro']
+            'search': ['models/gemini-2.5-flash', 'models/gemini-2.0-flash', 'models/gemini-1.5-flash', 'models/gemini-pro', 'models/gemini-1.5-pro'],
+            'classification': ['models/gemini-2.5-flash', 'models/gemini-2.0-flash', 'models/gemini-1.5-flash', 'models/gemini-pro', 'models/gemini-1.5-pro']
         }
         
         # Assign best available model for each task
