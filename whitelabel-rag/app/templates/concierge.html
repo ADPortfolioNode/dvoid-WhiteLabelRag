@@ -61,6 +61,15 @@ label{font-size:14px;opacity:.9}
 <button class="goalCard" data-goal="snapshot">📸 Dojo builds snapshot</button>
 <button class="goalCard" data-goal="scan document into RAG">📄 Scan document into RAG</button>
 <button class="goalCard" data-goal="flip products status">🛒 DeoShop flip status</button>
+<div id="deeFace" aria-label="Dee face" role="img" style="font-size:34px;line-height:1.2;display:block;margin:6px 0">◉‿◉</div>
+<div id="deeTone" aria-live="polite">Dee — helpful, witty, on your main thread.</div>
+<label style="display:block;margin:6px 0"><input type="checkbox" id="emotionToggle" checked style="width:auto"> Emotion-aware tone (uncheck to opt out)</label>
+<div id="profilePrompt" aria-live="polite">Last startup step loading…</div>
+<label>Birthday <input id="birthday" type="date"></label>
+<label>Blood type <select id="bloodType"><option value="">—</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option><option>unknown</option></select></label>
+<button id="profileSave">Save profile locally</button><button id="profileSkip">Skip</button><div id="profileOut" aria-live="polite"></div>
+<div id="initScan" aria-live="polite">Dee is checking whether she has learned your D: drive…</div>
+<button id="initScanBtn">Run init Dee scan</button><div id="initScanOut" aria-live="polite"></div>
 <div id="llmStatus" aria-live="polite">LLM chain: checking…</div></div>
 <div class="card"><h2>DeoistHost (Dee) thread</h2><div id="thread" aria-live="polite"></div>
 <label for="talk">Talk to Dee</label>
@@ -289,6 +298,14 @@ function forkDemo(){forkTimers.forEach(clearTimeout);forkTimers=[];
    renderFork(steps,15+steps.filter(x=>x.progress>=100).length*21)}))});
  at(4200,()=>renderFork(steps,100))}
 document.querySelectorAll('.goalCard').forEach(b=>b.onclick=()=>{const t=document.getElementById('talk');t.value=b.getAttribute('data-goal');t.focus()});
+fetch('/api/concierge/profile').then(r=>r.json()).then(a=>{document.getElementById('profilePrompt').textContent=a.plain;if(a.profile){document.getElementById('birthday').value=a.profile.birthday||'';document.getElementById('bloodType').value=a.profile.blood_type||''}}).catch(()=>{});
+document.getElementById('profileSave').onclick=()=>fetch('/api/concierge/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({birthday:document.getElementById('birthday').value,blood_type:document.getElementById('bloodType').value})}).then(r=>r.json()).then(a=>{document.getElementById('profileOut').textContent=a.plain||a.error});
+document.getElementById('profileSkip').onclick=()=>fetch('/api/concierge/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({skip:true})}).then(r=>r.json()).then(a=>{document.getElementById('profileOut').textContent=a.plain});
+fetch('/api/concierge/emotion').then(r=>r.json()).then(a=>{document.getElementById('emotionToggle').checked=!!a.enabled}).catch(()=>{});
+document.getElementById('emotionToggle').onchange=e=>fetch('/api/concierge/emotion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:e.target.checked})}).then(r=>r.json()).then(a=>{document.getElementById('deeTone').textContent=a.plain});
+window.deeFaceFor=emo=>{const f={frustrated:'◉︵◉',excited:'★‿★',tired:'◉‿◉',curious:'◉?◉',calm:'◉‿◉',neutral:'◉‿◉'};document.getElementById('deeFace').textContent=f[emo]||f.neutral};
+fetch('/api/concierge/init-scan/status').then(r=>r.json()).then(a=>{document.getElementById('initScan').textContent=a.plain+(a.memory?' Memory store: '+(a.memory.learned?'learned, '+a.memory.files_cataloged+' files remembered':'not learned yet')+'.':'')}).catch(()=>{document.getElementById('initScan').textContent='Init scan status unavailable'});
+document.getElementById('initScanBtn').onclick=()=>{const o=document.getElementById('initScanOut');o.textContent='Dee is learning the drive — read-only, allowlisted D: folders only…';fetch('/api/concierge/init-scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:true})}).then(r=>r.json()).then(a=>{o.textContent=a.plain||a.error||'Scan finished.';if(a.proposal)o.textContent+=' '+a.proposal.steps.join(' ')}).catch(()=>{o.textContent='Init scan failed — nothing was touched.'})};
 fetch('/api/llm/status').then(r=>r.json()).then(l=>{document.getElementById('llmStatus').textContent='LLM provider: '+(l.provider||l.configured_provider||'none configured')+' · chain '+(l.chain||[]).join(' → ')+(l.setup?' · '+l.setup:'')}).catch(()=>{document.getElementById('llmStatus').textContent='LLM status unavailable'});
 document.getElementById('forkReplay').onclick=forkDemo;
 document.querySelectorAll('.forkScope').forEach(b=>b.onclick=()=>{forkScope=b.getAttribute('data-scope');renderFork(forkSteps,50)});
