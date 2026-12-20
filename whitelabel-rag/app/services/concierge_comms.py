@@ -1,12 +1,16 @@
-"""Concierge comms: transparent thread + step-agent tracking.
+"""DeoistHost (Dee) comms: transparent thread + step-agent tracking.
 
 Yes, a comms port: one dedicated localhost port (port-standard +1)
 where every PocketPro concierge registers, heartbeats, and dialogues.
-Root keeps thread management: thread id, step, agent, status, handoff.
-Every event is shown plain in the user's concierge thread — no hidden
+DeoistHost (Dee), the PocketProRoot concierge, keeps thread management: thread id, step, agent, status, handoff.
+Every event is shown plain in the user's DeoistHost (Dee) thread — no hidden
 actions. Protocol: docs/CONCIERGE_COMMS.md.
 """
 import json, os, time, uuid
+
+HOST_NAME = "DeoistHost"
+HOST_SHORT = "Dee"
+HOST_LABEL = "DeoistHost (Dee)"
 
 class ConciergeComms:
     def __init__(self, data_dir=None):
@@ -68,7 +72,8 @@ class ConciergeComms:
         return self.state["threads"].get(thread_id)
 
     def board(self):
-        return {"concierges": list(self.state["concierges"].values()),
+        return {"host": HOST_NAME, "host_short": HOST_SHORT, "host_label": HOST_LABEL,
+                "app": "PocketProRoot", "concierges": list(self.state["concierges"].values()),
                 "threads": [{"thread_id": t["thread_id"], "title": t["title"], "owner": t["owner"],
                              "steps": len(t["steps"]),
                              "last_step": t["steps"][-1]["plain"] if t["steps"] else "no steps yet"}

@@ -22,7 +22,7 @@ def test_app_down_plain_fallback_never_faked(tmp_path):
     o, _ = orch(tmp_path)
     t = o.ask("flip products status")
     assert t["status"] == "blocked" and "not registered" in t["reply"]
-    assert "won't fake" in t["reply"] and t["app"] == "PocketProRoot"
+    assert "won't fake" in t["reply"] and t["app"] == "DeoistHost (Dee)"
     assert t["steps"] and all("progress" in s for s in t["steps"])
 
 def test_app_answer_attributed_identity_checked(tmp_path):

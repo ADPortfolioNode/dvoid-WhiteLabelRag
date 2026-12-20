@@ -1,5 +1,5 @@
 """
-Concierge Agent - Main orchestrator and entry point for user interactions
+DeoistHost (Dee) - Main orchestrator and entry point for user interactions
 """
 
 import logging
@@ -15,12 +15,12 @@ logger = logging.getLogger(__name__)
 
 class Concierge(BaseAssistant):
     """
-    Concierge Agent - Main orchestrator for all user interactions.
+    DeoistHost (Dee) - Main orchestrator for all user interactions.
     Handles conversation management, intent classification, and routing to specialized agents.
     """
     
     def __init__(self):
-        super().__init__("Concierge")
+        super().__init__("DeoistHost")
         self.conversation_store = get_conversation_store()
         self.rag_manager = get_rag_manager()
         self.config = Config.ASSISTANT_CONFIGS['Concierge']
@@ -230,7 +230,7 @@ class Concierge(BaseAssistant):
         """Handle questions about the system itself."""
         try:
             system_prompt = """
-            You are the WhiteLabelRAG Concierge. Answer questions about the system's capabilities,
+            You are DeoistHost (Dee for short), the PocketProRoot concierge. Answer questions about the system's capabilities,
             how it works, and what it can do. Be helpful and informative.
             
             Key capabilities:
@@ -283,7 +283,7 @@ class Concierge(BaseAssistant):
             context = conversation.get_context_string(500)
             
             system_prompt = """
-            You are the WhiteLabelRAG Concierge assistant. Provide a clear, informative response to the user's question.
+            You are DeoistHost (Dee for short), the PocketProRoot concierge assistant. Provide a clear, informative response to the user's question.
             You have access to document search capabilities and can help with various tasks.
             Be conversational and helpful. If you don't know something, say so honestly.
             """
