@@ -19,7 +19,18 @@ Root itself: snapshot, allowlist files (read/list/add/edit),
 allowlisted run, free/keyless internet search (honest fallback).
 ```
 
-## Every app concierge implements (adapter)
+## Root-side only (Deo clarification 2026-12-20)
+Do not change the apps. Root customizes its own adapters against
+existing app APIs once they are running. Discovery: registered
+base_url, then localhost candidate ports, then home WiFi LAN
+192.168.1.169 only with ROOT_LAN_DISCOVERY=1. Security plain:
+localhost is the default; LAN opt-in exposes discovery to the home
+WiFi network, so it stays off unless Deo turns it on. Identity
+(/health app name) decides — a port alone never proves the app.
+If a running app's existing API has no concierge ask endpoint,
+Root says so plainly and points to that app's screen.
+
+## Adapter shape (when an app already exposes it)
 - `GET /health` → `{status: "ok", app: "<AppName>"}` — identity check;
   Root refuses a port answering as a different app.
 - `GET /api/concierge/capabilities` → `{app, capabilities: [...]}`

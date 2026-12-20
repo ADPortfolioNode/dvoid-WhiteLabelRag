@@ -124,3 +124,19 @@ def test_voice_ui_fallback_plain():
     for needle in ("SpeechRecognition", "typed fallback", "Confirm start",
                    "Scan document", "Confirm scan into RAG", 'capture="environment"'):
         assert needle in html
+
+
+def test_lan_discovery_opt_in_only(tmp_path, monkeypatch):
+    calls = []
+    def http(url, payload=None, timeout=4):
+        calls.append(url)
+        if "192.168.1.169" in url:
+            return {"status": "ok", "app": "DeoShop"}
+        raise OSError("down")
+    o, _ = orch(tmp_path, http=http)
+    monkeypatch.delenv("ROOT_LAN_DISCOVERY", raising=False)
+    base, _ = o.probe("DeoShop")
+    assert base is None and not any("192.168" in c for c in calls)
+    monkeypatch.setenv("ROOT_LAN_DISCOVERY", "1")
+    base, why = o.probe("DeoShop")
+    assert base == "http://192.168.1.169:5009" and why == "ok"

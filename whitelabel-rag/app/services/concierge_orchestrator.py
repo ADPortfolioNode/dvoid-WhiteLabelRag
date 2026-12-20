@@ -39,6 +39,12 @@ ROOT_CAPABILITIES = ["snapshot", "files.read", "files.list", "files.add",
                      "files.edit", "run.allowlisted", "internet.search", "route.ask",
                      "voice.start", "voice.scan-rag"]
 START_COMMAND = ["bash", "start.sh", "--build"]  # Git Bash on Deo's machine
+# Root-side only: existing apps unchanged. Discovery candidates from
+# Deo's recorded running ports; identity check decides, never port alone.
+APP_CANDIDATE_PORTS = {"DeoShop": [5009, 3009], "PocketProRoot": [5001],
+                       "PocketProSBA": [3000], "PocketProRE": [3001, 3000],
+                       "PocketProMedia": [8000]}
+HOME_WIFI_IP = "192.168.1.169"  # recorded home dev WiFi, Deo 2026-12-19
 
 def route_app(text):
     low = str(text).lower()
@@ -145,18 +151,36 @@ class Orchestrator:
 
     # --- routing to app concierges ----------------------------------
     def probe(self, app):
-        """Identity-checked localhost probe of a registered concierge."""
+        """Identity-checked discovery of an existing running app.
+
+        Root-side adapter only — other apps are not changed. Order:
+        registered base_url, localhost candidate ports, then home WiFi
+        LAN (192.168.1.169) ONLY if ROOT_LAN_DISCOVERY=1 (opt-in plain;
+        localhost is the default, LAN binding exposes the app to the
+        home network). Wrong identity is refused, never used.
+        """
         reg = self.comms.state["concierges"].get(app) or {}
-        base = reg.get("base_url") or (f"http://127.0.0.1:{reg['port']}" if reg.get("port") else None)
-        if not base:
-            return None, f"{app} concierge is not registered on the comms port yet"
-        try:
-            health = self.http(base.rstrip("/") + "/health")
-        except Exception as e:
-            return None, f"{app} is not answering at {base} ({e})"
-        if str(health.get("app", "")).lower() != app.lower():
-            return None, f"{base} answered as '{health.get('app')}', not {app} — wrong app, not used"
-        return base.rstrip("/"), "ok"
+        bases = []
+        if reg.get("base_url"):
+            bases.append(reg["base_url"].rstrip("/"))
+        elif reg.get("port"):
+            bases.append(f"http://127.0.0.1:{reg['port']}")
+        bases += [f"http://127.0.0.1:{p}" for p in APP_CANDIDATE_PORTS.get(app, [])]
+        if os.environ.get("ROOT_LAN_DISCOVERY") == "1":
+            bases += [f"http://{HOME_WIFI_IP}:{p}" for p in APP_CANDIDATE_PORTS.get(app, [])]
+        seen, last = set(), f"{app} is not running or not registered yet"
+        for base in bases:
+            if base in seen:
+                continue
+            seen.add(base)
+            try:
+                health = self.http(base + "/health")
+            except Exception:
+                continue
+            if str(health.get("app", "")).lower() == app.lower():
+                return base, "ok"
+            last = f"{base} answered as '{health.get('app')}', not {app} — wrong app, not used"
+        return None, last
 
     def ask_app(self, task, app, text):
         self.step(task, "Root concierge", f"route to {app} concierge", "running", 20)
@@ -170,7 +194,9 @@ class Orchestrator:
             r = self.http(base + "/api/concierge/ask",
                           {"text": text, "thread_id": task["thread_id"]})
         except Exception as e:
-            return self.finish(task, f"{app} adapter did not answer ({e}). Plain fallback, nothing faked.",
+            return self.finish(task, f"{app} is running at {base} but its existing API has no "
+                               f"concierge ask endpoint yet ({e}). Root-side adapter only — "
+                               f"use {app}'s own screen for that, nothing faked in its name.",
                                ok=False)
         for s in r.get("steps", []):
             self.step(task, s.get("agent", app), s.get("action", "step"),
