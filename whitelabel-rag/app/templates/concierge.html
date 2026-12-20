@@ -51,6 +51,33 @@ label{font-size:14px;opacity:.9}
 .collapsedNode{cursor:pointer}.badge{fill:#b03a2e;stroke:#f5eeda;stroke-width:2}
 @media (max-width:560px){.hud{padding:4px}}
 @media (prefers-reduced-motion:reduce){.ring,.ring2,.mainflow,.pulse,.lane{animation:none;stroke-dashoffset:0}}
+/* Dee avatar: tasteful Black female holographic face, Afrocentric Black tech + Jarvis HUD */
+#deeFace{width:min(300px,80vw);margin:8px auto;display:block}
+#deeAvatar{width:100%;height:auto;display:block;filter:drop-shadow(0 0 18px rgba(232,163,61,.35))}
+#deeAvatar .ringA{fill:none;stroke:#2e7d6b;stroke-width:2.5;stroke-dasharray:16 10;transform-origin:160px 160px;animation:spin 16s linear infinite}
+#deeAvatar .ringB{fill:none;stroke:#b03a2e;stroke-width:2;stroke-dasharray:5 11;transform-origin:160px 160px;animation:spinR 22s linear infinite}
+#deeAvatar .ringC{fill:none;stroke:#d4af37;stroke-width:1.6;stroke-dasharray:2 7;transform-origin:160px 160px;animation:spin 30s linear infinite}
+#deeAvatar .lid{transform-origin:center;transform-box:fill-box;animation:blink 4.6s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
+#deeAvatar .pupils{animation:gaze 7s ease-in-out infinite}
+@keyframes gaze{0%,100%{transform:translate(0,0)}25%{transform:translate(2.5px,-1px)}55%{transform:translate(-2.5px,1px)}80%{transform:translate(1px,1.5px)}}
+#deeAvatar .brow{transition:transform .35s}
+#deeAvatar[data-emotion="frustrated"] .browL{transform:translateY(3px) rotate(7deg)}
+#deeAvatar[data-emotion="frustrated"] .browR{transform:translateY(3px) rotate(-7deg)}
+#deeAvatar[data-emotion="excited"] .brow{transform:translateY(-4px)}
+#deeAvatar[data-emotion="curious"] .browL{transform:translateY(-5px) rotate(-4deg)}
+#deeAvatar[data-emotion="tired"] .lid{animation:none;transform:scaleY(.55)}
+#deeAvatar .mouthSmirk,#deeAvatar .mouthSmile,#deeAvatar .mouthFlat,#deeAvatar .mouthOpen{opacity:0;transition:opacity .25s}
+#deeAvatar[data-emotion="neutral"] .mouthSmirk,#deeAvatar[data-emotion="curious"] .mouthSmirk{opacity:1}
+#deeAvatar[data-emotion="excited"] .mouthSmile,#deeAvatar[data-emotion="calm"] .mouthSmile{opacity:1}
+#deeAvatar[data-emotion="frustrated"] .mouthFlat,#deeAvatar[data-emotion="tired"] .mouthFlat{opacity:1}
+#deeAvatar.speaking .mouthSmirk,#deeAvatar.speaking .mouthSmile,#deeAvatar.speaking .mouthFlat{opacity:0}
+#deeAvatar.speaking .mouthOpen{opacity:1;transform-origin:160px 218px;animation:talk .28s ease-in-out infinite alternate}
+@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+#deeAvatar .scan{opacity:.16}
+#deeAvatar .coil{fill:#170b12;stroke:#5b4a8a;stroke-width:1.4}
+@media (prefers-reduced-motion:reduce){ #deeAvatar .ringA,#deeAvatar .ringB,#deeAvatar .ringC,#deeAvatar .lid,#deeAvatar .pupils,#deeAvatar.speaking .mouthOpen{animation:none}}
+
 </style></head><body>
 <div class="lcars"></div>
 <h1>DeoistHost (Dee)</h1>
@@ -61,7 +88,60 @@ label{font-size:14px;opacity:.9}
 <button class="goalCard" data-goal="snapshot">📸 Dojo builds snapshot</button>
 <button class="goalCard" data-goal="scan document into RAG">📄 Scan document into RAG</button>
 <button class="goalCard" data-goal="flip products status">🛒 DeoShop flip status</button>
-<div id="deeFace" aria-label="Dee face" role="img" style="font-size:34px;line-height:1.2;display:block;margin:6px 0">◉‿◉</div>
+<div id="deeFace" role="img" aria-label="Dee — DeoistHost holographic avatar, smart and sarcastic, face of PocketProRoot">
+<svg id="deeAvatar" data-emotion="neutral" viewBox="0 0 320 320" aria-hidden="true">
+<defs>
+<radialGradient id="skinGrad" cx="50%" cy="38%"><stop offset="0%" stop-color="#a06a42"/><stop offset="55%" stop-color="#7c4a2a"/><stop offset="100%" stop-color="#59331d"/></radialGradient>
+<linearGradient id="lipGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c94f6d"/><stop offset="100%" stop-color="#7e2438"/></linearGradient>
+<radialGradient id="coreGrad"><stop offset="0%" stop-color="#fff7e0"/><stop offset="50%" stop-color="#e8a33d"/><stop offset="100%" stop-color="#b03a2e"/></radialGradient>
+<pattern id="scanlines" width="4" height="5" patternUnits="userSpaceOnUse"><rect width="4" height="1.4" fill="#f5eeda"/></pattern>
+</defs>
+<circle class="ringA" cx="160" cy="160" r="150"/><circle class="ringB" cx="160" cy="160" r="138"/><circle class="ringC" cx="160" cy="160" r="126"/>
+<circle class="coil" cx="68" cy="148" r="23"/><circle class="coil" cx="69" cy="136" r="17"/><circle class="coil" cx="71" cy="124" r="17"/><circle class="coil" cx="74" cy="113" r="23"/><circle class="coil" cx="79" cy="102" r="17"/><circle class="coil" cx="86" cy="92" r="17"/><circle class="coil" cx="93" cy="82" r="23"/><circle class="coil" cx="101" cy="74" r="17"/><circle class="coil" cx="111" cy="67" r="17"/><circle class="coil" cx="121" cy="61" r="23"/><circle class="coil" cx="132" cy="57" r="17"/><circle class="coil" cx="143" cy="54" r="17"/><circle class="coil" cx="154" cy="52" r="23"/><circle class="coil" cx="166" cy="52" r="17"/><circle class="coil" cx="177" cy="54" r="17"/><circle class="coil" cx="188" cy="57" r="23"/><circle class="coil" cx="199" cy="61" r="17"/><circle class="coil" cx="209" cy="67" r="17"/><circle class="coil" cx="219" cy="74" r="23"/><circle class="coil" cx="227" cy="82" r="17"/><circle class="coil" cx="234" cy="92" r="17"/><circle class="coil" cx="241" cy="102" r="23"/><circle class="coil" cx="246" cy="113" r="17"/><circle class="coil" cx="249" cy="124" r="17"/><circle class="coil" cx="251" cy="136" r="23"/><circle class="coil" cx="252" cy="148" r="17"/><circle class="coil" cx="66" cy="150" r="20"/><circle class="coil" cx="64" cy="186" r="19"/><circle class="coil" cx="70" cy="220" r="17"/><circle class="coil" cx="254" cy="150" r="20"/><circle class="coil" cx="256" cy="186" r="19"/><circle class="coil" cx="250" cy="220" r="17"/><circle class="coil" cx="92" cy="74" r="20"/><circle class="coil" cx="228" cy="74" r="20"/><circle class="coil" cx="160" cy="50" r="22"/>
+<!-- shoulders: tasteful teal top, gold trim -->
+<path d="M58 320 C70 272 112 256 160 256 C208 256 250 272 262 320 Z" fill="#14423a" stroke="#d4af37" stroke-width="2.5"/>
+<path d="M118 262 L160 292 L202 262" fill="none" stroke="#e8a33d" stroke-width="3"/>
+<circle cx="160" cy="296" r="11" fill="url(#coreGrad)" stroke="#f5eeda" stroke-width="1.6"/>
+<!-- neck + face -->
+<path d="M142 226 h36 v34 c0 12 -36 12 -36 0 Z" fill="#6b3f24"/>
+<ellipse cx="160" cy="158" rx="72" ry="86" fill="url(#skinGrad)"/>
+<ellipse cx="160" cy="158" rx="72" ry="86" fill="url(#scanlines)" class="scan"/>
+<!-- ears + gold hoops -->
+<circle cx="88" cy="172" r="11" fill="#7c4a2a"/><circle cx="232" cy="172" r="11" fill="#7c4a2a"/>
+<circle cx="86" cy="198" r="13" fill="none" stroke="#e8c15a" stroke-width="4"/>
+<circle cx="234" cy="198" r="13" fill="none" stroke="#e8c15a" stroke-width="4"/>
+<!-- brows: one raised, sarcastic -->
+<g class="brow browL"><path d="M104 132 Q126 120 148 130" fill="none" stroke="#170b12" stroke-width="6" stroke-linecap="round"/></g>
+<g class="brow browR"><path d="M174 138 Q196 129 216 136" fill="none" stroke="#170b12" stroke-width="6" stroke-linecap="round"/></g>
+<!-- eyes -->
+<g>
+<path d="M104 152 Q126 138 148 152 Q126 163 104 152 Z" fill="#fff8ee"/>
+<path d="M174 152 Q196 138 218 152 Q196 163 174 152 Z" fill="#fff8ee"/>
+<g class="pupils"><circle cx="126" cy="151" r="8.5" fill="#3a1f10"/><circle cx="196" cy="151" r="8.5" fill="#3a1f10"/>
+<circle cx="126" cy="151" r="3.6" fill="#0d0603"/><circle cx="196" cy="151" r="3.6" fill="#0d0603"/>
+<circle cx="129" cy="148" r="2" fill="#fff"/><circle cx="199" cy="148" r="2" fill="#fff"/></g>
+<path d="M102 151 Q126 136 150 151" fill="none" stroke="#170b12" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M172 151 Q196 136 220 151" fill="none" stroke="#170b12" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M104 148 l-7 -5 M218 148 l7 -5" stroke="#170b12" stroke-width="3.5" stroke-linecap="round"/>
+<ellipse class="lid" cx="126" cy="151" rx="24" ry="13" fill="#7c4a2a"/>
+<ellipse class="lid" cx="196" cy="151" rx="24" ry="13" fill="#7c4a2a"/>
+</g>
+<!-- nose + cheeks -->
+<path d="M160 158 Q154 182 150 190 Q160 197 171 190" fill="none" stroke="#59331d" stroke-width="3.5" stroke-linecap="round"/>
+<ellipse cx="112" cy="190" rx="15" ry="8" fill="#c97b4a" opacity=".45"/>
+<ellipse cx="208" cy="190" rx="15" ry="8" fill="#c97b4a" opacity=".45"/>
+<!-- lips: smirk / smile / flat / speaking -->
+<path class="mouthSmirk" d="M128 218 Q158 232 192 210 Q196 224 184 230 Q152 240 132 228 Q124 224 128 218 Z" fill="url(#lipGrad)"/>
+<path class="mouthSmile" d="M126 214 Q160 242 194 214 Q188 236 160 238 Q132 236 126 214 Z" fill="url(#lipGrad)"/>
+<path class="mouthFlat" d="M132 222 Q160 226 188 222 L186 230 Q160 234 134 230 Z" fill="url(#lipGrad)"/>
+<g class="mouthOpen"><ellipse cx="160" cy="220" rx="24" ry="13" fill="#4a1420"/><path d="M136 214 Q160 204 184 214 Q160 222 136 214 Z" fill="url(#lipGrad)"/><path d="M138 228 Q160 238 182 228 Q160 234 138 228 Z" fill="url(#lipGrad)"/></g>
+<!-- gold hair cuff -->
+<path d="M104 78 Q160 58 216 78" fill="none" stroke="#e8c15a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="160" cy="66" r="7" fill="url(#coreGrad)" stroke="#f5eeda"/>
+</svg>
+<div style="text-align:center;font-weight:800;letter-spacing:2px;color:#f0c46c">DEE · DEOISTHOST</div>
+<div style="text-align:center;opacity:.85;font-size:13px">Smart, sarcastic, running your main thread.</div>
+</div>
 <div id="deeTone" aria-live="polite">Dee — helpful, witty, on your main thread.</div>
 <label style="display:block;margin:6px 0"><input type="checkbox" id="emotionToggle" checked style="width:auto"> Emotion-aware tone (uncheck to opt out)</label>
 <div id="profilePrompt" aria-live="polite">Last startup step loading…</div>
@@ -121,7 +201,7 @@ document.getElementById('boardBtn').onclick=async()=>{add('Step: DeoistHost (Dee
  b.threads.forEach(t=>add('Thread '+t.thread_id+' '+t.title+' — '+t.last_step,'step'))};
 document.getElementById('send').onclick=async()=>{const v=document.getElementById('talk').value.trim();if(!v)return;
  add('You: '+v);const r=await j('/api/concierge/talk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v})});
- if(r.task_id){renderTask(r)}else{(r.steps||[]).forEach(s=>add(s.plain,'step'));add('DeoistHost (Dee): '+r.reply)}};
+ if(r.task_id){renderTask(r)}else{(r.steps||[]).forEach(s=>add(s.plain,'step'));add('DeoistHost (Dee): '+r.reply);if(window.deeSpeak)deeSpeak();if(r.emotion&&window.deeFaceFor)deeFaceFor(r.emotion)}};
 function payload(){return{project:document.getElementById('project').value,path:document.getElementById('rel').value,content:document.getElementById('content').value}}
 document.getElementById('planBtn').onclick=async()=>{const r=await j('/api/root/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});
  add('Step: Root admin — plan write (done). '+(r.plain||r.error),'step')};
@@ -303,7 +383,8 @@ document.getElementById('profileSave').onclick=()=>fetch('/api/concierge/profile
 document.getElementById('profileSkip').onclick=()=>fetch('/api/concierge/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({skip:true})}).then(r=>r.json()).then(a=>{document.getElementById('profileOut').textContent=a.plain});
 fetch('/api/concierge/emotion').then(r=>r.json()).then(a=>{document.getElementById('emotionToggle').checked=!!a.enabled}).catch(()=>{});
 document.getElementById('emotionToggle').onchange=e=>fetch('/api/concierge/emotion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:e.target.checked})}).then(r=>r.json()).then(a=>{document.getElementById('deeTone').textContent=a.plain});
-window.deeFaceFor=emo=>{const f={frustrated:'◉︵◉',excited:'★‿★',tired:'◉‿◉',curious:'◉?◉',calm:'◉‿◉',neutral:'◉‿◉'};document.getElementById('deeFace').textContent=f[emo]||f.neutral};
+window.deeFaceFor=emo=>{const a=document.getElementById('deeAvatar');if(a)a.setAttribute('data-emotion',['frustrated','excited','tired','curious','calm','neutral'].includes(emo)?emo:'neutral')};
+window.deeSpeak=ms=>{const a=document.getElementById('deeAvatar');if(!a)return;a.classList.add('speaking');clearTimeout(window._deeSpeakT);window._deeSpeakT=setTimeout(()=>a.classList.remove('speaking'),ms||2600)};
 fetch('/api/concierge/init-scan/status').then(r=>r.json()).then(a=>{document.getElementById('initScan').textContent=a.plain+(a.memory?' Memory store: '+(a.memory.learned?'learned, '+a.memory.files_cataloged+' files remembered':'not learned yet')+'.':'')}).catch(()=>{document.getElementById('initScan').textContent='Init scan status unavailable'});
 document.getElementById('initScanBtn').onclick=()=>{const o=document.getElementById('initScanOut');o.textContent='Dee is learning the drive — read-only, allowlisted D: folders only…';fetch('/api/concierge/init-scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:true})}).then(r=>r.json()).then(a=>{o.textContent=a.plain||a.error||'Scan finished.';if(a.proposal)o.textContent+=' '+a.proposal.steps.join(' ')}).catch(()=>{o.textContent='Init scan failed — nothing was touched.'})};
 fetch('/api/llm/status').then(r=>r.json()).then(l=>{document.getElementById('llmStatus').textContent='LLM provider: '+(l.provider||l.configured_provider||'none configured')+' · chain '+(l.chain||[]).join(' → ')+(l.setup?' · '+l.setup:'')}).catch(()=>{document.getElementById('llmStatus').textContent='LLM status unavailable'});
@@ -318,7 +399,7 @@ function renderTask(t){if(t.confirm&&t.confirm.action==='start')pendingStart=t.c
   const b=document.createElement('div');b.className='bar';b.setAttribute('role','progressbar');
   b.innerHTML='<i style="width:'+(s.progress||0)+'%"></i>';tl.appendChild(b);add(s.plain,'step')});
  document.querySelector('#overall>i').style.width=(t.progress||0)+'%';
- if(t.reply)add((t.app||'DeoistHost (Dee)')+': '+t.reply)}
+ if(t.reply){add((t.app||'DeoistHost (Dee)')+': '+t.reply);if(window.deeSpeak)deeSpeak()}}
 async function taskCall(url,body){const r=await j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});renderTask(r);return r}
 document.getElementById('searchBtn').onclick=()=>taskCall('/api/concierge/search',{query:document.getElementById('q').value,region:document.getElementById('trendRegion').value,timeframe:document.getElementById('trendTime').value});
 document.getElementById('askBtn').onclick=()=>taskCall('/api/concierge/ask',{text:document.getElementById('askApp').value});

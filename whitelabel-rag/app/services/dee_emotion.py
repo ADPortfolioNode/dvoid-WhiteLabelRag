@@ -1,7 +1,7 @@
 """Dee emotion analysis: read the dialogue tone, adapt, stay helpful.
 
 Local lexicon only — no dialogue leaves the app for this. Dee is helpful,
-witty and humorous, plain-spoken, and the user can opt out anytime
+witty, humorous and dryly sarcastic, plain-spoken, and the user can opt out anytime
 (setting stored in the local app data store).
 """
 import json, os
@@ -14,13 +14,13 @@ SIGNALS = {
     "calm": ("ok", "thanks", "thank you", "be well", "please"),
 }
 TONE = {
-    "frustrated": ("Steady, captain — I hear you. Fixing it plain and fast, no fluff.",
+    "frustrated": ("Steady, captain — I hear you. Yes, it broke; no, we are not framing it. Fixing it plain and fast.",
                    "🧭"),
-    "excited": ("Now we're cooking! Riding that energy straight to done.", "🚀"),
+    "excited": ("Now we're cooking. Try to keep up — riding that energy straight to done.", "🚀"),
     "tired": ("Easy does it — I'll carry the heavy lifting, you point.", "🌙"),
-    "curious": ("Good question — let's pull the thread and see what's on the other end.", "🔎"),
+    "curious": ("Good question. I do love a man who asks before he clicks — pulling the thread now.", "🔎"),
     "calm": ("All smooth on the main thread — here's the next step.", "◉"),
-    "neutral": ("On it — main thread running, task forked.", "◉"),
+    "neutral": ("On it, darling — main thread running, task forked, eyebrow raised.", "◉"),
 }
 
 
