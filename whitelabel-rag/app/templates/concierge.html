@@ -42,6 +42,7 @@ label{font-size:14px;opacity:.9}
 .lane{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:drawin 1.2s ease forwards}
 @keyframes drawin{to{stroke-dashoffset:0}}
 .lane0{stroke:#e8a33d}.lane1{stroke:#2e7d6b}.lane2{stroke:#b03a2e}.lane3{stroke:#8f7bd8}
+.laneRow{stroke:#2a3358;stroke-width:1.5;stroke-dasharray:3 7}
 .branchGroup{transition:opacity .3s}.branchGroup.dim,.iconNode.dim{opacity:.18}
 .iconNode.focus .halo{stroke:#fff;stroke-width:3}
 @media (prefers-reduced-motion:reduce){.ring,.ring2,.mainflow,.pulse,.lane{animation:none;stroke-dashoffset:0}}
@@ -58,8 +59,8 @@ label{font-size:14px;opacity:.9}
 <a href="/classic"><button type="button">Classic home</button></a></div>
 <div class="card"><h2>Task timeline</h2><div id="overall" class="bar" role="progressbar" aria-label="Overall progress"><i style="width:0%"></i></div>
 <div id="timeline" class="tl">Steps appear here with a progress bar between each step.</div></div>
-<div class="card"><h2>Forking timeline</h2>
-<div class="sub">Left → right, linear, following the main thread. Labels are chronological relative to the Dee thread (T+0s, T+1s…) and each label is an icon button — hover, tap, or arrow-key to it for that task's detail — other branches dim. MAIN is Dee, the Root concierge, always running and never stops. A task starts by forking off main, its branch runs alongside main, and when done it returns to main as complete — main continues left → right.</div>
+<div class="card"><h2>Forking timeline — horizontal commit graph</h2>
+<div class="sub">Horizontal commit graph: time left → right, lanes are horizontal rows, Dee main lane continuous, forks branch lanes, merge curves back to main. Left → right, linear, following the main thread. Labels are chronological relative to the Dee thread (T+0s, T+1s…) and each label is an icon button — hover, tap, or arrow-key to it for that task's detail — other branches dim. MAIN is Dee, the Root concierge, always running and never stops. A task starts by forking off main, its branch runs alongside main, and when done it returns to main as complete — main continues left → right.</div>
 <button id="forkReplay">▶ Replay: fork from main → branch works → back to main complete</button><span id="forkStatus" aria-live="polite"></span>
 <div class="hud"><svg id="forkChart" viewBox="0 0 940 500" role="group" aria-label="Dee chronological icon timeline — click an icon for task detail"></svg></div>
 <div id="forkDetail" aria-live="polite"><h3>Tap an icon on Dee's thread</h3><div class="meta">Labels sit in chronological order relative to the Dee thread (T+0s = Dee starts). Every icon is a button — click, tap, or Tab + Enter for that task's detail.</div></div></div>
@@ -147,6 +148,9 @@ function renderFork(steps,overallPct){
  h+=`<text class="flbl" x="30" y="${MY-92}">MAIN — Dee (Root concierge), always running →</text>`;
  h+=`<text class="fsmall" x="910" y="${MY-66}" text-anchor="end">main continues → never stops</text>`;
  h+=`<text class="fsmall" x="30" y="30">Chronological, relative to Dee thread · click an icon for task detail</text>`;
+ const laneNames=['lane A','lane B','lane C','lane D'];
+ ys.forEach((y,i)=>{h+=`<path class="laneRow" d="M30 ${y} H910"/><text class="fsmall" x="30" y="${y-38}">${laneNames[i]} — branch lane (horizontal row)</text>`});
+ h+=`<text class="fsmall" x="30" y="${MY-38}">main lane — Dee, continuous</text>`;
  forks.forEach((s,i)=>{const y=ys[i],fx=210+i*36,rx=660+i*36;
   const bp=Math.max(0,Math.min(100,s.progress||0));
   h+=`<g class="branchGroup" data-branch="${i}"><path class="lane lane${i}" pathLength="100" d="M${fx} ${MY} C${fx+70} ${MY} ${fx+70} ${y} 400 ${y} L560 ${y} C${rx-70} ${y} ${rx-70} ${MY} ${rx} ${MY}"/>`;
