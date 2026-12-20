@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PocketProRoot — Concierge</title>
+<style>
+body{background:#0b0e1a;color:#f5eeda;font-family:system-ui,sans-serif;margin:0;padding:16px}
+h1{font-size:26px;margin:0 0 4px}.sub{opacity:.8;margin-bottom:14px}
+.card{background:#141a30;border:1px solid #2a3358;border-radius:0 14px 0 14px;padding:14px;margin:10px 0}
+#thread{min-height:220px;max-height:52vh;overflow:auto}
+.msg{margin:8px 0;padding:8px 10px;background:#1b2342;border-radius:0 10px 0 10px}
+.step{opacity:.9;font-size:14px;border-left:4px solid #e8a33d}
+input,textarea,select,button{font-size:16px;padding:10px;border-radius:0 10px 0 10px;border:1px solid #2a3358}
+input,textarea,select{background:#0b0e1a;color:#f5eeda;width:100%;box-sizing:border-box;margin:4px 0}
+button{background:#e8a33d;color:#14100a;font-weight:700;cursor:pointer;margin:4px 4px 4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;text-align:left;border-bottom:1px solid #2a3358}
+label{font-size:14px;opacity:.9}
+</style></head><body>
+<h1>PocketProRoot Concierge</h1>
+<div class="sub">Main IO. Every step, agent and tool action shows here plain — no hidden actions. Writes need your confirm.</div>
+<div class="card"><h2>Concierge thread</h2><div id="thread" aria-live="polite"></div>
+<label for="talk">Talk to Root</label>
+<input id="talk" placeholder="e.g. snapshot, projects, help">
+<button id="send">Send</button><button id="snapshotBtn">Dojo builds snapshot</button>
+<button id="boardBtn">Concierge board</button><a href="/jarvis"><button type="button">Jarvis</button></a>
+<a href="/classic"><button type="button">Classic home</button></a></div>
+<div class="card"><h2>Admin write (allowlist only)</h2>
+<label>Project <select id="project"></select></label>
+<label>File path inside project <input id="rel" placeholder="README.md"></label>
+<label>New content <textarea id="content" rows="4"></textarea></label>
+<button id="planBtn">Plan write</button><button id="writeBtn">Confirm write</button>
+<button id="undoBtn">Undo last write</button><div id="adminOut"></div></div>
+<div class="card"><h2>Dojo builds PM snapshot</h2><div id="snap">Tap snapshot.</div></div>
+<script>
+const thread=document.getElementById('thread');let lastBackup=null,lastProject=null,lastRel=null;
+function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||'');d.textContent=text;thread.appendChild(d);thread.scrollTop=thread.scrollHeight}
+async function j(url,opts){const r=await fetch(url,opts);return r.json()}
+async function snapshot(){add('Step: Root concierge — fetching dojo builds snapshot (running)','step');
+ const s=await j('/api/root/snapshot');add(s.plain,'step');
+ document.getElementById('snap').innerHTML='<table><tr><th>Project</th><th>Repo</th><th>Main</th><th>Branch</th><th>Tests</th><th>Denise</th><th>Status</th></tr>'+
+ s.projects.map(p=>`<tr><td>${p.name}</td><td>${p.repo}</td><td>${p.main}</td><td>${p.branch}</td><td>${p.tests}</td><td>${p.denise}</td><td>${p.status}</td></tr>`).join('')+'</table>';
+ const sel=document.getElementById('project');sel.innerHTML=s.projects.map(p=>`<option>${p.name}</option>`).join('')}
+document.getElementById('snapshotBtn').onclick=snapshot;
+document.getElementById('boardBtn').onclick=async()=>{add('Step: Root concierge — reading comms board (running)','step');
+ const b=await j('/api/concierge/board');add('Concierges: '+(b.concierges.map(c=>c.name+' ('+c.status+')').join(', ')||'none yet'),'step');
+ b.threads.forEach(t=>add('Thread '+t.thread_id+' '+t.title+' — '+t.last_step,'step'))};
+document.getElementById('send').onclick=async()=>{const v=document.getElementById('talk').value.trim();if(!v)return;
+ add('You: '+v);const r=await j('/api/concierge/talk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v})});
+ (r.steps||[]).forEach(s=>add(s.plain,'step'));add('Root concierge: '+r.reply)};
+function payload(){return{project:document.getElementById('project').value,path:document.getElementById('rel').value,content:document.getElementById('content').value}}
+document.getElementById('planBtn').onclick=async()=>{const r=await j('/api/root/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});
+ add('Step: Root admin — plan write (done). '+(r.plain||r.error),'step')};
+document.getElementById('writeBtn').onclick=async()=>{const p=payload();const r=await j('/api/root/write',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,confirmed:true})});
+ if(r.ok){lastBackup=r.backup_id;lastProject=p.project;lastRel=p.path}add('Step: Root admin — write ('+(r.ok?'done':'refused')+'). '+(r.plain||r.error),'step')};
+document.getElementById('undoBtn').onclick=async()=>{if(!lastBackup){add('Nothing to undo yet.','step');return}
+ const r=await j('/api/root/undo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({backup_id:lastBackup,project:lastProject,path:lastRel})});
+ add('Step: Root admin — undo ('+(r.ok?'done':'refused')+'). '+(r.plain||r.error),'step')};
+add('Root concierge: I am the main IO now. Ask for snapshot, projects, or plan a write — every step shows here.');
+snapshot();
+</script></body></html>
