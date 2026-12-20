@@ -1,0 +1,315 @@
+"""Root concierge orchestrator — optimum architecture (Deo 2026-12-20).
+
+Root is the orchestrator, not a monolith: it routes each ask to the
+PocketPro concierge that owns the capability, over the comms registry
+(5099), identity-checked on localhost, and attributes the answer to
+that app. Existing apps answer; Root tracks the thread timeline.
+
+Adapter contract (every PocketPro concierge implements):
+  GET  /health                     -> {status: ok, app: <AppName>}
+  GET  /api/concierge/capabilities -> {app, capabilities: [...]}
+  POST /api/concierge/ask {text, thread_id}
+       -> {app, reply, steps: [{agent, action, status, progress}]}
+  POST /api/concierge/task {text, thread_id} -> same shape as ask
+Register with Root: POST /api/concierge/register
+  {name, app, port, base_url, capabilities} + heartbeat.
+App down / not registered / wrong identity -> plain fallback, never
+a faked answer in that app's name.
+
+File ops go through RootAdmin allowlist/backup/ledger/undo/confirm.
+Run is an exact allowlist, no shell, output streamed into the thread.
+Internet search is free/keyless; failure is plain, results never faked.
+"""
+import json, os, re, subprocess, time, urllib.parse, urllib.request, uuid
+
+CAPABILITY_ROUTES = [
+    ("DeoShop", ("flip", "product", "sell", "buyer", "retail", "shop", "stainless")),
+    ("PocketProRE", ("real estate", "home", "house", "property", "acris", "flip score")),
+    ("PocketProNYGames", ("lottery", "pick 3", "pick3", "numbers", "draw", "ticket")),
+    ("PocketProMedia", ("media", "video", "rss", "feed", "yoozit", "watch")),
+    ("PocketProWS", ("job", "recruiter", "resume", "application", "vetting")),
+    ("PocketProSBA", ("grant", "sba", "small business", "sbir")),
+    ("PocketProFSA", ("document", "multimedia", "file assistant")),
+]
+RUN_ALLOWLIST = [
+    ["git", "status", "--short"], ["git", "log", "--oneline", "-5"],
+    ["git", "branch", "--show-current"], ["git", "diff", "--stat"],
+]
+ROOT_CAPABILITIES = ["snapshot", "files.read", "files.list", "files.add",
+                     "files.edit", "run.allowlisted", "internet.search", "route.ask",
+                     "voice.start", "voice.scan-rag"]
+START_COMMAND = ["bash", "start.sh", "--build"]  # Git Bash on Deo's machine
+
+def route_app(text):
+    low = str(text).lower()
+    for app, words in CAPABILITY_ROUTES:
+        if any(w in low for w in words):
+            return app
+    return None
+
+def _http_json(url, payload=None, timeout=4):
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(url, data=data,
+        headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
+
+class Orchestrator:
+    def __init__(self, admin, comms, fetcher=None, http=_http_json):
+        self.admin, self.comms, self.http = admin, comms, http
+        self.fetcher = fetcher or self._fetch
+        self.tasks = {}
+
+    # --- timeline -------------------------------------------------
+    def new_task(self, title):
+        tid = uuid.uuid4().hex[:12]
+        thread = self.comms.open_thread(title[:60] or "Task")
+        self.tasks[tid] = {"task_id": tid, "thread_id": thread["thread_id"],
+                           "title": title, "status": "running", "progress": 0,
+                           "steps": [], "reply": "", "app": "PocketProRoot"}
+        return self.tasks[tid]
+
+    def step(self, task, agent, action, status="running", progress=None, detail=""):
+        if progress is not None:
+            task["progress"] = max(task["progress"], min(100, int(progress)))
+        entry = self.comms.step(task["thread_id"], agent, action, status, detail)
+        entry = {**entry, "progress": task["progress"], "app": agent}
+        task["steps"].append(entry)
+        return entry
+
+    def finish(self, task, reply, app="PocketProRoot", ok=True):
+        task.update(reply=reply, app=app, status="done" if ok else "blocked",
+                    progress=100 if ok else task["progress"])
+        self.comms.message(task["thread_id"], app, reply)
+        return task
+
+    # --- file ops (allowlist) --------------------------------------
+    def list_files(self, project, rel="."):
+        proj, target = self.admin.resolve(project, rel)
+        names = sorted(os.listdir(target)) if os.path.isdir(target) else []
+        return {"project": proj["name"], "path": target, "files": names,
+                "plain": f"{len(names)} entries in {proj['name']}/{rel}."}
+
+    def read_file(self, project, rel):
+        proj, target = self.admin.resolve(project, rel)
+        if not os.path.isfile(target):
+            raise FileNotFoundError(f"No file {rel} in {proj['name']}. Nothing touched.")
+        text = open(target, encoding="utf-8", errors="replace").read()
+        return {"project": proj["name"], "path": target, "content": text[:20000],
+                "plain": f"Read {rel} from {proj['name']} ({len(text)} chars)."}
+
+    # --- run (allowlist, no shell, streamed lines) ------------------
+    def run(self, task, project, command):
+        cmd = list(command or [])
+        if cmd not in RUN_ALLOWLIST:
+            return self.finish(task, f"Refused: '{' '.join(cmd)}' is not on the run allowlist "
+                               f"({'; '.join(' '.join(c) for c in RUN_ALLOWLIST)}). Nothing ran.",
+                               ok=False)
+        proj, cwd = self.admin.resolve(project, ".")
+        self.step(task, "Root concierge", f"run {' '.join(cmd)} in {proj['name']}", "running", 30)
+        try:
+            p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=30)
+            out = (p.stdout + p.stderr).strip()[:4000] or "(no output)"
+        except Exception as e:
+            return self.finish(task, f"Run failed plainly: {e}", ok=False)
+        for line in out.splitlines()[:20]:
+            self.step(task, proj["name"], line[:160], "done", 80)
+        return self.finish(task, f"{proj['name']} $ {' '.join(cmd)}\n{out}", app=proj["name"])
+
+    # --- internet search (free/keyless, honest) ---------------------
+    def _fetch(self, url):
+        req = urllib.request.Request(url, headers={"User-Agent": "PocketProRoot/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return r.read().decode("utf-8", "replace")
+
+    def search(self, task, query):
+        self.step(task, "Root concierge", f"search internet: {query}", "running", 30)
+        url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote_plus(query)
+        try:
+            html = self.fetcher(url)
+            results = re.findall(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', html)[:5]
+            clean = [(re.sub("<[^>]+>", "", t).strip(), u) for u, t in results]
+            clean = [(t, u) for t, u in clean if t]
+        except Exception as e:
+            clean, err = [], str(e)
+        else:
+            err = ""
+        if not clean:
+            return self.finish(task, "Internet search returned nothing usable"
+                               + (f" ({err})" if err else "") +
+                               f". Open by hand: https://duckduckgo.com/?q={urllib.parse.quote_plus(query)}"
+                               " — no results faked.", ok=False)
+        self.step(task, "Root concierge", f"{len(clean)} results found", "done", 90)
+        reply = "\n".join(f"• {t} — {u}" for t, u in clean)
+        return self.finish(task, reply)
+
+    # --- routing to app concierges ----------------------------------
+    def probe(self, app):
+        """Identity-checked localhost probe of a registered concierge."""
+        reg = self.comms.state["concierges"].get(app) or {}
+        base = reg.get("base_url") or (f"http://127.0.0.1:{reg['port']}" if reg.get("port") else None)
+        if not base:
+            return None, f"{app} concierge is not registered on the comms port yet"
+        try:
+            health = self.http(base.rstrip("/") + "/health")
+        except Exception as e:
+            return None, f"{app} is not answering at {base} ({e})"
+        if str(health.get("app", "")).lower() != app.lower():
+            return None, f"{base} answered as '{health.get('app')}', not {app} — wrong app, not used"
+        return base.rstrip("/"), "ok"
+
+    def ask_app(self, task, app, text):
+        self.step(task, "Root concierge", f"route to {app} concierge", "running", 20)
+        base, why = self.probe(app)
+        if not base:
+            return self.finish(task, f"Plain fallback: {why}. Start {app} (Git Bash, its folder, "
+                               "./start.sh --build), then ask again — I won't fake its answer.",
+                               app="PocketProRoot", ok=False)
+        self.step(task, app, "identity checked, asking via adapter API", "running", 50)
+        try:
+            r = self.http(base + "/api/concierge/ask",
+                          {"text": text, "thread_id": task["thread_id"]})
+        except Exception as e:
+            return self.finish(task, f"{app} adapter did not answer ({e}). Plain fallback, nothing faked.",
+                               ok=False)
+        for s in r.get("steps", []):
+            self.step(task, s.get("agent", app), s.get("action", "step"),
+                      s.get("status", "done"), s.get("progress", 80), s.get("detail", ""))
+        return self.finish(task, r.get("reply", f"{app} answered with no text."), app=app)
+
+    def ask(self, text):
+        """One entry: intent -> file/run/search/app-route/snapshot/help."""
+        text = str(text).strip()
+        task = self.new_task(text)
+        self.step(task, "Root concierge", f"heard: {text}", "done", 10)
+        low = text.lower()
+        m = re.match(r"(?:start|launch|open|run)\s+(.+?)(?:\s+app)?$", text, re.I)
+        if m and not low.startswith("run git"):
+            app = self._app_name(m.group(1))
+            if app:
+                return self.plan_start(task, app)
+        if re.search(r"\b(scan|ingest|add document|upload document)\b", low) and \
+           ("rag" in low or "document" in low or "scan" in low):
+            self.step(task, "Root concierge", "scan prompt: pick camera or file, confirm ingest", "done", 40)
+            return self.finish(task, "Say or tap Scan document: point the camera or pick a file, "
+                               "check the preview, then Confirm scan into RAG. I OCR images when "
+                               "OCR is available and ingest text into the RAG store — nothing "
+                               "ingests without your confirm.")
+        m = re.match(r"(?:ask|tell)\s+(\w+)\s*[:\-]?\s+(.*)", text, re.I)
+        if m:
+            names = {a.lower(): a for a, _ in CAPABILITY_ROUTES}
+            app = names.get(m.group(1).lower())
+            if app:
+                return self.ask_app(task, app, m.group(2))
+        if low.startswith(("search ", "search internet", "google ")):
+            return self.search(task, re.sub(r"^(search internet( for)?|search|google)\s*", "", text, flags=re.I))
+        if "snapshot" in low or "dojo" in low:
+            snap = self.admin.snapshot()
+            self.step(task, "Root PM", "dojo builds snapshot", "done", 90, snap["plain"])
+            return self.finish(task, snap["plain"] + " " +
+                               ", ".join(f"{p['name']} main {p['main']}" for p in snap["projects"]))
+        app = route_app(text)
+        if app and app != "PocketProRoot":
+            return self.ask_app(task, app, text)
+        return self.finish(task, "I route by capability: products/flip → DeoShop, homes → PocketProRE, "
+                           "lottery → PocketProNYGames, media/rss → PocketProMedia, jobs → PocketProWS, "
+                           "grants → PocketProSBA. Or: search <topic>, snapshot, read/list/run/write below.")
+
+    # --- voice: start apps + scan into RAG (confirm-gated) ----------
+    def _app_name(self, raw):
+        key = re.sub(r"[^a-z]", "", str(raw).lower())
+        names = {re.sub(r"[^a-z]", "", p["name"].lower()): p["name"]
+                 for p in self.admin.projects}
+        names.update({re.sub(r"[^a-z]", "", a.lower()): a for a, _ in CAPABILITY_ROUTES})
+        names.update({"root": "PocketProRoot", "media": "PocketProMedia",
+                      "re": "PocketProRE", "ws": "PocketProWS", "sba": "PocketProSBA",
+                      "nygames": "PocketProNYGames", "games": "PocketProNYGames"})
+        return names.get(key)
+
+    def plan_start(self, task, app):
+        proj = next((p for p in self.admin.projects if p["name"] == app),
+                    {"name": app, "path": f"D:/2026build/{app}"})
+        self.step(task, "Root concierge", f"plan start {app}: {' '.join(START_COMMAND)} in {proj['path']}",
+                  "done", 40)
+        task.update(status="awaiting-confirm", confirm={"action": "start", "app": app,
+                    "command": START_COMMAND, "cwd": proj["path"]})
+        reply = (f"Ready to start {app}: Git Bash, cd \"{proj['path']}\", ./start.sh --build. "
+                 "Say 'confirm start' or tap Confirm start — nothing runs without your confirm.")
+        task.update(reply=reply, app="PocketProRoot")
+        self.comms.message(task["thread_id"], "PocketProRoot", reply)
+        return task
+
+    def start_app(self, app, confirmed=False):
+        task = self.new_task(f"start {app}")
+        name = self._app_name(app) or app
+        if not confirmed:
+            return self.plan_start(task, name)
+        proj, cwd = self.admin.resolve(name, ".")
+        self.step(task, "Root concierge", f"starting {name} (confirmed)", "running", 30)
+        if not os.path.isdir(cwd):
+            return self.finish(task, f"Plain: {cwd} not found on this machine. "
+                               f"Git Bash there: ./start.sh --build", ok=False)
+        try:
+            p = subprocess.Popen(START_COMMAND, cwd=cwd,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e:
+            return self.finish(task, f"Start failed plainly ({e}). Git Bash, cd \"{cwd}\", "
+                               "./start.sh --build", ok=False)
+        self.step(task, name, f"start command launched, pid {p.pid}, watch its terminal for ready URL",
+                  "done", 90)
+        return self.finish(task, f"{name} start launched (pid {p.pid}). Its start.sh resolves "
+                           "ports +1 and prints the ready URL — identity-check before trusting a tab.",
+                           app=name)
+
+    def scan_ingest(self, filename, data, confirmed=False, processor=None, rag=None, ocr=None):
+        """Camera/file scan -> OCR/text -> RAG chunks. Confirm required."""
+        task = self.new_task(f"scan {filename} into RAG")
+        if not confirmed:
+            task.update(status="awaiting-confirm", reply=f"Preview {filename} ({len(data)} bytes). "
+                        "Tap Confirm scan into RAG to ingest — nothing stored yet.")
+            return task
+        self.step(task, "Root concierge", f"scan received {filename}", "running", 25)
+        ext = os.path.splitext(str(filename))[1].lower()
+        text = ""
+        if ext in (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff"):
+            ocr = ocr or self._ocr
+            try:
+                text = ocr(data) or ""
+            except Exception as e:
+                return self.finish(task, f"OCR unavailable plainly ({e}). Pick a text/PDF file, "
+                                   "or install tesseract — no text faked, nothing ingested.", ok=False)
+            if not text.strip():
+                return self.finish(task, "OCR found no readable text in that image. "
+                                   "Retake closer/flat — nothing ingested.", ok=False)
+            self.step(task, "Root OCR", f"read {len(text)} chars from image", "done", 60)
+            chunks = [{"content": text[i:i+1000]} for i in range(0, len(text), 1000)]
+        else:
+            import tempfile
+            with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as f:
+                f.write(data); path = f.name
+            try:
+                if processor is None:
+                    from app.services.document_processor import DocumentProcessor
+                    processor = DocumentProcessor()
+                chunks = processor.process_document(path)
+            finally:
+                os.unlink(path)
+            self.step(task, "Root RAG", f"extracted {len(chunks)} chunks", "done", 60)
+        if rag is None:
+            from app.api.routes import get_rag_manager
+            rag = get_rag_manager()
+        for i, chunk in enumerate(chunks):
+            rag.store_document_chunk(content=chunk["content"],
+                metadata={"source": filename, "chunk_id": i, "total_chunks": len(chunks),
+                          "via": "concierge-scan"})
+        self.step(task, "Root RAG", f"ingested {len(chunks)} chunks from {filename}", "done", 95)
+        return self.finish(task, f"Scanned {filename} into RAG: {len(chunks)} chunks stored. "
+                           "Ask me about it in the thread.")
+
+    def _ocr(self, data):
+        try:
+            import io, pytesseract
+            from PIL import Image
+        except ImportError as e:
+            raise RuntimeError("pytesseract/Pillow not installed") from e
+        return pytesseract.image_to_string(Image.open(io.BytesIO(data)))

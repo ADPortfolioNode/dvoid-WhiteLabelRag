@@ -37,6 +37,14 @@ def _comms():
     from app.services.concierge_comms import ConciergeComms
     return ConciergeComms()
 
+_ORCH = None
+def _orch():
+    global _ORCH
+    if _ORCH is None:
+        from app.services.concierge_orchestrator import Orchestrator
+        _ORCH = Orchestrator(_admin(), _comms())
+    return _ORCH
+
 @main_bp.route('/api/root/snapshot', methods=['GET'])
 def root_snapshot():
     return jsonify(_admin().snapshot())
@@ -78,7 +86,8 @@ def concierge_board():
 @main_bp.route('/api/concierge/register', methods=['POST'])
 def concierge_register():
     d = request.get_json(force=True)
-    return jsonify(_comms().register(d['name'], d.get('port'), d.get('app')))
+    return jsonify(_comms().register(d['name'], d.get('port'), d.get('app'),
+                                      d.get('base_url'), d.get('capabilities')))
 
 @main_bp.route('/api/concierge/thread', methods=['POST'])
 def concierge_thread():
@@ -105,6 +114,12 @@ def concierge_talk():
     thread = comms.open_thread(text[:60] or 'Talk')
     steps = [comms.step(thread['thread_id'], 'Root concierge', f'heard: {text}', 'done')]
     low = text.lower()
+    if low.startswith(('search ', 'search internet', 'google ', 'ask ', 'tell ')) or \
+       any(w in low for w in ('flip', 'lottery', 'rss', 'recruiter', 'grant', 'scan')) or low.startswith(('start ', 'launch ', 'open ')):
+        task = _orch().ask(text)
+        return jsonify({'thread_id': task['thread_id'], 'task_id': task['task_id'],
+                        'steps': task['steps'], 'reply': task['reply'], 'app': task['app'],
+                        'progress': task['progress'], 'status': task['status']})
     if 'snapshot' in low or 'dojo' in low or 'project' in low:
         snap = _admin().snapshot()
         steps.append(comms.step(thread['thread_id'], 'Root PM', 'dojo builds snapshot', 'done', snap['plain']))
@@ -117,3 +132,97 @@ def concierge_talk():
         steps.append(comms.step(thread['thread_id'], 'Root concierge', 'offered next steps', 'done'))
     comms.message(thread['thread_id'], 'Root concierge', reply)
     return jsonify({'thread_id': thread['thread_id'], 'steps': steps, 'reply': reply})
+
+# --- Concierge orchestrator: routing, timeline, files, run, search ---
+@main_bp.route('/api/concierge/capabilities', methods=['GET'])
+def concierge_capabilities():
+    from app.services.concierge_orchestrator import ROOT_CAPABILITIES, CAPABILITY_ROUTES
+    return jsonify({'app': 'PocketProRoot', 'capabilities': ROOT_CAPABILITIES,
+                    'routes': {a: list(w) for a, w in CAPABILITY_ROUTES},
+                    'registered': _comms().board()['concierges']})
+
+@main_bp.route('/api/concierge/ask', methods=['POST'])
+def concierge_ask():
+    """Adapter contract endpoint (Root is the reference adapter) + routing entry."""
+    d = request.get_json(force=True)
+    task = _orch().ask(d.get('text', ''))
+    return jsonify(task)
+
+@main_bp.route('/api/concierge/task', methods=['POST'])
+def concierge_task():
+    d = request.get_json(force=True)
+    return jsonify(_orch().ask(d.get('text', '')))
+
+@main_bp.route('/api/concierge/task/<task_id>', methods=['GET'])
+def concierge_task_get(task_id):
+    task = _orch().tasks.get(task_id)
+    return (jsonify(task), 200) if task else (jsonify({'ok': False, 'error': 'no such task'}), 404)
+
+@main_bp.route('/api/concierge/task/<task_id>/events', methods=['GET'])
+def concierge_task_events(task_id):
+    """SSE timeline: step events with progress, then done. Poll fallback: GET task."""
+    import json as _json, time as _time
+    from flask import Response
+    def gen():
+        seen = 0
+        for _ in range(120):
+            task = _orch().tasks.get(task_id)
+            if not task:
+                yield 'event: error\ndata: {"error": "no such task"}\n\n'; return
+            for s in task['steps'][seen:]:
+                yield f"event: step\ndata: {_json.dumps(s)}\n\n"
+            seen = len(task['steps'])
+            yield f"event: progress\ndata: {_json.dumps({'progress': task['progress'], 'status': task['status']})}\n\n"
+            if task['status'] in ('done', 'blocked'):
+                yield f"event: done\ndata: {_json.dumps(task)}\n\n"; return
+            _time.sleep(0.5)
+    return Response(gen(), mimetype='text/event-stream')
+
+@main_bp.route('/api/root/list', methods=['POST'])
+def root_list():
+    d = request.get_json(force=True)
+    try:
+        return jsonify(_orch().list_files(d['project'], d.get('path', '.')))
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 403
+
+@main_bp.route('/api/root/read', methods=['POST'])
+def root_read():
+    d = request.get_json(force=True)
+    try:
+        return jsonify(_orch().read_file(d['project'], d['path']))
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 403
+
+@main_bp.route('/api/root/run', methods=['POST'])
+def root_run():
+    d = request.get_json(force=True)
+    orch = _orch()
+    task = orch.new_task(f"run {d.get('command')} in {d.get('project')}")
+    try:
+        return jsonify(orch.run(task, d['project'], d.get('command')))
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 403
+
+@main_bp.route('/api/concierge/search', methods=['POST'])
+def concierge_search():
+    d = request.get_json(force=True)
+    orch = _orch()
+    task = orch.new_task(f"search {d.get('query', '')}")
+    return jsonify(orch.search(task, d.get('query', '')))
+
+@main_bp.route('/api/concierge/start', methods=['POST'])
+def concierge_start():
+    d = request.get_json(force=True)
+    try:
+        return jsonify(_orch().start_app(d.get('app', ''), confirmed=bool(d.get('confirmed'))))
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 403
+
+@main_bp.route('/api/concierge/scan', methods=['POST'])
+def concierge_scan():
+    f = request.files.get('file')
+    if not f or not f.filename:
+        return jsonify({'ok': False, 'error': 'No file picked. Use camera or file pick.'}), 400
+    return jsonify(_orch().scan_ingest(f.filename, f.read(),
+                                        confirmed=request.form.get('confirmed') == 'true'))
