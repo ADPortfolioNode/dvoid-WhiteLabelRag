@@ -44,8 +44,8 @@ class Config:
     @classmethod
     def validate_config(cls):
         """Validate required configuration."""
-        from app.services.chain_llm import is_placeholder
-        if is_placeholder(cls.GEMINI_API_KEY) and is_placeholder(cls.GROQ_API_KEY) and not cls.OLLAMA_ENABLED:
+        from app.services.chain_llm import gemini_key, real_key, _env_flag
+        if not gemini_key() and not real_key("GROQ_API_KEY") and not _env_flag("OLLAMA_ENABLED"):
             raise ValueError(
                 "No LLM configured: set a real GEMINI_API_KEY or GROQ_API_KEY (placeholder values do not count) or OLLAMA_ENABLED=1. "
                 "Please set it as an environment variable or in your .env file."

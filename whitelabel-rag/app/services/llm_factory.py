@@ -29,7 +29,8 @@ class LLMFactory:
     
     def _setup_gemini(self):
         """Setup Google Gemini API."""
-        api_key = os.environ.get('GEMINI_API_KEY')
+        from app.services.chain_llm import gemini_key
+        api_key = gemini_key()
         if not api_key:
             error_msg = (
                 "GEMINI_API_KEY environment variable is required but not found. "
@@ -184,10 +185,20 @@ class LLMFactory:
                 "[No LLM provider was available, so here are the retrieved "
                 "documents instead:]\n\n" + context
             )
+        from app.services.chain_llm import ChainLLM
+        status = ChainLLM.status()
+        if status.get("configured_provider"):
+            return (
+                "No LLM provider answered, although a provider key is "
+                "configured. Provider error: %s. Check /api/llm/status "
+                "for provider_errors (valid key, model, quota, network)."
+                % (status.get("last_error") or "unknown")
+            )
         return (
             "No LLM provider was available to answer this question. "
             "Check /api/llm/status and make sure at least one provider "
-            "key is set (GEMINI_API_KEY, GROQ_API_KEY, or the others)."
+            "key is set (GEMINI_API_KEY, GOOGLE_API_KEY, GROQ_API_KEY, "
+            "or OLLAMA_ENABLED=1) in whitelabel-rag/.env, then restart."
         )
     
     @classmethod
