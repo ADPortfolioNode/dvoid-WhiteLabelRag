@@ -19,12 +19,13 @@ Deo, 2026-12-20. Root concierge name is **DeoistHost**, **Dee** for short. App r
 - All PocketPro concierges dialogue there: register / heartbeat / thread / step / message / handoff / board.
 - Dee tracks thread id, step, agent, status, handoff — step agents visible on the board.
 
-## Forking timeline (how a task flows)
-1. Parent thread (Dee) receives the ask.
-2. Thread **forks** to step agents / app concierges — each fork is a branch with its own progress bar.
-3. Forks work in parallel where independent; progress animates between steps.
-4. Completed task **returns to parent as complete** — fork merges back, result attributed, parent bar advances.
-5. Nothing completes silently: fork, work, merge-back all shown in the thread.
+## Forking timeline (how a task flows) — Deo correction 2026-12-20
+Left → right, linear, following the main thread.
+1. **MAIN is Dee, the Root concierge, always running.** The main line runs continuous left → right and never stops.
+2. A task starts by **forking off main** at the point Dee takes the ask.
+3. The branch runs **parallel, alongside main** (above/below the main line) — step agents / app concierges, own progress bar. Main keeps moving while branches work.
+4. When done, the branch **returns to main as complete** — result attributed in the thread, main progress advances.
+5. Main continues left → right past the merge point. Nothing completes silently: fork, branch work, return-to-main all shown.
 
 ## Voice
 - 🎙 Talk to Dee: browser speech recognition, typed fallback plain, spoken prompts.
