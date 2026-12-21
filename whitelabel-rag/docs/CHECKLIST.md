@@ -71,3 +71,14 @@ reclaim dojo, tracker update. Denise: not HAPPY until 100%.
 ```
 
 At 100%: `Checklist: 17/17 = 100% — completed. Denise HAPPY.`
+
+## Concierge clone checklist (Deo 2026-12-21)
+
+When the concierge clones an assistant for a step, it populates a
+checklist for that clone to follow, alongside the usual instruction.
+Every concierge thread/clone carries checklist content + metadata
+(clone id, specialty, instruction, task/thread) visible on the
+timeline. Boxes check as the clone completes them; resources are
+reclaimed only at checklist 100% as the last step (cleanup; keep system resources low, do not compromise environmental resources), then steps rearrange to present
+the completed task. Blocked/under-100% clones stay active, plainly.
+PocketPro standard: template `backend/checklist.py` `clone_checklist`.
