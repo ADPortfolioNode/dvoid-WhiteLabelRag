@@ -22,30 +22,29 @@ load_dotenv()
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'app'))
 
 def check_environment():
-    """Check if required environment variables are set."""
-    api_key = os.environ.get('GEMINI_API_KEY')
-    if not api_key:
-        print("❌ Error: GEMINI_API_KEY environment variable is not set!")
-        print()
-        print("🔧 How to fix this:")
-        print("1. Get your API key from: https://makersuite.google.com/app/apikey")
-        print("2. Set it as an environment variable:")
-        print("   - Windows: set GEMINI_API_KEY=your_api_key_here")
-        print("   - Linux/Mac: export GEMINI_API_KEY=your_api_key_here")
-        print("3. Or add it to your .env file:")
-        print("   - Copy .env.example to .env")
-        print("   - Edit .env and add: GEMINI_API_KEY=your_api_key_here")
-        print()
-        return False
-    
-    print(f"✅ GEMINI_API_KEY is set (length: {len(api_key)} characters)")
+    """Report LLM provider configuration; never block boot.
+
+    Dee must boot and show honest no-key status, and any rung
+    (Gemini/Google alias, Groq, Ollama) counts as configured.
+    """
+    configured = []
+    if os.environ.get('GEMINI_API_KEY') or os.environ.get('GOOGLE_API_KEY'):
+        configured.append('gemini')
+    if os.environ.get('GROQ_API_KEY'):
+        configured.append('groq')
+    if os.environ.get('OLLAMA_ENABLED', '').lower() in ('1', 'true', 'yes'):
+        configured.append('ollama')
+    if configured:
+        print("LLM provider configured: " + ", ".join(configured))
+    else:
+        print("No LLM provider key set yet - Dee will show honest setup status.")
+        print("Set GEMINI_API_KEY, GOOGLE_API_KEY, or GROQ_API_KEY in .env")
     return True
 
 # Create app instance for Gunicorn
 def create_application():
     """Create application instance for Gunicorn."""
-    if not check_environment():
-        raise ValueError("Environment validation failed")
+    check_environment()
     
     from app import create_app
     return create_app()

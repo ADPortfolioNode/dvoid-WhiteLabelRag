@@ -39,8 +39,8 @@ def test_config_requires_api_key(monkeypatch):
     monkeypatch.setattr(Config, "GEMINI_API_KEY", "")
     for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY", "OLLAMA_ENABLED"):
         monkeypatch.delenv(k, raising=False)
-    with pytest.raises(ValueError):
-        Config.validate_config()
+    # No-key boot is honest, not fatal: Dee status shows setup.
+    assert Config.validate_config() is True
 
 
 def test_config_accepts_api_key(monkeypatch):

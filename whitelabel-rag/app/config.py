@@ -46,10 +46,9 @@ class Config:
         """Validate required configuration."""
         from app.services.chain_llm import gemini_key, real_key, _env_flag
         if not gemini_key() and not real_key("GROQ_API_KEY") and not _env_flag("OLLAMA_ENABLED"):
-            raise ValueError(
-                "No LLM configured: set a real GEMINI_API_KEY or GROQ_API_KEY (placeholder values do not count) or OLLAMA_ENABLED=1. "
-                "Please set it as an environment variable or in your .env file."
-            )
+            # Honest no-key boot: Dee home/status must be reachable to
+            # show setup guidance instead of a dead startup.
+            print("No LLM configured yet: set GEMINI_API_KEY, GOOGLE_API_KEY, or GROQ_API_KEY in .env")
         return True
     
     # RAG Configuration
