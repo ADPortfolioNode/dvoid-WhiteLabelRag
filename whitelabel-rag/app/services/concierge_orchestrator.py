@@ -22,6 +22,8 @@ Internet search is free/keyless; failure is plain, results never faked.
 """
 import json, os, re, subprocess, time, urllib.parse, urllib.request, uuid
 
+from app.services.checklist import CLONE_ACTIONS, check_clone_box, clone_checklist
+
 CAPABILITY_ROUTES = [
     ("DeoShop", ("flip", "product", "sell", "buyer", "retail", "shop", "stainless")),
     ("PocketProRE", ("real estate", "home", "house", "property", "acris", "flip score")),
@@ -88,19 +90,36 @@ class Orchestrator:
             task["progress"] = max(task["progress"], min(100, int(progress)))
         done = status in ("done", "complete", "completed")
         clone_id = "dee-clone-" + uuid.uuid4().hex[:8]
+        specialty = f"{agent}: {action}"[:120]
+        # Concierge cloning populates the clone's checklist (content +
+        # metadata) alongside the usual instruction; boxes check as
+        # the clone completes them, reclaim only at 100%.
+        checklist = clone_checklist(
+            clone_id, specialty, action,
+            {"task_id": task["task_id"], "thread_id": task["thread_id"],
+             "agent": agent, "clone_of": "DeoistHost (Dee)"})
+        for box in CLONE_ACTIONS[:3]:
+            check_clone_box(checklist, box, "concierge clone spawn")
+        if done:
+            check_clone_box(checklist, CLONE_ACTIONS[3], detail or "confirmed")
+            check_clone_box(checklist, CLONE_ACTIONS[4], "checklist 100%")
         entry = self.comms.step(task["thread_id"], agent, action, status, detail)
         entry = {**entry, "progress": task["progress"], "app": agent,
                  "clone_id": clone_id, "clone_of": "DeoistHost (Dee)",
-                 "clone_specialty": f"{agent}: {action}"[:120],
-                 "resources": "reclaimed" if done else "active",
-                 "reclaimed": done,
+                 "clone_specialty": specialty,
+                 "checklist": checklist,
+                 "checklist_percent": checklist["percent"],
+                 "resources": "reclaimed" if checklist["reclaim_allowed"] else "active",
+                 "reclaimed": checklist["reclaim_allowed"],
                  "plain": entry.get("plain", f"{agent} — {action} ({status})") + (
-                     f" [Dee clone {clone_id} for this step; resources reclaimed on confirmed completion]"
+                     f" [Dee clone {clone_id} checklist {checklist['percent']}%; resources reclaimed at 100%]"
                      if done else
-                     f" [Dee clone {clone_id} spawned for this step; resources active]")}
+                     f" [Dee clone {clone_id} spawned, checklist {checklist['percent']}%; resources active until 100%]")}
         task["steps"].append(entry)
         task["clones"] = [{"clone_id": e["clone_id"], "specialty": e["clone_specialty"],
-                           "resources": e["resources"]} for e in task["steps"]]
+                           "resources": e["resources"], "checklist": e["checklist"],
+                           "checklist_percent": e["checklist_percent"]}
+                          for e in task["steps"]]
         task["presentation_steps"] = (
             [e for e in task["steps"] if e["reclaimed"]] +
             [e for e in task["steps"] if not e["reclaimed"]])
@@ -113,15 +132,27 @@ class Orchestrator:
         for e in task.get("steps", []):
             if not e.get("reclaimed"):
                 e["status"] = "done" if ok else "blocked"
-                e["resources"] = "reclaimed"
-                e["reclaimed"] = True
+                if ok:
+                    # Confirmed completion checks the last boxes;
+                    # reclaim only when the clone checklist is 100%.
+                    check_clone_box(e["checklist"], CLONE_ACTIONS[3], "confirmed")
+                    check_clone_box(e["checklist"], CLONE_ACTIONS[4], "checklist 100%")
+                    e["checklist_percent"] = e["checklist"]["percent"]
+                    e["resources"] = "reclaimed" if e["checklist"]["reclaim_allowed"] else "active"
+                    e["reclaimed"] = e["checklist"]["reclaim_allowed"]
+                else:
+                    # Blocked: checklist under 100%, no reclaim (litmus).
+                    e["resources"] = "active"
+                    e["reclaimed"] = False
                 e["plain"] = e.get("plain", "").replace(
                     "(running)", f"({e['status']})").replace(
                     "spawned for this step; resources active",
                     "for this step; resources reclaimed on confirmed completion")
         task["clones"] = [{"clone_id": e["clone_id"],
                            "specialty": e["clone_specialty"],
-                           "resources": e["resources"]}
+                           "resources": e["resources"],
+                           "checklist": e.get("checklist"),
+                           "checklist_percent": e.get("checklist_percent")}
                           for e in task.get("steps", [])]
         # Present completed task: completed/reclaimed steps first.
         task["presentation_steps"] = (

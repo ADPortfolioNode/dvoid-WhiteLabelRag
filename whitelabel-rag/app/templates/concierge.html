@@ -214,6 +214,7 @@ function showDetail(i){const s=forkSteps[i];if(!s)return;const d=document.getEle
  (s.result?'<br><b>Result:</b> '+esc(s.result):'')+
  '<br><b>Ledger:</b> '+(s.ledger?esc(s.ledger):'recorded on Dee comms board (thread step, transparent)')+
   (s.clone_id?'<br><b>Dee clone:</b> '+esc(s.clone_id)+' — '+esc(s.clone_specialty||'step-specific assistant')+' · resources <b>'+esc(s.resources||(dn?'reclaimed':'active'))+'</b>':'')+
+ (s.checklist?'<br><b>Clone checklist '+s.checklist.percent+'%</b> ('+s.checklist.checked+'/'+s.checklist.total+') — instruction: '+esc(s.checklist.instruction)+'<br>'+s.checklist.items.map(x=>(x.done?'☑ ':'☐ ')+esc(x.action)).join('<br>')+'<br><b>Metadata:</b> '+esc(JSON.stringify(s.checklist.metadata)):'')+
  '<br>'+(dn?'✓ Returned to main (Dee) as complete; clone resources reclaimed. Main continues.':'Forked from main; Dee clone running alongside Dee.')+'</div>'+
  '<div class="discuss"><h4>Discuss with Dee</h4><div class="meta">Ask a question, weigh options, confirm or redirect — discussion stays attached to this timeline node, transparent in the thread.</div>'+
  '<input id="discussInput" placeholder="Discuss this node with Dee…">'+
@@ -353,10 +354,10 @@ function wireForkNodes(svg){
 let forkTimers=[];
 function forkDemo(){forkTimers.forEach(clearTimeout);forkTimers=[];
  const names=[['DeoShop','flip search'],['PocketProRE','homes evidence'],['File agent','allowlist edit + undo']];
- const steps=names.map((n,i)=>({agent:n[0],app:n[0],plain:n[1],progress:0,status:'running',at:i+1,clone_id:'dee-clone-demo'+(i+1),clone_specialty:n[0]+': '+n[1],resources:'active',detail:'Dee clone spawned for this step at T+'+(i+1)+'s',ledger:'Dee comms board step '+(i+1)}));
+ const steps=names.map((n,i)=>({agent:n[0],app:n[0],plain:n[1],progress:0,status:'running',at:i+1,clone_id:'dee-clone-demo'+(i+1),clone_specialty:n[0]+': '+n[1],resources:'active',checklist:{percent:60,checked:3,total:5,instruction:n[1],metadata:{clone_id:'dee-clone-demo'+(i+1),specialty:n[0]+': '+n[1]},items:[['usual instruction received from concierge',1],['clone spawned with step specialty',1],['step work started',1],['step complete and confirmed by concierge',0],['last step: reclaim resources + cleanup, keep system resources low, do not compromise environmental resources',0]].map(x=>({action:x[0],done:!!x[1]}))},detail:'Dee clone spawned for this step at T+'+(i+1)+'s',ledger:'Dee comms board step '+(i+1)}));
  const at=(t,fn)=>forkTimers.push(setTimeout(fn,t));
  renderFork(steps,5);
- steps.forEach((s,i)=>{[35,70,100].forEach((p,j)=>at(700+i*350+j*650,()=>{s.progress=p;if(p>=100){s.status='done';s.resources='reclaimed'}
+ steps.forEach((s,i)=>{[35,70,100].forEach((p,j)=>at(700+i*350+j*650,()=>{s.progress=p;if(p>=100){s.status='done';s.checklist.items.forEach(x=>x.done=true);s.checklist.checked=5;s.checklist.percent=100;s.resources='reclaimed'}
    renderFork(steps,15+steps.filter(x=>x.progress>=100).length*21)}))});
  at(4200,()=>{steps.sort((a,b)=>(b.resources==='reclaimed')-(a.resources==='reclaimed'));renderFork(steps,100);add('Dee clones reclaimed on confirmed completion; steps rearranged to present completed task.','step')})}
 document.querySelectorAll('.goalCard').forEach(b=>b.onclick=()=>{const t=document.getElementById('talk');t.value=b.getAttribute('data-goal');t.focus()});
