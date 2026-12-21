@@ -178,8 +178,13 @@ def concierge_talk():
         reply = 'Dee edits only allowlisted D: projects, backup first, confirm before write. Elevation is a UAC tap you approve — never silent.'
         steps.append(comms.step(thread['thread_id'], 'Root admin', 'explained safe admin', 'done'))
     else:
-        reply = 'Say snapshot for dojo builds, or use Plan write below — writes need your confirm and show every step here.'
-        steps.append(comms.step(thread['thread_id'], 'DeoistHost (Dee)', 'offered next steps', 'done'))
+        # General conversation is Dee's main IO: route it through the
+        # orchestrator/LLM chain, never a canned snapshot reply.
+        task = _orch().ask(text)
+        reply, emo = _emotion().adapt(text, task['reply'])
+        return jsonify({'emotion': emo, 'thread_id': task['thread_id'], 'task_id': task['task_id'],
+                        'steps': task['steps'], 'reply': reply, 'app': task['app'],
+                        'progress': task['progress'], 'status': task['status']})
     comms.message(thread['thread_id'], 'DeoistHost (Dee)', reply)
     reply, emo = _emotion().adapt(text, reply)
     return jsonify({'emotion': emo, 'thread_id': thread['thread_id'], 'steps': steps, 'reply': reply})

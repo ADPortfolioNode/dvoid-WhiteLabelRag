@@ -152,5 +152,19 @@ def test_dee_clones_per_step_reclaim_and_rearrange(tmp_path):
     assert b['resources'] == 'reclaimed' and b['reclaimed']
     assert 'clone' in b['plain'] and 'reclaimed' in b['plain']
     o.finish(task, 'done')
-    assert task['presentation_steps'][0]['clone_id'] == b['clone_id']
-    assert task['resources_reclaimed'] == 1
+    # Finished task: no clone left running/active, all reclaimed.
+    assert all(s['reclaimed'] and s['resources'] == 'reclaimed'
+               and s['status'] == 'done' for s in task['steps'])
+    assert all(c['resources'] == 'reclaimed' for c in task['clones'])
+    assert task['resources_reclaimed'] == 2
+
+def test_talk_general_chat_reaches_orchestrator_not_canned():
+    # Denise conversation regression: UI Send -> /talk general text
+    # must reach Dee orchestrator/LLM chain, never canned snapshot.
+    from app import create_app
+    client = create_app().test_client()
+    j = client.post('/api/concierge/talk',
+                    json={'text': 'What can you do?'}).get_json()
+    assert 'Say snapshot for dojo builds' not in j['reply']
+    assert j['emotion']['emotion'] == 'curious'
+    assert all(s.get('reclaimed', True) for s in j['steps'])

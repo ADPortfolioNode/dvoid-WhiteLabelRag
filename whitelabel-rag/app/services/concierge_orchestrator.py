@@ -107,6 +107,22 @@ class Orchestrator:
         return entry
 
     def finish(self, task, reply, app="DeoistHost (Dee)", ok=True):
+        # A finished task has no clone still running: close every
+        # open step and reclaim its resources on confirmed completion
+        # (or plainly blocked), visible on the timeline.
+        for e in task.get("steps", []):
+            if not e.get("reclaimed"):
+                e["status"] = "done" if ok else "blocked"
+                e["resources"] = "reclaimed"
+                e["reclaimed"] = True
+                e["plain"] = e.get("plain", "").replace(
+                    "(running)", f"({e['status']})").replace(
+                    "spawned for this step; resources active",
+                    "for this step; resources reclaimed on confirmed completion")
+        task["clones"] = [{"clone_id": e["clone_id"],
+                           "specialty": e["clone_specialty"],
+                           "resources": e["resources"]}
+                          for e in task.get("steps", [])]
         # Present completed task: completed/reclaimed steps first.
         task["presentation_steps"] = (
             [e for e in task.get("steps", []) if e.get("reclaimed")] +
