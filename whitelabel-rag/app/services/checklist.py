@@ -92,3 +92,53 @@ def standard_checklist(title="PocketPro build"):
     for action in STANDARD_ACTIONS:
         cl.add(action)
     return cl
+
+
+# --- Concierge clone checklist (Deo 2026-12-21) -------------------
+# When the concierge clones an assistant for a step, it populates a
+# checklist for that clone to follow, alongside the usual instruction.
+# Every clone thread carries checklist content + metadata on the
+# timeline; boxes check as the clone completes them; resources are
+# reclaimed ONLY at 100% (Denise litmus), never before.
+CLONE_ACTIONS = [
+    "usual instruction received from concierge",
+    "clone spawned with step specialty",
+    "step work started",
+    "step complete and confirmed by concierge",
+    "last step: reclaim resources + cleanup, keep system resources low, do not compromise environmental resources",
+]
+
+
+def clone_checklist(clone_id, specialty, instruction, metadata=None):
+    """Populate the checklist a fresh concierge clone must follow."""
+    cl = Checklist(f"Clone {clone_id}: {specialty}")
+    for action in CLONE_ACTIONS:
+        cl.add(action)
+    return {
+        "title": cl.title,
+        "instruction": instruction,
+        "metadata": {"clone_id": clone_id, "specialty": specialty,
+                     **(metadata or {})},
+        "items": [{"action": i.action, "done": i.done,
+                   "evidence": i.evidence} for i in cl.items],
+        "checked": 0, "total": cl.total, "percent": 0,
+        "complete": False, "reclaim_allowed": False,
+    }
+
+
+def check_clone_box(checklist, action, evidence=""):
+    """Check one clone box; reclaim allowed only at 100%."""
+    for item in checklist["items"]:
+        if item["action"] == action:
+            item["done"] = True
+            item["evidence"] = evidence
+            break
+    else:
+        raise KeyError(f"not on clone checklist: {action}")
+    total = len(checklist["items"])
+    checked = sum(1 for i in checklist["items"] if i["done"])
+    checklist.update(checked=checked, total=total,
+                     percent=round(100 * checked / total) if total else 100,
+                     complete=bool(total) and checked == total)
+    checklist["reclaim_allowed"] = checklist["complete"]
+    return checklist
