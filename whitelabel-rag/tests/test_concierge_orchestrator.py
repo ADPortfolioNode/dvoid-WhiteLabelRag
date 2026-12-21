@@ -140,3 +140,17 @@ def test_lan_discovery_opt_in_only(tmp_path, monkeypatch):
     monkeypatch.setenv("ROOT_LAN_DISCOVERY", "1")
     base, why = o.probe("DeoShop")
     assert base == "http://192.168.1.169:5009" and why == "ok"
+
+
+def test_dee_clones_per_step_reclaim_and_rearrange(tmp_path):
+    o, _ = orch(tmp_path)
+    task = o.new_task('demo')
+    a = o.step(task, 'DeoShop', 'find flip', 'running', 30)
+    b = o.step(task, 'PocketProRE', 'check home', 'done', 100)
+    assert a['clone_id'] != b['clone_id']
+    assert a['resources'] == 'active' and not a['reclaimed']
+    assert b['resources'] == 'reclaimed' and b['reclaimed']
+    assert 'clone' in b['plain'] and 'reclaimed' in b['plain']
+    o.finish(task, 'done')
+    assert task['presentation_steps'][0]['clone_id'] == b['clone_id']
+    assert task['resources_reclaimed'] == 1

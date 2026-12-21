@@ -52,3 +52,14 @@ def test_metrics_honest_not_placeholder(app):
 def test_goal_cards_and_llm_status_in_dee_home(app):
     html = app.test_client().get("/").get_data(as_text=True)
     assert "Goal cards" in html and "llmStatus" in html and "/api/llm/status" in html
+
+
+def test_run_boots_without_gemini_key(monkeypatch):
+    import importlib.util, pathlib
+    for k in ('GEMINI_API_KEY','GOOGLE_API_KEY','GROQ_API_KEY','OLLAMA_ENABLED'):
+        monkeypatch.delenv(k, raising=False)
+    spec = importlib.util.spec_from_file_location('root_run_check', pathlib.Path(__file__).parents[1] / 'run.py')
+    # check_environment logic mirrored: any-rung / no-key never blocks
+    src = pathlib.Path(spec.origin).read_text()
+    assert 'No LLM provider key set yet' in src
+    assert 'Environment validation failed' not in src

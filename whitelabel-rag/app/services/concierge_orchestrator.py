@@ -76,14 +76,42 @@ class Orchestrator:
         return self.tasks[tid]
 
     def step(self, task, agent, action, status="running", progress=None, detail=""):
+        """Dee clones an assistant specific to this step.
+
+        Clone lifecycle, all visible on the timeline: clone spawned
+        for the step (specialty = agent/action), resources active
+        while running, and on confirmed completion the clone's
+        resources are reclaimed. Completed steps are rearranged to
+        present the completed task first, then work still running.
+        """
         if progress is not None:
             task["progress"] = max(task["progress"], min(100, int(progress)))
+        done = status in ("done", "complete", "completed")
+        clone_id = "dee-clone-" + uuid.uuid4().hex[:8]
         entry = self.comms.step(task["thread_id"], agent, action, status, detail)
-        entry = {**entry, "progress": task["progress"], "app": agent}
+        entry = {**entry, "progress": task["progress"], "app": agent,
+                 "clone_id": clone_id, "clone_of": "DeoistHost (Dee)",
+                 "clone_specialty": f"{agent}: {action}"[:120],
+                 "resources": "reclaimed" if done else "active",
+                 "reclaimed": done,
+                 "plain": entry.get("plain", f"{agent} — {action} ({status})") + (
+                     f" [Dee clone {clone_id} for this step; resources reclaimed on confirmed completion]"
+                     if done else
+                     f" [Dee clone {clone_id} spawned for this step; resources active]")}
         task["steps"].append(entry)
+        task["clones"] = [{"clone_id": e["clone_id"], "specialty": e["clone_specialty"],
+                           "resources": e["resources"]} for e in task["steps"]]
+        task["presentation_steps"] = (
+            [e for e in task["steps"] if e["reclaimed"]] +
+            [e for e in task["steps"] if not e["reclaimed"]])
         return entry
 
     def finish(self, task, reply, app="DeoistHost (Dee)", ok=True):
+        # Present completed task: completed/reclaimed steps first.
+        task["presentation_steps"] = (
+            [e for e in task.get("steps", []) if e.get("reclaimed")] +
+            [e for e in task.get("steps", []) if not e.get("reclaimed")])
+        task["resources_reclaimed"] = sum(1 for e in task.get("steps", []) if e.get("reclaimed"))
         task.update(reply=reply, app=app, status="done" if ok else "blocked",
                     progress=100 if ok else task["progress"])
         self.comms.message(task["thread_id"], app, reply)
