@@ -96,6 +96,13 @@ label{font-size:14px;opacity:.9}
 <div class="lcars"></div>
 <h1>DeoistHost (Dee)</h1>
 <div class="sub">PocketProRoot concierge, main IO. Every step, agent and tool action shows here plain — no hidden actions. Writes need your confirm.</div>
+<div class="card" id="deeChat"><h2>Chat with Dee</h2><div class="sub">DeoistHost (Dee) thread — ask anything, right here first.</div><div id="thread" aria-live="polite"></div>
+<label for="talk">Talk to Dee</label>
+<input id="talk" autofocus placeholder="Ask Dee anything — e.g. what can you do?">
+<button id="send">Send</button><button id="micBtn">🎙 Talk</button><span id="voiceNote"></span>
+<button id="snapshotBtn">Dojo builds snapshot</button>
+<button id="boardBtn">Dee board</button><a href="/jarvis"><button type="button">Jarvis</button></a>
+<a href="/classic"><button type="button">Classic home</button></a></div>
 <div class="card"><h2>Goal cards</h2><div class="sub">Pick a goal — Dee forks the task from her main thread.</div>
 <button class="goalCard" data-goal="What can you do?">💬 Ask Dee anything</button>
 <button class="goalCard" data-goal="search ">🔎 Search with Trends cardinal</button>
@@ -132,13 +139,6 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <div id="initScan" aria-live="polite">Dee is checking whether she has learned your D: drive…</div>
 <button id="initScanBtn">Run init Dee scan</button><div id="initScanOut" aria-live="polite"></div>
 <div id="llmStatus" aria-live="polite">LLM chain: checking…</div></div>
-<div class="card"><h2>DeoistHost (Dee) thread</h2><div id="thread" aria-live="polite"></div>
-<label for="talk">Talk to Dee</label>
-<input id="talk" placeholder="Ask Dee anything — e.g. what can you do?">
-<button id="send">Send</button><button id="micBtn">🎙 Talk</button><span id="voiceNote"></span>
-<button id="snapshotBtn">Dojo builds snapshot</button>
-<button id="boardBtn">Dee board</button><a href="/jarvis"><button type="button">Jarvis</button></a>
-<a href="/classic"><button type="button">Classic home</button></a></div>
 <div class="card"><h2>Task timeline</h2><div id="overall" class="bar" role="progressbar" aria-label="Overall progress"><i style="width:0%"></i></div>
 <div id="timeline" class="tl">Steps appear here with a progress bar between each step.</div></div>
 <div class="card"><h2>Forking timeline — horizontal commit graph</h2>
@@ -176,6 +176,7 @@ async function snapshot(){add('Step: DeoistHost (Dee) — fetching dojo builds s
  document.getElementById('snap').innerHTML='<table><tr><th>Project</th><th>Repo</th><th>Main</th><th>Branch</th><th>Tests</th><th>Denise</th><th>Status</th></tr>'+
  s.projects.map(p=>`<tr><td>${p.name}</td><td>${p.repo}</td><td>${p.main}</td><td>${p.branch}</td><td>${p.tests}</td><td>${p.denise}</td><td>${p.status}</td></tr>`).join('')+'</table>';
  const sel=document.getElementById('project');sel.innerHTML=s.projects.map(p=>`<option>${p.name}</option>`).join('')}
+document.getElementById('talk').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('send').click()}});
 document.getElementById('snapshotBtn').onclick=snapshot;
 document.getElementById('boardBtn').onclick=async()=>{add('Step: DeoistHost (Dee) — reading comms board (running)','step');
  const b=await j('/api/concierge/board');add('DeoistHost (Dee) board — concierges: '+(b.concierges.map(c=>c.name+' ('+c.status+')').join(', ')||'none yet'),'step');
