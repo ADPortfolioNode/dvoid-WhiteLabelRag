@@ -214,6 +214,7 @@ function showDetail(i){const s=forkSteps[i];if(!s)return;const d=document.getEle
  (s.result?'<br><b>Result:</b> '+esc(s.result):'')+
  '<br><b>Ledger:</b> '+(s.ledger?esc(s.ledger):'recorded on Dee comms board (thread step, transparent)')+
   (s.clone_id?'<br><b>Dee clone:</b> '+esc(s.clone_id)+' — '+esc(s.clone_specialty||'step-specific assistant')+' · resources <b>'+esc(s.resources||(dn?'reclaimed':'active'))+'</b>':'')+
+ (s.checklist&&s.checklist.length?'<br><b>Clone checklist '+(s.checklist_percent!=null?s.checklist_percent+'%':'')+':</b> '+s.checklist.map(c=>(c.done?'☑ ':'☐ ')+esc(c.action)).join(' · ')+'<br><i>'+esc(s.checklist_instruction||'Completed only at 100%.')+'</i>':'')+
  '<br>'+(dn?'✓ Returned to main (Dee) as complete; clone resources reclaimed. Main continues.':'Forked from main; Dee clone running alongside Dee.')+'</div>'+
  '<div class="discuss"><h4>Discuss with Dee</h4><div class="meta">Ask a question, weigh options, confirm or redirect — discussion stays attached to this timeline node, transparent in the thread.</div>'+
  '<input id="discussInput" placeholder="Discuss this node with Dee…">'+

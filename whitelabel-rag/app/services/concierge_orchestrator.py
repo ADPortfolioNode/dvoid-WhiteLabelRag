@@ -36,7 +36,7 @@ RUN_ALLOWLIST = [
     ["git", "branch", "--show-current"], ["git", "diff", "--stat"],
 ]
 ROOT_CAPABILITIES = ["snapshot", "files.read", "files.list", "files.add",
-                     "files.edit", "run.allowlisted", "internet.search", "search.trends-cardinal", "route.ask",
+                     "files.edit", "run.allowlisted", "internet.search", "search.trends-cardinal", "resource.search", "route.ask",
                      "voice.start", "voice.scan-rag"]
 START_COMMAND = ["bash", "start.sh", "--build"]  # Git Bash on Deo's machine
 # Root-side only: existing apps unchanged. Discovery candidates from
@@ -89,7 +89,26 @@ class Orchestrator:
         done = status in ("done", "complete", "completed")
         clone_id = "dee-clone-" + uuid.uuid4().hex[:8]
         entry = self.comms.step(task["thread_id"], agent, action, status, detail)
+        # Clone checklist, populated + instruction (Deo 2026-12-21):
+        # every clone carries its own boxes; completed only at 100%.
+        clone_checklist = [
+            {"action": "clone spawned for this step", "done": True,
+             "evidence": clone_id},
+            {"action": "specialty assigned", "done": True,
+             "evidence": f"{agent}: {action}"[:120]},
+            {"action": "work reported on the timeline", "done": True,
+             "evidence": status},
+            {"action": "resources reclaimed on confirmed completion",
+             "done": done,
+             "evidence": "reclaimed" if done else "still active"},
+        ]
         entry = {**entry, "progress": task["progress"], "app": agent,
+                 "checklist": clone_checklist,
+                 "checklist_instruction": "Check each box only with evidence; "
+                 "completed only at 100% — Denise litmus, no HAPPY under 100%.",
+                 "checklist_percent": round(
+                     100 * sum(1 for c in clone_checklist if c["done"])
+                     / len(clone_checklist)),
                  "clone_id": clone_id, "clone_of": "DeoistHost (Dee)",
                  "clone_specialty": f"{agent}: {action}"[:120],
                  "resources": "reclaimed" if done else "active",
@@ -115,6 +134,17 @@ class Orchestrator:
                 e["status"] = "done" if ok else "blocked"
                 e["resources"] = "reclaimed"
                 e["reclaimed"] = True
+            # Reclaim closes the clone checklist only on confirmed
+            # completion; a blocked clone stays under 100%, plainly.
+            for c in e.get("checklist", []):
+                if c["action"].startswith("resources reclaimed"):
+                    c["done"] = bool(ok)
+                    c["evidence"] = ("reclaimed on confirmed completion"
+                                     if ok else "reclaimed, work blocked — not 100%")
+            if e.get("checklist"):
+                e["checklist_percent"] = round(
+                    100 * sum(1 for c in e["checklist"] if c["done"])
+                    / len(e["checklist"]))
                 e["plain"] = e.get("plain", "").replace(
                     "(running)", f"({e['status']})").replace(
                     "spawned for this step; resources active",
@@ -252,7 +282,9 @@ class Orchestrator:
             return self.finish(task, cardinals + "\nInternet search returned nothing usable"
                                + (f" ({err})" if err else "") +
                                f". Open by hand: https://duckduckgo.com/?q={urllib.parse.quote_plus(query)}"
-                               " — no results faked.", ok=False)
+                               " — no results faked. Google catch-all (open by hand): "
+                               f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}",
+                               ok=False)
         ranked = self.cardinal_rank(clean, query, signal)[:5]
         task["trends"] = signal
         task["ranked"] = ranked
@@ -264,7 +296,31 @@ class Orchestrator:
             f"{r['cardinals']['relevance_hits']}, trend {r['cardinals']['trend_direction']} "
             f"+{r['cardinals']['trend_boost']}, {r['cardinals']['region']}, "
             f"{r['cardinals']['timeframe']}]" for i, r in enumerate(ranked))
+        reply += ("\nGoogle catch-all (open by hand): "
+                  f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}")
         return self.finish(task, reply)
+
+    # --- resource search: before "I don't know", search ------------
+    def resource_fallback(self, task, text, why):
+        """Deo 2026-12-21: Dee never stops at "I don't know".
+
+        Opening line first, then Google catch-all + matching free
+        APIs, quantified, relevance-compared, relevant-only cited
+        summary, honest none. Drop-in: app/services/resource_search.py
+        travels to any PocketPro unchanged.
+        """
+        from app.services.resource_search import OPENING_LINE, render, resource_search
+        self.step(task, "DeoistHost (Dee)",
+                  f"{OPENING_LINE}: {text}", "running", 55)
+        result = resource_search(text, fetcher=self.fetcher)
+        task["resource_search"] = result
+        q = result["quantified"]
+        self.step(task, "Resource Search",
+                  f"{q['sources_checked']} sources checked, "
+                  f"{q['results_found']} found, {q['results_relevant']} relevant, "
+                  f"checklist {result['checklist_percent']}%",
+                  "done", 90, detail=render(result))
+        return self.finish(task, render(result) + "\n" + why)
 
     # --- routing to app concierges ----------------------------------
     def probe(self, app):
@@ -368,14 +424,23 @@ class Orchestrator:
             text_out, provider = None, None
             self.step(task, "DeoistHost (Dee)", f"LLM chain error: {exc}", "done", 60)
         if text_out:
+            from app.services.resource_search import looks_like_unknown
+            if looks_like_unknown(text_out):
+                # Before "I don't know" stands, Dee searches instead.
+                return self.resource_fallback(
+                    task, text,
+                    f"— Dee via {provider} didn't know, so I searched the "
+                    "internet instead of stopping there.")
             self.step(task, provider or "LLM", "answered via LLM chain", "done", 90)
             return self.finish(task, text_out + f"\n\n— Dee via {provider}", app="DeoistHost (Dee)")
         from app.services.chain_llm import ChainLLM
         setup = ChainLLM.status().get("setup") or "LLM chain did not answer; check /api/llm/status."
-        return self.finish(task, "No LLM answered, so I won't fake one. " + setup +
-                           " I still route by capability: products/flip → DeoShop, homes → PocketProRE, "
-                           "lottery → PocketProNYGames, media/rss → PocketProMedia, jobs → PocketProWS, "
-                           "grants → PocketProSBA. Or: search <topic>, snapshot, read/list/run/write below.")
+        return self.resource_fallback(
+            task, text,
+            "No LLM answered, so I won't fake one. " + setup +
+            " I still route by capability: products/flip → DeoShop, homes → PocketProRE, "
+            "lottery → PocketProNYGames, media/rss → PocketProMedia, jobs → PocketProWS, "
+            "grants → PocketProSBA. Or: search <topic>, snapshot, read/list/run/write below.")
 
     # --- voice: start apps + scan into RAG (confirm-gated) ----------
     def _app_name(self, raw):
