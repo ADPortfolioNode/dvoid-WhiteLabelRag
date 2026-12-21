@@ -9,7 +9,7 @@ are always refused. Git guard text is returned with every write plan.
 import hashlib, json, os, shutil, time
 
 DEFAULT_PROJECTS = [
-    {"name": "PocketProRoot", "repo": "ADPortfolioNode/dvoid-WhiteLabelRag", "path": "D:/2024 RESET/dvoid-WhiteLabelRag", "main": "083f71cc"},
+    {"name": "PocketProRoot", "repo": "ADPortfolioNode/dvoid-WhiteLabelRag", "path": "D:/2024 RESET/dvoid-WhiteLabelRag", "main": "83f4a2e7"},
     {"name": "DeoShop", "repo": "ADPortfolioNode/DeoShop", "path": "D:/2026build/DeoShop", "main": "8a4c171e"},
     {"name": "PocketProRE", "repo": "ADPortfolioNode/PocketProRE", "path": "D:/2026build/PocketProRE", "main": "8c28ce9f"},
     {"name": "PocketProMedia", "repo": "ADPortfolioNode/PocketProMedia", "path": "D:/2026build/PocketProMedia", "main": "913d1ee1"},
