@@ -40,7 +40,7 @@ RUN_ALLOWLIST = [
 ]
 ROOT_CAPABILITIES = ["snapshot", "files.read", "files.list", "files.add",
                      "files.edit", "files.delete", "document.fill-from-search", "run.allowlisted", "internet.search", "search.trends-cardinal", "resource.search", "route.ask",
-                     "voice.start", "voice.scan-rag", "design.pillars", "apps.dashboard"]
+                     "voice.start", "voice.scan-rag", "design.pillars", "apps.dashboard", "apps.single-auth"]
 START_COMMAND = ["bash", "start.sh", "--build"]  # Git Bash on Deo's machine
 # Root-side only: existing apps unchanged. Discovery candidates from
 # Deo's recorded running ports; identity check decides, never port alone.
@@ -152,12 +152,23 @@ def infer_next(text, app="DeoistHost (Dee)", ok=True):
             "next step above. Next: tell me the follow-up and I'll fork it.")
 
 
-def _http_json(url, payload=None, timeout=4):
+def _http_json(url, payload=None, timeout=4, headers=None):
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url, data=data,
-        headers={"Content-Type": "application/json"})
+        headers={"Content-Type": "application/json", **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8", "replace"))
+
+def _auth_http(url, payload=None, headers=None, timeout=2):
+    """(code, dict) adapter for DeeApiClient; HTTP errors are data."""
+    import urllib.error
+    try:
+        return 200, _http_json(url, payload, timeout=timeout, headers=headers)
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read().decode("utf-8", "replace"))
+        except Exception:
+            return e.code, {}
 
 class Orchestrator:
     def __init__(self, admin, comms, fetcher=None, http=_http_json, llm=None):
@@ -544,10 +555,19 @@ class Orchestrator:
             return self.finish(task, f"Plain fallback: {why}. Start {app} (Git Bash, its folder, "
                                "./start.sh --build), then ask again — I won't fake its answer.",
                                app="DeoistHost (Dee)", ok=False)
-        self.step(task, app, "identity checked, asking via adapter API", "running", 50)
+        self.step(task, app, "identity checked, asking via adapter API with single auth", "running", 50)
         try:
-            r = self.http(base + "/api/concierge/ask",
-                          {"text": text, "thread_id": task["thread_id"]})
+            from app.services.single_auth import DeeApiClient
+            def _client_http(u, pl=None, headers=None):
+                # Route through the orchestrator http (real or test stub);
+                # credential travels in headers only, never the URL.
+                try:
+                    return 200, self.http(u, pl, headers=headers)
+                except TypeError:
+                    return 200, self.http(u, pl)
+            r = DeeApiClient(http=_client_http).call(
+                app, base, "/api/concierge/ask",
+                {"text": text, "thread_id": task["thread_id"]})
         except Exception as e:
             return self.finish(task, f"{app} is running at {base} but its existing API has no "
                                f"concierge ask endpoint yet ({e}). Root-side adapter only — "
@@ -636,15 +656,20 @@ class Orchestrator:
                 return self.ask_app(task, app, m.group(2))
         if low.startswith(("search ", "search internet", "google ")):
             return self.search(task, re.sub(r"^(search internet( for)?|search|google)\s*", "", text, flags=re.I))
-        if "dashboard" in low or low.strip() in ("apps", "builds", "list apps", "init"):
+        if "dashboard" in low or "single auth" in low or "auth status" in low or low.strip() in ("apps", "builds", "list apps", "init"):
             from app.services.app_dashboard import dashboard
+            from app.services.single_auth import DeeApiClient
             dash = dashboard(http=lambda u: _http_json(u, timeout=1),
-                             registered=self.comms.state.get("concierges", {}))
-            self.step(task, "DeoistHost (Dee)", "init dashboard: PocketPro apps by port, identity-checked", "done", 90)
+                             registered=self.comms.state.get("concierges", {}),
+                             auth_client=DeeApiClient(
+                                 http=lambda u, pl=None, headers=None:
+                                 _auth_http(u, pl, headers, timeout=1)))
+            self.step(task, "DeoistHost (Dee)", "init dashboard + single auth: apps by port, identity-checked, Dee API access probed", "done", 90)
             task["dashboard"] = dash
-            lines = [dash["plain"]] + [
+            lines = [dash["plain"], dash["single_auth"]["plain"]] + [
                 f"- {a['name']} ports {a['ports']} {a['status']} "
-                f"View app: {a['view_url']} ({a['note']})"
+                f"single-auth: {a['auth_status']} API: {a['api_base']} "
+                f"View app: {a['view_url']} ({a['auth_plain']})"
                 for a in dash["apps"]]
             return self.finish(task, "\n".join(lines))
         if "pillar" in low or "design pattern" in low or "architecture" in low:
