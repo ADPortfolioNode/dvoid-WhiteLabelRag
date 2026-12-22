@@ -165,7 +165,7 @@
   }
 </style>
 </head>
-<body data-state="idle">
+<body data-state="idle"><div id="deeShellStatic" style="background:#050914;color:#bffcf0;padding:14px 18px;border-bottom:3px solid #2ee0c4"><strong>◉ Chat with Dee</strong> — DeoistHost (Dee), face of PocketProRoot, main IO on every page. Loading her chat…</div>
 <header class="topbar">
   <div class="brand">PocketPro<span>Root</span> · Jarvis</div>
   <a class="back" href="/">← Back to documents chat</a>
@@ -456,12 +456,14 @@
       var rag = (data && data.rag_response) || {};
       if (rag.error){
         var msg = rag.text || "The document search reported a problem. Try again in a moment.";
-        addMsg(msg, "jarvis", "Jarvis");
+        addMsg(msg, "jarvis", "Dee");
+        if (rag.inference || data.inference) addMsg(rag.inference || data.inference, "jarvis", "Dee inference");
         setState("error", "The answer service reported a problem. The note is in the conversation.");
         speak(msg);
       } else {
-        var text = rag.text || "No answer came back from your documents for that question.";
-        addMsg(text, "jarvis", "Jarvis");
+        var text = rag.text || "I heard you, Deo — say a little more and I will carry it.";
+        addMsg(text, "jarvis", "Dee");
+        if (rag.inference || data.inference) addMsg(rag.inference || data.inference, "jarvis", "Dee inference");
         speak(text);
       }
     }).catch(function(){
@@ -695,5 +697,5 @@
   }
 })();
 </script>
-</body>
+<script src="/static/js/dee-chat-shell.js"></script></body>
 </html>

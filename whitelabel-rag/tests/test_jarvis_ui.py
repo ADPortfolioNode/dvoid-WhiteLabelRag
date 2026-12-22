@@ -28,7 +28,8 @@ def test_jarvis_wired_to_real_query_endpoint(app):
     assert b"rag_response" in resp.data
     # Honest failure copy instead of a faked answer.
     assert b"could not reach the answer service" in resp.data
-    assert b"No answer came back from your documents" in resp.data
+    assert b"I heard you, Deo" in resp.data  # Dee answers, never a dead end
+    assert b"Dee inference" in resp.data
 
 
 def test_jarvis_state_graphics_contract(app):

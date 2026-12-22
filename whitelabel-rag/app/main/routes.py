@@ -111,6 +111,27 @@ def root_write():
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 403
 
+@main_bp.route('/api/root/delete', methods=['POST'])
+def root_delete():
+    d = request.get_json(force=True)
+    try:
+        return jsonify(_admin().delete(d['project'], d['path'],
+                                       confirmed=bool(d.get('confirmed'))))
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 403
+
+@main_bp.route('/api/root/fill-document', methods=['POST'])
+def root_fill_document():
+    """Dee searches online and fills an allowlisted document.
+    Unconfirmed returns search evidence + preview + plan; confirmed
+    writes with backup/ledger/undo. Inference on every reply."""
+    d = request.get_json(force=True, silent=True) or {}
+    orch = _orch()
+    task = orch.new_task(f"fill {d.get('path', '')} from search {d.get('query', '')}")
+    return jsonify(orch.fill_document_from_search(
+        task, d.get('query', ''), d.get('project', 'PocketProRoot'),
+        d.get('path', ''), confirmed=bool(d.get('confirmed'))))
+
 @main_bp.route('/api/root/undo', methods=['POST'])
 def root_undo():
     d = request.get_json(force=True)
@@ -160,12 +181,14 @@ def concierge_talk():
     steps = [comms.step(thread['thread_id'], 'DeoistHost (Dee)', f'heard: {text}', 'done')]
     low = text.lower()
     if low.startswith(('search ', 'search internet', 'google ', 'ask ', 'tell ')) or \
-       any(w in low for w in ('flip', 'lottery', 'rss', 'recruiter', 'grant')) or ('scan' in low and 'init' not in low) or low.startswith(('start ', 'launch ', 'open ')):
+       any(w in low for w in ('flip', 'lottery', 'rss', 'recruiter', 'grant')) or ('scan' in low and 'init' not in low) or low.startswith(('start ', 'launch ', 'open ', 'add ', 'create ', 'edit ', 'delete ', 'remove ', 'fill ', 'undo ', 'confirm ')):
         task = _orch().ask(text)
         reply, emo = _emotion().adapt(text, task['reply'])
         return jsonify({'emotion': emo, 'thread_id': task['thread_id'], 'task_id': task['task_id'],
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
-                        'progress': task['progress'], 'status': task['status']})
+                        'progress': task['progress'], 'status': task['status'],
+                        'always_infers': task.get('always_infers', True),
+                        'inference': task.get('inference', '')})
     if 'init' in low and 'scan' in low:
         ask = _init_scan().prompt()
         reply = ask['plain']
@@ -184,10 +207,19 @@ def concierge_talk():
         reply, emo = _emotion().adapt(text, task['reply'])
         return jsonify({'emotion': emo, 'thread_id': task['thread_id'], 'task_id': task['task_id'],
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
-                        'progress': task['progress'], 'status': task['status']})
+                        'progress': task['progress'], 'status': task['status'],
+                        'always_infers': task.get('always_infers', True),
+                        'inference': task.get('inference', '')})
+    from app.services.concierge_orchestrator import infer_next
+    inference = infer_next(text)
+    if 'I infer' not in reply:
+        reply = reply.rstrip() + '\n\n' + inference
     comms.message(thread['thread_id'], 'DeoistHost (Dee)', reply)
     reply, emo = _emotion().adapt(text, reply)
-    return jsonify({'emotion': emo, 'thread_id': thread['thread_id'], 'steps': steps, 'reply': reply})
+    return jsonify({'emotion': emo, 'thread_id': thread['thread_id'], 'steps': steps,
+                    'reply': reply, 'app': 'DeoistHost (Dee)',
+                    'page': d.get('page', '/'),
+                    'always_infers': True, 'inference': inference})
 
 # --- DeoistHost (Dee) orchestrator: routing, timeline, files, run, search ---
 @main_bp.route('/api/concierge/capabilities', methods=['GET'])
@@ -198,16 +230,37 @@ def concierge_capabilities():
                     'routes': {a: list(w) for a, w in CAPABILITY_ROUTES},
                     'registered': _comms().board()['concierges']})
 
+@main_bp.route('/api/concierge/pillars', methods=['GET'])
+def concierge_pillars():
+    from app.services.design_pillars import pillars_payload
+    return jsonify(pillars_payload())
+
+@main_bp.route('/api/concierge/dashboard', methods=['GET'])
+def concierge_dashboard():
+    from app.services.app_dashboard import dashboard
+    from app.services.concierge_orchestrator import _http_json
+    return jsonify(dashboard(http=lambda u: _http_json(u, timeout=1),
+                             registered=_comms().state.get('concierges', {})))
+
 @main_bp.route('/api/concierge/ask', methods=['POST'])
 def concierge_ask():
     """Adapter contract endpoint (Root is the reference adapter) + routing entry."""
-    d = request.get_json(force=True)
-    task = _orch().ask(d.get('text', ''))
+    d = request.get_json(force=True, silent=True) or {}
+    try:
+        task = _orch().ask(d.get('text', ''))
+    except Exception as exc:  # Dee never answers with silence/500 HTML
+        from app.services.concierge_orchestrator import infer_next
+        reply = ("I'm here, Deo — I hit a snag (" + type(exc).__name__ +
+                 "), nothing faked. Ask me again.")
+        task = {'reply': reply + '\n\n' + infer_next(d.get('text', ''), ok=False),
+                'app': 'DeoistHost (Dee)', 'status': 'blocked', 'progress': 0,
+                'steps': [], 'always_infers': True,
+                'inference': infer_next(d.get('text', ''), ok=False)}
     return jsonify(task)
 
 @main_bp.route('/api/concierge/task', methods=['POST'])
 def concierge_task():
-    d = request.get_json(force=True)
+    d = request.get_json(force=True, silent=True) or {}
     return jsonify(_orch().ask(d.get('text', '')))
 
 @main_bp.route('/api/concierge/task/<task_id>', methods=['GET'])
@@ -229,7 +282,9 @@ def concierge_task_events(task_id):
             for s in task['steps'][seen:]:
                 yield f"event: step\ndata: {_json.dumps(s)}\n\n"
             seen = len(task['steps'])
-            yield f"event: progress\ndata: {_json.dumps({'progress': task['progress'], 'status': task['status']})}\n\n"
+            yield f"event: progress\ndata: {_json.dumps({'progress': task['progress'], 'status': task['status'],
+                        'always_infers': task.get('always_infers', True),
+                        'inference': task.get('inference', '')})}\n\n"
             if task['status'] in ('done', 'blocked'):
                 yield f"event: done\ndata: {_json.dumps(task)}\n\n"; return
             _time.sleep(0.5)
