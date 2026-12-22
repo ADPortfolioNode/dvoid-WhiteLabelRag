@@ -25,6 +25,38 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+# Verbose by design (Deo 2026-12-22: "Make start verbose so we know
+# whats going on"). Every step prints plainly BEFORE it runs and
+# again when it finishes or fails, so a silent screen always means
+# this script never ran (e.g. ./start.sh typed in PowerShell, which
+# does not run shell scripts — use Git Bash, or .\start.ps1 there).
+CURRENT_STEP="starting up"
+STEP_NO=0
+TOTAL_STEPS=10
+step() {
+    STEP_NO=$((STEP_NO + 1)); CURRENT_STEP="$1"
+    echo ""
+    echo "[step ${STEP_NO}/${TOTAL_STEPS}] $1"
+}
+say() { echo "  $1"; }
+fail() {
+    echo "" >&2
+    echo "✗ FAILED at step ${STEP_NO}/${TOTAL_STEPS}: ${CURRENT_STEP}" >&2
+    echo "  $1" >&2
+    echo "  Nothing else was stopped. Fix the line above, then run ./start.sh --build again in Git Bash." >&2
+    exit 1
+}
+trap 'echo "" >&2; echo "✗ FAILED at step ${STEP_NO}/${TOTAL_STEPS}: ${CURRENT_STEP} (exit $?)" >&2; echo "  Nothing else was stopped. Run ./start.sh --build again in Git Bash and read the last step printed." >&2' ERR
+
+echo "================================================="
+echo "PocketProRoot start — verbose, every step printed"
+echo "================================================="
+echo "  Folder:  ${SCRIPT_DIR}"
+echo "  Command: ./start.sh $*"
+echo "  Shell:   ${SHELL:-bash} (Git Bash on Windows)"
+echo "  If you see NO output at all, this script did not run:"
+echo "  PowerShell cannot run ./start.sh — use Git Bash, or .\start.ps1 in PowerShell."
+
 # shellcheck source=scripts/resolve_host_ports.sh
 . "${SCRIPT_DIR}/scripts/resolve_host_ports.sh"
 
@@ -33,6 +65,65 @@ COMPOSE_PROJECT="pocketproroot"
 APP_CONTAINER="whitelabel-rag-app"
 COMPOSE_CMD_ARRAY=()
 COMPOSE_CMD=""
+
+print_pull_state() {
+    step "Checking pull state (this script never pulls for you)"
+    if ! command -v git >/dev/null 2>&1; then
+        say "git not found — cannot tell whether this copy is up to date."
+        say "In Git Bash run: git pull origin main   then ./start.sh --build"
+        return 0
+    fi
+    local branch head origin counts behind ahead dirty
+    branch="$(wlr_run_bounded 10 git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"; [ -n "${branch}" ] || branch="unknown (not a git copy here)"
+    head="$(wlr_run_bounded 10 git rev-parse --short HEAD 2>/dev/null || true)"; [ -n "${head}" ] || head="unknown"
+    say "Branch: ${branch}   This copy: ${head}"
+    dirty="$(wlr_run_bounded 10 git status --porcelain 2>/dev/null | wc -l | tr -d ' ' || true)"; [ -n "${dirty}" ] || dirty=0
+    if [ "${dirty:-0}" -gt 0 ] 2>/dev/null; then
+        say "Local changes: ${dirty} file(s) changed here (not pulled/pushed by start)."
+    else
+        say "Local changes: none."
+    fi
+    origin="$(wlr_run_bounded 10 git rev-parse --short origin/main 2>/dev/null || true)"
+    if [ -z "${origin}" ]; then
+        say "origin/main: not fetched yet — run: git pull origin main"
+        return 0
+    fi
+    say "origin/main (last fetched): ${origin}"
+    counts="$(wlr_run_bounded 10 git rev-list --left-right --count HEAD...origin/main 2>/dev/null || echo '? ?')"
+    ahead="$(echo "${counts}" | awk '{print $1}')"; behind="$(echo "${counts}" | awk '{print $2}')"
+    if [ "${behind}" = "0" ] && [ "${ahead}" = "0" ]; then
+        say "✓ Pull state: up to date with origin/main."
+    elif [ "${behind}" != "0" ] && [ "${ahead}" = "0" ]; then
+        say "⚠ Pull state: BEHIND origin/main by ${behind} commit(s) — you are starting an OLD copy."
+        say "  Stop (Ctrl+C), run: git pull origin main   then ./start.sh --build"
+    elif [ "${ahead}" != "0" ] && [ "${behind}" = "0" ]; then
+        say "Pull state: ahead of origin/main by ${ahead} local commit(s)."
+    else
+        say "⚠ Pull state: diverged (ahead ${ahead}, behind ${behind}) — pull/merge before trusting this start."
+    fi
+}
+
+probe_old_server() {
+    step "Checking for an old server already answering"
+    local port body found=0
+    for port in "${PORT:-5000}" 5000 5001; do
+        case " ${found_ports:-} " in *" ${port} "*) continue ;; esac
+        found_ports="${found_ports:-} ${port}"
+        body="$(curl -s --connect-timeout 1 --max-time 2 "http://127.0.0.1:${port}/health" 2>/dev/null || true)"
+        if [ -z "${body}" ]; then
+            say "Port ${port}: nothing answering."
+        elif echo "${body}" | grep -q PocketProRoot; then
+            say "Port ${port}: OLD PocketProRoot already answering — the browser may be showing that old copy."
+            say "  This start will stop our own containers and replace it; hard-refresh the browser after."
+            found=1
+        else
+            say "Port ${port}: ANOTHER app answering (not PocketProRoot) — it will not be stopped; the port will bump."
+            found=1
+        fi
+    done
+    [ "${found}" -eq 0 ] && say "✓ No old server found."
+    return 0
+}
 
 choose_compose_command() {
     # Prefer 'docker compose' (v2) but fall back to 'docker-compose' (v1).
@@ -46,6 +137,7 @@ choose_compose_command() {
         exit 1
     fi
     COMPOSE_CMD="${COMPOSE_CMD_ARRAY[*]}"
+    say "Docker Compose command: ${COMPOSE_CMD}"
 }
 
 compose_cmd() {
@@ -56,7 +148,8 @@ compose_cmd() {
 }
 
 check_docker() {
-    echo "Checking Docker..."
+    step "Checking Docker"
+    say "Looking for the docker command..."
     if ! command -v docker >/dev/null 2>&1; then
         echo "ERROR: 'docker' command not found." >&2
         echo "Install Docker Desktop (https://www.docker.com/products/docker-desktop) and restart your shell." >&2
@@ -67,10 +160,13 @@ check_docker() {
         echo "Start Docker Desktop and wait for it to finish starting, then run ./start.sh again." >&2
         exit 1
     fi
-    echo "✓ Docker daemon is responsive."
+    say "✓ Docker found and daemon is responsive."
 }
 
 check_env() {
+    step "Checking settings (.env) — values are never printed"
+    [ -f ../.env ] && say "Found ../.env" || say "No ../.env (fine if ./.env has the keys)"
+    [ -f .env ] && say "Found ./.env" || say "No ./.env in this folder"
     # Load ../.env (repo root) then ./.env (whitelabel-rag, wins).
     # Last duplicate wins. A real shell value wins over files; a
     # placeholder shell value does not block a real file value.
@@ -106,7 +202,7 @@ check_env() {
         echo "  or   OLLAMA_ENABLED=1" >&2
         exit 1
     fi
-    echo "LLM key source: $([ -n "${GEMINI_API_KEY:-}" ] && echo GEMINI_API_KEY || ([ -n "${GOOGLE_API_KEY:-}" ] && echo GOOGLE_API_KEY || ([ -n "${GROQ_API_KEY:-}" ] && echo GROQ_API_KEY || echo OLLAMA_ENABLED))) (value not shown)"
+    say "✓ LLM key source: $([ -n "${GEMINI_API_KEY:-}" ] && echo GEMINI_API_KEY || ([ -n "${GOOGLE_API_KEY:-}" ] && echo GOOGLE_API_KEY || ([ -n "${GROQ_API_KEY:-}" ] && echo GROQ_API_KEY || echo OLLAMA_ENABLED))) (value not shown)"
 }
 
 # Wait for the app container to be healthy (or at least Up), then for
@@ -114,7 +210,8 @@ check_env() {
 wait_for_app() {
     local port="$1" max_checks="${2:-36}" interval="${3:-5}"
     local i status health
-    echo "Waiting for ${APP_CONTAINER} to be ready (timeout $((max_checks * interval))s)..."
+    step "Waiting for the server to start (timeout $((max_checks * interval))s)"
+    say "Container: ${APP_CONTAINER}   Port: ${port}"
     for i in $(seq 1 "${max_checks}"); do
         status=$(wlr_run_bounded 10 docker ps -a --filter "name=${APP_CONTAINER}" --format "{{.Status}}" 2>/dev/null | head -n1 || true)
         if echo "${status}" | grep -qE "Exited|Dead"; then
@@ -123,6 +220,7 @@ wait_for_app() {
             wlr_run_bounded 20 docker logs "${APP_CONTAINER}" --tail 100 >&2 || true
             return 1
         fi
+        say "Check ${i}/${max_checks}: container status '${status:-not created yet}'"
         health=$(wlr_run_bounded 10 docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "${APP_CONTAINER}" 2>/dev/null || true)
         if [ "${health}" = "healthy" ]; then
             echo "✓ ${APP_CONTAINER} is healthy."
@@ -146,11 +244,12 @@ wait_for_app() {
         sleep "${interval}"
     done
 
-    echo "Waiting for http://127.0.0.1:${port}/health ..."
+    say "Container is up. Now checking http://127.0.0.1:${port}/health ..."
     for i in $(seq 1 "${max_checks}"); do
+        say "Health check ${i}/${max_checks}: asking http://127.0.0.1:${port}/health ..."
         if curl -s -f --max-time "${interval}" "http://127.0.0.1:${port}/health" >/dev/null 2>&1; then
             if check_app_identity "${port}"; then
-                echo "✓ PocketProRoot answers /health and identified itself."
+                say "✓ PocketProRoot answers /health and identified itself (identity checked)."
                 return 0
             fi
             return 1
@@ -166,13 +265,17 @@ wait_for_app() {
 
 print_success() {
     local port="$1"
-    echo ""
+    step "Ready — open these links"
     echo "================================================="
     echo "✓ PocketProRoot Started Successfully"
     echo "================================================="
     echo ""
-    echo "  App: http://127.0.0.1:${port}"
-    echo "  Health: http://127.0.0.1:${port}/health"
+    echo "  Dee (home):  http://127.0.0.1:${port}/"
+    echo "  Classic:     http://127.0.0.1:${port}/classic"
+    echo "  Health:      http://127.0.0.1:${port}/health"
+    echo ""
+    echo "  If the browser still shows the old page, hard-refresh (Ctrl+F5)."
+    echo "  The ready port is ${port} — use the link above, not an old tab."
     echo ""
     echo "Container status:"
     wlr_run_bounded 20 compose_cmd ps || true
@@ -213,6 +316,9 @@ while [ "${#}" -gt 0 ]; do
     esac
 done
 
+step "Reading your options"
+say "Build: ${BUILD}   Rebuild: ${REBUILD}   Test: ${TEST_REQUESTED}   Down: ${DOWN}   Nginx: ${NGINX}"
+print_pull_state
 choose_compose_command
 
 if [ "${NGINX}" = true ]; then
@@ -220,56 +326,65 @@ if [ "${NGINX}" = true ]; then
 fi
 
 if [ "${DOWN}" = true ]; then
-    echo "Stopping WhiteLabelRAG (data is kept in the named volumes)..."
+    step "Stopping PocketProRoot (data is kept in the named volumes)"
     wlr_run_bounded 120 compose_cmd down
-    echo "✓ Stack is down."
+    say "✓ Stack is down. Data kept."
     exit 0
 fi
 
 check_docker
 check_env
-echo ""
+probe_old_server
 
 # Build first, separately, so the port check below runs immediately
 # before start — a holder appearing during a long build (another
 # PocketPro starting on 5000) cannot make the check stale.
 if [ "${BUILD}" = true ]; then
-    echo "Building image with --no-cache (gives up after 30 minutes; Ctrl+C stops now)..."
+    step "Building the image from scratch (--no-cache; gives up after 30 minutes; Ctrl+C stops now)"
+    say "Docker build output follows — this is the slow part, it is not stuck while lines move."
     if ! wlr_run_bounded 1800 compose_cmd build --no-cache; then
-        echo "ERROR: Build failed or took too long. Is Docker Desktop running?" >&2
-        exit 1
+        fail "Build failed or took too long. Is Docker Desktop running?"
     fi
+    say "✓ Build finished."
 elif [ "${REBUILD}" = true ]; then
-    echo "Rebuilding image, cached layers reused (gives up after 15 minutes)..."
+    step "Rebuilding the image (cached layers reused; gives up after 15 minutes)"
     if ! wlr_run_bounded 900 compose_cmd build; then
-        echo "ERROR: Build failed or took too long. Is Docker Desktop running?" >&2
-        exit 1
+        fail "Build failed or took too long. Is Docker Desktop running?"
     fi
+    say "✓ Build finished."
+else
+    step "Build skipped (no --build) — using the existing image"
+    say "If code changed, stop and run ./start.sh --build so the new code is in the image."
 fi
 
-echo "Stopping any running WhiteLabelRAG containers to clear ports..."
-wlr_run_bounded 120 compose_cmd down 2>/dev/null || true
+step "Stopping our own old containers to clear ports (other apps are never stopped)"
+wlr_run_bounded 120 compose_cmd down 2>/dev/null || say "No old PocketProRoot containers to stop (or Docker already clear)."
 sleep 2
+say "✓ Old PocketProRoot containers cleared."
 
 # Start with +1 retry: re-resolve immediately before each attempt, and
 # if Docker still says a port is taken (probe and Docker can disagree
 # on Windows, or a holder appeared after the check), add one to the
 # busy port and continue — never stop the other app, never leave the
 # app stopped. Bounded: at most 10 bumps.
-echo "Starting services..."
+step "Choosing a free port and starting the server"
 attempt=0
 while :; do
     resolve_compose_host_ports || {
         echo "ERROR: Unable to resolve host ports." >&2
         exit 1
     }
-    echo "App host port: ${PORT}"
+    say "Attempt $((attempt + 1)): app host port chosen: ${PORT} (bind-tested free, or bumped past a busy port above)"
+    say "Starting containers with Docker Compose..."
     UP_LOG="$(mktemp)"
     rc=0
     wlr_run_bounded 900 compose_cmd up -d >"${UP_LOG}" 2>&1 || rc=$?
     if [ "${rc}" -eq 0 ]; then
-        cat "${UP_LOG}"; rm -f "${UP_LOG}"; break
+        cat "${UP_LOG}"; rm -f "${UP_LOG}"
+        say "✓ Containers started on port ${PORT}."
+        break
     fi
+    say "✗ Start attempt $((attempt + 1)) failed (exit ${rc}). Docker said:"
     cat "${UP_LOG}"
     if [ "${rc}" -eq 124 ]; then
         rm -f "${UP_LOG}"
