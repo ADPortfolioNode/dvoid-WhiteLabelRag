@@ -470,6 +470,21 @@ def query_documents():
             return jsonify({'error': 'Query is required'}), 400
         
         query = data['query']
+        # Chat is the main IO and Dee is the face (Deo 2026-12-22):
+        # conversation is answered by Dee herself on ANY page — never
+        # a Basic RAG dead end ("dee?" -> no documents). Document
+        # questions keep the selected RAG workflow as a function Dee
+        # adds inside the chat, inference visible either way.
+        from app.services.concierge_orchestrator import infer_next, smalltalk_reply
+        chat = smalltalk_reply(query)
+        if chat:
+            inference = infer_next(query)
+            return jsonify({
+                'success': True, 'always_infers': True, 'inference': inference,
+                'dee': {'app': 'DeoistHost (Dee)', 'function': 'conversation'},
+                'rag_response': {'text': chat, 'sources': [], 'workflow': 'dee',
+                                 'always_infers': True, 'inference': inference},
+                'internet_search_response': None})
         top_k = data.get('top_k', 3)
         use_internet_search = data.get('use_internet_search', True)  # Default to True for fallback
         # The workflow the UI selected (Basic/Advanced/Recursive/Adaptive).
@@ -487,12 +502,38 @@ def query_documents():
             force_internet_search=use_internet_search
         )
         
+        rag = dict(combined_response.get('rag_response', {}) or {})
+        sources = rag.get('sources') or []
+        if rag.get('error'):
+            inference = ("I infer you wanted this answered from your documents and the "
+                         "document function hit a snag — named above, nothing faked. "
+                         "Next: ask again, or say search and I will look outside.")
+        elif sources:
+            inference = (f"I infer the answer lives in your documents, so I added the "
+                         f"{workflow_type} RAG function and answered from {len(sources)} "
+                         f"source(s) shown. Next: ask a follow-up and I will stay in chat.")
+        else:
+            inference = ("I infer this is not in the documents I can see — unknown, not a "
+                         "no. Next: upload/scan the document, or say search and I will "
+                         "search the internet and infer from what I find.")
+        rag.update(always_infers=True, inference=inference)
         return jsonify({
-            'success': True,
-            'rag_response': combined_response.get('rag_response', {}),
+            'success': True, 'always_infers': True, 'inference': inference,
+            'dee': {'app': 'DeoistHost (Dee)', 'function': workflow_type + ' RAG'},
+            'rag_response': rag,
             'internet_search_response': combined_response.get('internet_search_response', None)
         })
         
     except Exception as e:
         logger.error(f"Error in query_documents: {str(e)}")
-        return jsonify({'error': 'Internal server error'}), 500
+        inference = ("I infer you still want this carried and the document function "
+                     "failed plainly — nothing faked. Next: ask me again in chat.")
+        return jsonify({'success': False, 'always_infers': True,
+                        'inference': inference,
+                        'dee': {'app': 'DeoistHost (Dee)', 'function': 'conversation'},
+                        'rag_response': {'text': "I'm here, Deo — I hit a snag "
+                                         f"({type(e).__name__}), nothing faked. Ask me again.",
+                                         'sources': [], 'workflow': 'dee',
+                                         'always_infers': True,
+                                         'inference': inference},
+                        'internet_search_response': None}), 200

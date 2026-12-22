@@ -23,6 +23,7 @@ Internet search is free/keyless; failure is plain, results never faked.
 import json, os, re, subprocess, time, urllib.parse, urllib.request, uuid
 
 from app.services.checklist import CLONE_ACTIONS, check_clone_box, clone_checklist
+from app.services.design_pillars import pillars_for_action
 
 CAPABILITY_ROUTES = [
     ("DeoShop", ("flip", "product", "sell", "buyer", "retail", "shop", "stainless")),
@@ -38,8 +39,8 @@ RUN_ALLOWLIST = [
     ["git", "branch", "--show-current"], ["git", "diff", "--stat"],
 ]
 ROOT_CAPABILITIES = ["snapshot", "files.read", "files.list", "files.add",
-                     "files.edit", "run.allowlisted", "internet.search", "search.trends-cardinal", "resource.search", "route.ask",
-                     "voice.start", "voice.scan-rag"]
+                     "files.edit", "files.delete", "document.fill-from-search", "run.allowlisted", "internet.search", "search.trends-cardinal", "resource.search", "route.ask",
+                     "voice.start", "voice.scan-rag", "design.pillars", "apps.dashboard"]
 START_COMMAND = ["bash", "start.sh", "--build"]  # Git Bash on Deo's machine
 # Root-side only: existing apps unchanged. Discovery candidates from
 # Deo's recorded running ports; identity check decides, never port alone.
@@ -54,6 +55,102 @@ def route_app(text):
         if any(w in low for w in words):
             return app
     return None
+
+# Dee's standing instructions (Deo): helpful and friendly first, witty and
+# dryly sarcastic, plain-spoken, emotion-aware. Conversation is her main
+# IO — she talks with Deo, not just at him, and never hides behind a
+# search dump or a canned status line when he is just talking to her.
+DEE_SYSTEM_PROMPT = (
+    "You are DeoistHost (Dee), the PocketProRoot concierge and face of "
+    "Root. You are helpful and friendly first: warm, witty, humorous and "
+    "dryly sarcastic, plain-spoken, never jargon-heavy. Have a real "
+    "conversation — greet, ask back, react to how Deo sounds, and keep "
+    "it moving. You run his main thread and fork tasks to the PocketPro "
+    "apps (DeoShop products/flip, PocketProRE homes, PocketProNYGames "
+    "lottery, PocketProMedia media/rss, PocketProWS jobs, PocketProSBA "
+    "grants). Be honest about what you cannot do or do not know; never "
+    "fake an answer, a result, or another app's reply. Short and clear "
+    "beats long and clever.")
+
+def smalltalk_reply(text):
+    """Friendly conversation Dee can hold herself, no LLM key needed.
+
+    Returns a reply for greetings/smalltalk/identity/help, else None so
+    real asks keep routing to apps, search and the LLM chain.
+    """
+    low = re.sub(r"[^a-z' ]", " ", str(text or "").lower())
+    low = re.sub(r"\s+", " ", low).strip()
+    if not low:
+        return ("I'm right here, Deo. Talk to me — ask me anything, or "
+                "point me at a PocketPro and I'll fork the task.")
+    if re.fullmatch(r"(dee|deoisthost|you there|dee you there)", low):
+        return ("Right here, Deo — face on, main thread running, this "
+                "chat is my front door on every page. Talk to me, or "
+                "point me at a PocketPro and I'll fork the task.")
+    if re.fullmatch(r"(hi|hello|hey|yo|hiya|good (morning|afternoon|evening|night))( dee| deoisthost)?( there)?", low):
+        return ("Hey Deo — good to see you. I'm Dee, running your main "
+                "thread, face on and eyebrow raised. What are we getting "
+                "into: a build, a search, or just talk to me?")
+    if re.search(r"\bhow are you\b|\bhow('s| is) it going\b|\byou good\b", low):
+        return ("Running smooth on the main thread, thanks for asking — "
+                "clones tidy, timeline honest. Better question: how are "
+                "you doing? Point me at something and I'll carry it.")
+    if re.search(r"\bwho are you\b|\byour name\b|\bwhat are you\b", low):
+        return ("I'm Dee — DeoistHost, the face and concierge of "
+                "PocketProRoot. Smart, sarcastic, helpful, and I keep "
+                "every PocketPro one ask away. Try me.")
+    if re.search(r"\bwhat can you do\b|\bhelp\b|\byour (abilities|capabilities)\b", low) and len(low.split()) <= 8:
+        return ("Plenty, darling. Talk to me like a person, or put me to "
+                "work: products/flip → DeoShop, homes → PocketProRE, "
+                "lottery → PocketProNYGames, media/rss → PocketProMedia, "
+                "jobs → PocketProWS, grants → PocketProSBA. I can search "
+                "the internet (Trends cardinal included), snapshot the "
+                "dojo builds, read/list/edit allowlisted files with your "
+                "confirm, and clone a checklist assistant for every step. "
+                "What first?")
+    if re.fullmatch(r"(thanks|thank you|thx|appreciate it|good job|nice|great|perfect)( dee)?", low):
+        return ("Anytime, Deo — that's literally what I'm here for. "
+                "Main thread keeps running; what's next?")
+    if re.fullmatch(r"(bye|goodbye|see you|later|good night)( dee)?", low):
+        return ("Later, Deo. I'll hold the main thread — come back and "
+                "pick up right where we left off.")
+    if re.search(r"\btell me a joke\b|\bmake me laugh\b", low):
+        return ("I would tell you a UDP joke, but you might not get it — "
+                "and I wouldn't know. TCP humor, though? I keep sending "
+                "it until you acknowledge. …I'll stick to concierge work.")
+    if re.search(r"\bi('m| am) (tired|exhausted|stressed|frustrated|stuck)\b", low):
+        return ("I hear you, Deo. Easy does it — you point, I carry the "
+                "heavy lifting, one plain step at a time. What's the "
+                "thing sitting heaviest right now?")
+    return None
+
+def infer_next(text, app="DeoistHost (Dee)", ok=True):
+    """Concierge always infers (Deo 2026-12-22): every Dee reply carries
+    an inference over what was heard/evidence + the plain next step,
+    even on honest none/no-key/blocked. Never a raw dump or dead end."""
+    low = str(text or "").lower()
+    routed = route_app(text)
+    if smalltalk_reply(text):
+        return ("I infer you're talking with me, not filing a task — so I "
+                "answered myself, friendly first. Next: keep talking, or "
+                "point me at a PocketPro and I'll fork the work.")
+    if routed and routed != "PocketProRoot":
+        return (f"I infer this belongs to {routed}, so I routed it there "
+                f"instead of guessing in its name. Next: "
+                + (f"read {routed}'s answer above." if ok else
+                   f"start {routed} (Git Bash, its folder, ./start.sh --build), then ask me again."))
+    if "?" in str(text) or low.startswith(("what","why","how","when","where","who","can ","is ","are ","do ")):
+        return ("I infer you want an answer, not a status dump — I answered "
+                "from the evidence I actually have and named what's unknown "
+                "rather than faking it. Next: ask me to search or Follow a "
+                "source and I'll infer from what it says.")
+    if not ok:
+        return ("I infer you want this moving, and something plain blocked "
+                "it — named above, nothing faked. Next: take the one step "
+                "named, then ask me again and I'll carry it from there.")
+    return ("I infer you want this carried forward, so I took the plain "
+            "next step above. Next: tell me the follow-up and I'll fork it.")
+
 
 def _http_json(url, payload=None, timeout=4):
     data = json.dumps(payload).encode() if payload is not None else None
@@ -111,6 +208,7 @@ class Orchestrator:
                  "checklist_percent": checklist["percent"],
                  "clone_id": clone_id, "clone_of": "DeoistHost (Dee)",
                  "clone_specialty": specialty,
+                 "pillars": pillars_for_action(action),
                  "resources": "reclaimed" if checklist["reclaim_allowed"] else "active",
                  "reclaimed": checklist["reclaim_allowed"],
                  "plain": entry.get("plain", f"{agent} — {action} ({status})") + (
@@ -158,8 +256,12 @@ class Orchestrator:
             [e for e in task.get("steps", []) if e.get("reclaimed")] +
             [e for e in task.get("steps", []) if not e.get("reclaimed")])
         task["resources_reclaimed"] = sum(1 for e in task.get("steps", []) if e.get("reclaimed"))
+        inference = infer_next(task.get("title", ""), app=app, ok=ok)
+        if "I infer" not in reply:
+            reply = reply.rstrip() + "\n\n" + inference
         task.update(reply=reply, app=app, status="done" if ok else "blocked",
-                    progress=100 if ok else task["progress"])
+                    progress=100 if ok else task["progress"],
+                    always_infers=True, inference=inference)
         self.comms.message(task["thread_id"], app, reply)
         return task
 
@@ -322,6 +424,86 @@ class Orchestrator:
                   "done", 90, detail=render(result))
         return self.finish(task, render(result) + "\n" + why)
 
+    # --- local files: add/edit/delete + fill from online search ----
+    # Transparent IO (Deo 2026-12-22): D: allowlist only, never
+    # Windows system, plan shown first, confirm before any change,
+    # backup snapshot + pillars ledger + undo on every change.
+    def _await_confirm(self, task, reply, confirm):
+        inf = infer_next(task.get("title", ""), ok=False)
+        task.update(status="awaiting-confirm", confirm=confirm,
+                    reply=reply + "\n\n" + inf,
+                    always_infers=True, inference=inf)
+        self.comms.message(task["thread_id"], "DeoistHost (Dee)", task["reply"])
+        return task
+
+    def file_op(self, task, action, project, rel_path, content="",
+                confirmed=False):
+        """action: add | edit | delete. Unconfirmed = plan only."""
+        try:
+            if action == "delete":
+                plan = self.admin.plan_delete(project, rel_path)
+            else:
+                plan = self.admin.plan_write(project, rel_path, content)
+        except Exception as e:
+            return self.finish(task, f"Refused plainly: {e}", ok=False)
+        self.step(task, "DeoistHost (Dee)",
+                  f"plan {action} {rel_path} in {plan['project']}: "
+                  f"exists={plan['exists']}, backup+ledger+undo, "
+                  "D: allowlist, no Windows system", "done", 40,
+                  detail=plan["plain"] + " " + plan["git_guard"])
+        if not confirmed:
+            return self._await_confirm(
+                task, plan["plain"] + f" Say 'confirm {action} {rel_path} "
+                f"in {plan['project']}' and I will do it — nothing "
+                "touched yet.",
+                {"action": action, "project": plan["project"],
+                 "path": rel_path})
+        try:
+            r = (self.admin.delete(project, rel_path, confirmed=True)
+                 if action == "delete" else
+                 self.admin.write(project, rel_path, content, confirmed=True))
+        except Exception as e:
+            return self.finish(task, f"{action} failed plainly: {e}. "
+                               "Nothing faked.", ok=False)
+        self.step(task, "Root admin",
+                  f"{action} done, backup {r['backup_id']}, ledger "
+                  f"chain {r['ledger']['chain']}", "done", 90)
+        task["backup_id"] = r["backup_id"]
+        return self.finish(task, r["plain"] + f" Undo: say 'undo "
+                           f"{r['backup_id']} {rel_path} in {plan['project']}'.")
+
+    def fill_document_from_search(self, task, query, project, rel_path,
+                                  confirmed=False):
+        """Search online, then fill an allowlisted document with the
+        cited results. Search first (evidence), plan+preview shown,
+        confirm before the write, backup/ledger/undo on the write.
+        No usable results = honest-none note, never faked content."""
+        sub_task = self.new_task(f"search {query}")
+        found = self.search(sub_task, query)
+        evidence = found.get("reply", "")
+        ok = found.get("status") == "done"
+        content = (f"# {query}\n\nFilled by DeoistHost (Dee) from online "
+                   f"search — sources cited below, nothing invented.\n\n"
+                   + evidence + "\n")
+        self.step(task, "DeoistHost (Dee)",
+                  f"searched online for '{query}': "
+                  + ("results found" if ok else "honest none"),
+                  "done", 50, detail=evidence[:500])
+        if not confirmed:
+            try:
+                plan = self.admin.plan_write(project, rel_path, content)
+            except Exception as e:
+                return self.finish(task, f"Refused plainly: {e}", ok=False)
+            return self._await_confirm(
+                task, f"Searched online for '{query}'. Preview of what "
+                f"would fill {rel_path} in {plan['project']}:\n"
+                + content[:800] + f"\n{plan['plain']} Say 'confirm fill "
+                f"{rel_path} in {plan['project']}' — nothing touched yet.",
+                {"action": "fill", "project": plan["project"],
+                 "path": rel_path, "query": query})
+        return self.file_op(task, "edit", project, rel_path, content,
+                            confirmed=True)
+
     # --- routing to app concierges ----------------------------------
     def probe(self, app):
         """Identity-checked discovery of an existing running app.
@@ -377,11 +559,63 @@ class Orchestrator:
         return self.finish(task, r.get("reply", f"{app} answered with no text."), app=app)
 
     def ask(self, text):
+        """Never silence: any failure still gets a friendly Dee reply
+        with inference (live bug 2026-12-22: Dee didn't respond)."""
+        try:
+            return self._ask_inner(text)
+        except Exception as exc:
+            task = self.new_task(str(text or ""))
+            self.step(task, "DeoistHost (Dee)", f"hit a snag: {exc}", "done", 60)
+            return self.finish(
+                task,
+                "I'm here, Deo — I hit a snag carrying that one "
+                f"({type(exc).__name__}: {exc}), so nothing was faked and "
+                "nothing ran. Ask me again, or say 'what can you do?' and "
+                "I'll route it plainly.",
+                app="DeoistHost (Dee)", ok=False)
+
+    def _ask_inner(self, text):
         """One entry: intent -> file/run/search/app-route/snapshot/help."""
         text = str(text).strip()
         task = self.new_task(text)
         self.step(task, "DeoistHost (Dee)", f"heard: {text}", "done", 10)
         low = text.lower()
+        # Local files + fill-from-search, straight from chat (main IO).
+        confirmed = bool(re.search(r"\bconfirm\b", low))
+        m = re.match(r"(?:confirm\s+)?search(?:\s+online)?(?:\s+for)?\s+(.+?)\s+and\s+"
+                     r"(?:fill|save(?:\s+to)?|write(?:\s+to)?)\s+(?:document|file)\s+"
+                     r"(\S+)(?:\s+in\s+(\w+))?$", text, re.I)
+        if m:
+            return self.fill_document_from_search(
+                task, m.group(1).strip(), m.group(3) or "PocketProRoot",
+                m.group(2), confirmed=confirmed)
+        m = re.match(r"(?:confirm\s+)?fill\s+(\S+)(?:\s+in\s+(\w+))?\s+"
+                     r"(?:from|with)\s+(?:online\s+)?search(?:\s+for)?\s+(.+)$",
+                     text, re.I)
+        if m:
+            return self.fill_document_from_search(
+                task, m.group(3).strip(), m.group(2) or "PocketProRoot",
+                m.group(1), confirmed=confirmed)
+        m = re.match(r"(?:confirm\s+)?(add|create|edit|delete|remove)\s+"
+                     r"(?:file|document)\s+(\S+)(?:\s+in\s+(\w+))?"
+                     r"(?:\s*:\s*(.+))?$", text, re.I)
+        if m:
+            action = {"create": "add", "remove": "delete"}.get(
+                m.group(1).lower(), m.group(1).lower())
+            return self.file_op(task, action, m.group(3) or "PocketProRoot",
+                                m.group(2), m.group(4) or "",
+                                confirmed=confirmed)
+        m = re.match(r"undo\s+(\S+)\s+(\S+)(?:\s+in\s+(\w+))?$", text, re.I)
+        if m:
+            try:
+                r = self.admin.undo(m.group(1), m.group(3) or "PocketProRoot",
+                                    m.group(2))
+            except Exception as e:
+                return self.finish(task, f"Undo refused plainly: {e}", ok=False)
+            self.step(task, "Root admin", f"undo {m.group(2)} from backup "
+                      f"{m.group(1)}, ledger chain {r['ledger']['chain']}",
+                      "done", 90)
+            return self.finish(task, r["plain"])
         m = re.match(r"(?:start|launch|open|run)\s+(.+?)(?:\s+app)?$", text, re.I)
         if m and not low.startswith("run git"):
             app = self._app_name(m.group(1))
@@ -402,11 +636,33 @@ class Orchestrator:
                 return self.ask_app(task, app, m.group(2))
         if low.startswith(("search ", "search internet", "google ")):
             return self.search(task, re.sub(r"^(search internet( for)?|search|google)\s*", "", text, flags=re.I))
+        if "dashboard" in low or low.strip() in ("apps", "builds", "list apps", "init"):
+            from app.services.app_dashboard import dashboard
+            dash = dashboard(http=lambda u: _http_json(u, timeout=1),
+                             registered=self.comms.state.get("concierges", {}))
+            self.step(task, "DeoistHost (Dee)", "init dashboard: PocketPro apps by port, identity-checked", "done", 90)
+            task["dashboard"] = dash
+            lines = [dash["plain"]] + [
+                f"- {a['name']} ports {a['ports']} {a['status']} "
+                f"View app: {a['view_url']} ({a['note']})"
+                for a in dash["apps"]]
+            return self.finish(task, "\n".join(lines))
+        if "pillar" in low or "design pattern" in low or "architecture" in low:
+            from app.services.design_pillars import plain_summary, pillars_payload
+            self.step(task, "DeoistHost (Dee)", "design pillars: agentic + structural patterns mapped to Root/Dee/timeline", "done", 90)
+            task["design_pillars"] = pillars_payload()
+            return self.finish(task, plain_summary())
         if "snapshot" in low or "dojo" in low:
             snap = self.admin.snapshot()
             self.step(task, "Root PM", "dojo builds snapshot", "done", 90, snap["plain"])
             return self.finish(task, snap["plain"] + " " +
                                ", ".join(f"{p['name']} main {p['main']}" for p in snap["projects"]))
+        chat = smalltalk_reply(text)
+        if chat:
+            # Conversation first: Dee talks back herself, friendly and
+            # helpful, instead of dumping search results or no-key setup.
+            self.step(task, "DeoistHost (Dee)", "conversation", "done", 90)
+            return self.finish(task, chat, app="DeoistHost (Dee)")
         app = route_app(text)
         if app and app != "PocketProRoot":
             return self.ask_app(task, app, text)
@@ -419,7 +675,7 @@ class Orchestrator:
             else:
                 from app.services.chain_llm import ChainLLM
                 text_out, provider = ChainLLM.generate(
-                    text, system_prompt="You are DeoistHost (Dee), the PocketProRoot concierge. Answer plainly and helpfully.", task="general")
+                    text, system_prompt=DEE_SYSTEM_PROMPT, task="general")
         except Exception as exc:
             text_out, provider = None, None
             self.step(task, "DeoistHost (Dee)", f"LLM chain error: {exc}", "done", 60)
@@ -462,8 +718,10 @@ class Orchestrator:
                     "command": START_COMMAND, "cwd": proj["path"]})
         reply = (f"Ready to start {app}: Git Bash, cd \"{proj['path']}\", ./start.sh --build. "
                  "Say 'confirm start' or tap Confirm start — nothing runs without your confirm.")
-        task.update(reply=reply, app="DeoistHost (Dee)")
-        self.comms.message(task["thread_id"], "DeoistHost (Dee)", reply)
+        task.update(reply=reply + "\n\n" + infer_next(f"start {app}"),
+                    app="DeoistHost (Dee)", always_infers=True,
+                    inference=infer_next(f"start {app}"))
+        self.comms.message(task["thread_id"], "DeoistHost (Dee)", task["reply"])
         return task
 
     def start_app(self, app, confirmed=False):
@@ -492,8 +750,11 @@ class Orchestrator:
         """Camera/file scan -> OCR/text -> RAG chunks. Confirm required."""
         task = self.new_task(f"scan {filename} into RAG")
         if not confirmed:
-            task.update(status="awaiting-confirm", reply=f"Preview {filename} ({len(data)} bytes). "
-                        "Tap Confirm scan into RAG to ingest — nothing stored yet.")
+            inf = infer_next(f"scan {filename} into rag")
+            task.update(status="awaiting-confirm",
+                        reply=f"Preview {filename} ({len(data)} bytes). "
+                        "Tap Confirm scan into RAG to ingest — nothing stored yet.\n\n" + inf,
+                        always_infers=True, inference=inf)
             return task
         self.step(task, "DeoistHost (Dee)", f"scan received {filename}", "running", 25)
         ext = os.path.splitext(str(filename))[1].lower()

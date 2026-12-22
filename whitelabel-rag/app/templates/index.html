@@ -100,7 +100,7 @@
         <!-- Main shell: stepped centered column; right context rail at xl+. -->
         <div class="app-shell">
             <div class="workflow-bar d-none d-md-flex">
-                <span class="workflow-label">Workflow: <strong id="workflowCurrentLabel">Basic RAG</strong></span>
+                <span class="workflow-label" style="color:#bffcf0">◉ Chat with Dee — main IO · Dee function: <strong id="workflowCurrentLabel">Basic RAG</strong></span>
                 <div class="dropdown workflow-switcher-wrap d-none d-xl-block">
                     <a class="btn btn-sm dropdown-toggle workflow-switcher" href="#" id="ragDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">RAG Workflows</a>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="ragDropdown">
@@ -116,8 +116,8 @@
                 <div class="chat-container">
                     <div id="chatMessages" class="chat-messages">
                         <div id="welcomeMessage" class="welcome-message">
-                            <h2>Ask your documents anything</h2>
-                            <p>Upload a document, then ask questions about it. Answers come from your files first, with sources shown.</p>
+                            <h2>◉ Chat with Dee</h2>
+                            <p>Hey Deo — Dee here, face of PocketProRoot. This chat is the main IO on every page: talk to me, and I add the function — documents (RAG), search, or routing to a PocketPro — inside our conversation.</p>
                             <div class="quick-actions">
                                 <button type="button" class="btn btn-outline-primary quick-action" data-q="What can you do?">What can you do?</button>
                                 <button type="button" class="btn btn-outline-primary quick-action" data-q="List my files">List my files</button>
@@ -131,10 +131,10 @@
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5l6.5-6.5a2.8 2.8 0 0 1 4 4L11 17.5a4.5 4.5 0 0 1-6.4-6.4l7-7"/></svg>
                                 Attach
                             </button>
-                            <span class="composer-workflow-chip">Workflow: <strong id="composerWorkflowLabel">Basic RAG</strong></span>
+                            <span class="composer-workflow-chip">Dee function: <strong id="composerWorkflowLabel">Basic RAG</strong></span>
                         </div>
                         <div class="input-group">
-                            <textarea id="chatInput" class="form-control" rows="2" placeholder="Ask me anything about your documents..."></textarea>
+                            <textarea id="chatInput" class="form-control" rows="2" placeholder="Talk to Dee — ask anything; documents are one of her functions..."></textarea>
                             <button type="submit" class="btn btn-primary" aria-label="Send">Send</button>
                         </div>
                     </form>
@@ -551,7 +551,7 @@
                 return div.innerHTML;
             }
 
-            function addMessage(text, who, sources, workflow) {
+            function addMessage(text, who, sources, workflow, inference) {
                 const welcome = document.getElementById('welcomeMessage');
                 if (welcome) welcome.style.display = 'none';
                 const wrap = document.createElement('div');
@@ -562,7 +562,12 @@
                     html += '<div class="message-sources">Sources: ' + names.map(escapeHtml).join(', ') + '</div>';
                 }
                 if (workflow) {
-                    html += '<div class="message-meta">Answered with ' + escapeHtml(workflowLabel(workflow)) + '</div>';
+                    html += '<div class="message-meta">' + (workflow === 'dee'
+                        ? 'DeoistHost (Dee) answered herself'
+                        : 'Dee added function: ' + escapeHtml(workflowLabel(workflow))) + '</div>';
+                }
+                if (inference) {
+                    html += '<div class="message-inference" style="color:#2ee0c4;border-left:3px solid #e8c15a;padding:4px 10px;margin-top:6px">' + escapeHtml(inference) + '</div>';
                 }
                 if (text) {
                     html += '<div class="message-time">' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '</div>';
@@ -594,25 +599,29 @@
                 text = (text || '').trim();
                 if (!text) return;
                 addMessage(text, 'user');
-                const thinking = addMessage('', 'assistant');
+                const thinking = addMessage('Dee is thinking…', 'assistant');
                 thinking.classList.add('message-thinking');
                 try {
+                    const ctl = ('AbortController' in window) ? new AbortController() : null;
+                    const timer = ctl ? setTimeout(() => ctl.abort(), 90000) : null;
                     const res = await fetch('/api/query', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ query: text, workflow_type: activeWorkflow })
+                        body: JSON.stringify({ query: text, workflow_type: activeWorkflow, page: location.pathname }),
+                        signal: ctl ? ctl.signal : undefined
                     });
+                    if (timer) clearTimeout(timer);
                     const data = await res.json();
                     const rag = data.rag_response || {};
                     thinking.remove();
-                    if (rag.error) {
-                        addMessage('Sorry — ' + (rag.text || 'the request failed. Try again.'), 'assistant');
-                    } else {
-                        addMessage(rag.text || 'No answer returned.', 'assistant', rag.sources || [], rag.workflow || null);
-                    }
+                    addMessage(rag.text || 'I heard you, Deo — say a little more and I will carry it.',
+                        'assistant', rag.sources || [], rag.workflow || 'dee',
+                        rag.inference || data.inference || null);
                 } catch (err) {
                     thinking.remove();
-                    addMessage('Sorry — the request failed. Is the server running?', 'assistant');
+                    addMessage('I am here, Deo — that ask did not reach me cleanly, so nothing ran and nothing was faked. Tap Send again.',
+                        'assistant', [], 'dee',
+                        'I infer you still want it carried: say what can you do and I will route it plainly.');
                 }
             }
 
@@ -628,5 +637,5 @@
             });
         });
     </script>
-</body>
+<script src="/static/js/dee-chat-shell.js"></script></body>
 </html>

@@ -18,6 +18,11 @@ DEFAULT_PROJECTS = [
     {"name": "PocketProSBA", "repo": "ADPortfolioNode/PocketProSBA", "path": "D:/2024 RESET/PocketProSBA", "main": "9885a6f1"},
 ]
 FORBIDDEN = ("c:/windows", "c:/program files", "/etc", "/usr", "/system")
+# Windows system locations are refused wherever they appear, and any
+# drive other than D: is outside the allowlist world (Deo 2026-12-22:
+# add/edit/delete local files, not Windows system).
+FORBIDDEN_SEGMENTS = ("/windows/", "/windows", "/system32", "/syswow64",
+                      "/program files", "/programdata", "/appdata/")
 ELEVATION_ACTIONS = {"install", "service", "firewall", "acl"}
 
 def _norm(p):
@@ -53,8 +58,10 @@ class RootAdmin:
         root = _norm(proj["path"])
         target = _norm(os.path.join(root, str(rel_path)))
         low = target.lower()
-        if any(low.startswith(f) for f in FORBIDDEN):
-            raise PermissionError("System folders are always refused. Nothing touched.")
+        if any(low.startswith(f) for f in FORBIDDEN) or \
+           any(seg in low for seg in FORBIDDEN_SEGMENTS) or \
+           (len(low) > 1 and low[1] == ":" and not low.startswith("d:")):
+            raise PermissionError("Windows system / non-D: locations are always refused. Nothing touched.")
         if target != root and not (target + "/").startswith(root + "/"):
             raise PermissionError(f"'{rel_path}' escapes {proj['name']} ({root}). Nothing touched.")
         if os.path.basename(target).startswith(".env"):
@@ -88,12 +95,44 @@ class RootAdmin:
         return {"ok": True, "path": target, "backup_id": backup_id, "ledger": entry,
                 "plain": f"Wrote {rel_path} in {proj['name']}. Backup {backup_id} saved — say undo to restore."}
 
+    def plan_delete(self, project, rel_path):
+        proj, target = self.resolve(project, rel_path)
+        if os.path.isdir(target):
+            raise PermissionError("Folders are never deleted by Root — one named file only. Nothing touched.")
+        before = open(target, "rb").read() if os.path.exists(target) else None
+        return {"project": proj["name"], "path": target,
+                "exists": before is not None,
+                "hash_before": _hash(before or b""),
+                "confirm_required": True,
+                "git_guard": "Fresh pull main first, branch from main, tests + Denise HAPPY, merge only on Deo's go.",
+                "plain": f"Ready to delete {rel_path} in {proj['name']}. Backup snapshot first, "
+                         "ledger entry, undo restores it. Confirm to proceed."}
+
+    def delete(self, project, rel_path, confirmed=False):
+        if not confirmed:
+            return {"ok": False, **self.plan_delete(project, rel_path)}
+        proj, target = self.resolve(project, rel_path)
+        if os.path.isdir(target):
+            raise PermissionError("Folders are never deleted by Root — one named file only. Nothing touched.")
+        if not os.path.exists(target):
+            raise FileNotFoundError(f"No file {rel_path} in {proj['name']}. Nothing touched.")
+        before = open(target, "rb").read()
+        backup_id = f"{int(time.time()*1000)}-{_hash(before)}"
+        with open(os.path.join(self.data_dir, "backups", backup_id), "wb") as f:
+            f.write(before)
+        os.remove(target)
+        entry = self._ledger({"action": "delete", "project": proj["name"], "path": target,
+                              "hash_before": _hash(before), "backup_id": backup_id})
+        return {"ok": True, "path": target, "backup_id": backup_id, "ledger": entry,
+                "plain": f"Deleted {rel_path} in {proj['name']}. Backup {backup_id} saved — say undo to restore."}
+
     def undo(self, backup_id, project, rel_path):
         proj, target = self.resolve(project, rel_path)
         backup = os.path.join(self.data_dir, "backups", os.path.basename(str(backup_id)))
         if not os.path.exists(backup):
             raise FileNotFoundError(f"No backup {backup_id}. Nothing touched.")
         data = open(backup, "rb").read()
+        os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
         with open(target, "wb") as f:
             f.write(data)
         entry = self._ledger({"action": "undo", "project": proj["name"], "path": target,

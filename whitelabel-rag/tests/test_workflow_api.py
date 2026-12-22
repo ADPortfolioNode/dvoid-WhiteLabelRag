@@ -44,7 +44,7 @@ def _post_query(client, payload):
 def test_query_passes_workflow_type(app):
     stub = _StubManager()
     with patch('app.api.routes.get_rag_manager', return_value=stub):
-        resp = _post_query(app.test_client(), {'query': 'hello', 'workflow_type': 'advanced'})
+        resp = _post_query(app.test_client(), {'query': 'what does the document say', 'workflow_type': 'advanced'})
     assert resp.status_code == 200
     assert stub.seen_workflow == 'advanced'
     assert resp.get_json()['rag_response']['workflow'] == 'advanced'
@@ -53,7 +53,7 @@ def test_query_passes_workflow_type(app):
 def test_query_defaults_to_basic(app):
     stub = _StubManager()
     with patch('app.api.routes.get_rag_manager', return_value=stub):
-        resp = _post_query(app.test_client(), {'query': 'hello'})
+        resp = _post_query(app.test_client(), {'query': 'what does the document say'})
     assert resp.status_code == 200
     assert stub.seen_workflow == 'basic'
 
@@ -61,7 +61,7 @@ def test_query_defaults_to_basic(app):
 def test_query_unknown_workflow_falls_back_to_basic(app):
     stub = _StubManager()
     with patch('app.api.routes.get_rag_manager', return_value=stub):
-        resp = _post_query(app.test_client(), {'query': 'hello', 'workflow_type': 'nonsense'})
+        resp = _post_query(app.test_client(), {'query': 'what does the document say', 'workflow_type': 'nonsense'})
     assert resp.status_code == 200
     assert stub.seen_workflow == 'basic'
 
