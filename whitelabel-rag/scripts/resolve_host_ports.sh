@@ -195,9 +195,11 @@ resolve_compose_host_port() {
     fi
 
     while [ "$tries" -le 10 ]; do
+        echo "  Checking port ${port} for ${label} (bind-test wildcard + loopback)..." >&2
         state="$(port_state "$port")"
         case "$state" in
             free)
+                echo "  ✓ Port ${port} is free — using it for ${label}." >&2
                 export "${var_name}=${port}"
                 WLR_RESERVED_PORTS="${WLR_RESERVED_PORTS} ${port}"
                 return 0
@@ -220,6 +222,7 @@ resolve_compose_host_port() {
             busy)
                 local holder hname himage
                 if command -v docker >/dev/null 2>&1 && holder=$(port_holder_container "$port") && [ -n "$holder" ]; then
+                    echo "  Port ${port} holder identity: container ${holder%%|*} (image ${holder#*|})." >&2
                     hname="${holder%%|*}"
                     himage="${holder#*|}"
                     if is_own_holder "$hname" "$himage"; then
@@ -232,7 +235,7 @@ resolve_compose_host_port() {
                         fi
                     fi
                 fi
-                echo "Port ${port} is busy — another app is using it, so ${WLR_APP_NAME} will use $((port + 1)) for ${label} instead. Nothing else was stopped." >&2
+                echo "  Port ${port} is busy — another app is using it, so ${WLR_APP_NAME} will use $((port + 1)) for ${label} instead. Nothing else was stopped." >&2
                 port=$((port + 1))
                 tries=$((tries + 1))
                 ;;

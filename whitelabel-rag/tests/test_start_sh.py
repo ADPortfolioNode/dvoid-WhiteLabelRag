@@ -229,3 +229,45 @@ def test_localhost_only_no_wifi_links():
     assert not (ROOT / "scripts" / "wifi_link.sh").exists()
     assert not (ROOT / "app" / "services" / "wifi_link.py").exists()
     assert not (ROOT / "app" / "static" / "js" / "wifi-link.js").exists()
+
+
+def test_start_sh_is_verbose_every_step():
+    # Deo 2026-12-22: "Make start verbose so we know whats going on"
+    # after PowerShell ./start.sh silently did nothing and an old
+    # server kept answering on 5001.
+    text = START.read_text()
+    for phrase in (
+        "verbose, every step printed",
+        "[step ${STEP_NO}/${TOTAL_STEPS}]",
+        "Checking pull state",
+        "BEHIND origin/main",
+        "Checking for an old server already answering",
+        "OLD PocketProRoot already answering",
+        "Checking Docker",
+        "Checking settings (.env) — values are never printed",
+        "Building the image from scratch",
+        "✓ Build finished.",
+        "Stopping our own old containers",
+        "Choosing a free port and starting the server",
+        "Waiting for the server to start",
+        "Health check ${i}/${max_checks}",
+        "identity checked",
+        "Ready — open these links",
+        "http://127.0.0.1:${port}/classic",
+        "hard-refresh (Ctrl+F5)",
+        "FAILED at step",
+        "PowerShell cannot run ./start.sh",
+    ):
+        assert phrase in text, phrase
+    resolver = RESOLVER.read_text()
+    assert "Checking port ${port}" in resolver
+    assert "is free — using it" in resolver
+    assert "holder identity" in resolver
+
+
+def test_start_ps1_wrapper_for_powershell():
+    ps1 = (ROOT / "start.ps1").read_text()
+    assert "does not run in PowerShell" in ps1
+    assert "Git Bash" in ps1
+    assert "./start.sh" in ps1
+    assert "FAILED" in ps1
