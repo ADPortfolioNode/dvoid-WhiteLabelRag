@@ -68,8 +68,11 @@ def docker_status(runner=None):
                 "plain": f"Docker status unknown plainly ({type(e).__name__}) "
                          "— check Docker Desktop yourself; I won't fake it."}
 
-def app_rows(http=None, registered=None):
-    """Probe each app's ports, identity-checked. http(url)->dict."""
+def app_rows(http=None, registered=None, auth_client=None):
+    """Probe each app's ports, identity-checked. http(url)->dict.
+    auth_client (DeeApiClient) adds per-app single-auth status:
+    auth-accepted / reachable-not-configured / unreachable /
+    wrong-identity-refused — probed, never faked."""
     registered = registered or {}
     rows = []
     for app in APPS:
@@ -97,7 +100,19 @@ def app_rows(http=None, registered=None):
                 note = (f"{base} answered as '{health.get('app')}', not "
                         f"{app['name']} — wrong app on that port, not used. "
                         "Its start.sh bumps plain-busy to the next port.")
+        auth = (auth_client.probe_auth(app["name"], bases)
+                if auth_client is not None else
+                {"auth_status": "reachable" if status == "running" else "unreachable",
+                 "api_base": view,
+                 "auth_plain": ("Reachable; single auth not probed in "
+                                "this view — ask Dee 'single auth'."
+                                if status == "running" else
+                                "Unreachable — start it, then Dee accesses "
+                                "it via API with single auth.")})
         rows.append({**app, "status": status, "view_url": view,
+                     "api_base": auth["api_base"],
+                     "auth_status": auth["auth_status"],
+                     "auth_plain": auth["auth_plain"],
                      "verified": status == "running", "note": note,
                      "start": f'cd "{app["path"]}" && git pull origin main '
                               f"&& ./start.sh --build",
@@ -106,16 +121,23 @@ def app_rows(http=None, registered=None):
                                  "human-in-the-loop"]})
     return rows
 
-def dashboard(http=None, registered=None, docker_runner=None):
-    rows = app_rows(http=http, registered=registered)
+def dashboard(http=None, registered=None, docker_runner=None, auth_client=None):
+    rows = app_rows(http=http, registered=registered, auth_client=auth_client)
+    from app.services.single_auth import SingleAuth
+    single = (auth_client.auth if auth_client is not None else SingleAuth()).status()
+    accepted = [r["name"] for r in rows if r["auth_status"] == "auth-accepted"]
     running = [r["name"] for r in rows if r["status"] == "running"]
     return {"app": "PocketProRoot", "host": "DeoistHost (Dee)",
             "docker_prompt": DOCKER_PROMPT,
             "docker": docker_status(docker_runner),
             "count": len(rows), "running": running,
+            "single_auth": single, "auth_accepted": accepted,
             "apps": rows,
             "plain": (f"{len(rows)} PocketPro builds listed collapsed — "
                       f"click one for metadata + View app link. "
                       f"Running now (identity-verified): "
                       f"{', '.join(running) or 'none probed running'}. "
-                      + DOCKER_PROMPT)}
+                      f"Single auth: automatic, no token to enter; "
+                      f"accepted by {', '.join(accepted) or 'none yet'} "
+                      f"(others honest reachable/not-configured/"
+                      f"unreachable per app). " + DOCKER_PROMPT)}

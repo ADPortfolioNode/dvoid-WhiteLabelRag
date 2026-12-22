@@ -238,9 +238,53 @@ def concierge_pillars():
 @main_bp.route('/api/concierge/dashboard', methods=['GET'])
 def concierge_dashboard():
     from app.services.app_dashboard import dashboard
-    from app.services.concierge_orchestrator import _http_json
+    from app.services.concierge_orchestrator import _auth_http, _http_json
+    from app.services.single_auth import DeeApiClient
     return jsonify(dashboard(http=lambda u: _http_json(u, timeout=1),
-                             registered=_comms().state.get('concierges', {})))
+                             registered=_comms().state.get('concierges', {}),
+                             auth_client=DeeApiClient(
+                                 http=lambda u, pl=None, headers=None:
+                                 _auth_http(u, pl, headers, timeout=1))))
+
+# --- PocketPro single auth: Root verifier + status/rotate (Deo 2026-12-22) ---
+def _single_auth():
+    from app.services.single_auth import SingleAuth
+    return SingleAuth()
+
+def _loopback_only():
+    import ipaddress
+    try:
+        return ipaddress.ip_address(request.remote_addr or '').is_loopback
+    except ValueError:
+        return False
+
+@main_bp.route('/api/concierge/auth-status', methods=['GET'])
+def concierge_auth_status():
+    """Verifier contract other PocketPros adopt next-touch. Header only."""
+    from app.services.single_auth import HEADER
+    token = request.headers.get(HEADER, '')
+    if not token and request.headers.get('Authorization', '').startswith('Bearer '):
+        token = request.headers['Authorization'][7:]
+    ok, why = _single_auth().verify(token, app='PocketProRoot')
+    return jsonify({'app': 'PocketProRoot',
+                    'single_auth': 'accepted' if ok else 'rejected',
+                    'plain': ('Single auth accepted — Dee may access '
+                              'PocketProRoot via API.' if ok else
+                              f'Single auth rejected plainly: {why}.')}), (200 if ok else 401)
+
+@main_bp.route('/api/concierge/single-auth/status', methods=['GET'])
+def single_auth_status():
+    return jsonify({'app': 'PocketProRoot', **_single_auth().status()})
+
+@main_bp.route('/api/concierge/single-auth/rotate', methods=['POST'])
+def single_auth_rotate():
+    if not _loopback_only():
+        return jsonify({'ok': False, 'plain': 'Rotation is loopback-only.'}), 403
+    d = request.get_json(silent=True) or {}
+    if not d.get('confirmed'):
+        return jsonify({'ok': False, 'plain': 'Confirm rotation first — '
+                        'old sessions stop verifying.'}), 400
+    return jsonify(_single_auth().rotate())
 
 @main_bp.route('/api/concierge/ask', methods=['POST'])
 def concierge_ask():
