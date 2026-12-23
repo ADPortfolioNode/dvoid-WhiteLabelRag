@@ -9,8 +9,14 @@ from flask_cors import CORS
 from flask_socketio import SocketIO
 
 # Initialize SocketIO
+# Loopback + private home-LAN origins (network WiFi link primary,
+# Deo 2026-12-23); public origins never allowed.
+_LAN_ORIGINS = [r"http://127\.0\.0\.1(:\d+)?", r"http://localhost(:\d+)?",
+                r"http://192\.168\.\d+\.\d+(:\d+)?",
+                r"http://10\.\d+\.\d+\.\d+(:\d+)?",
+                r"http://172\.(1[6-9]|2\d|3[01])\.\d+\.\d+(:\d+)?"]
 socketio = SocketIO(
-    cors_allowed_origins=[r"http://127\.0\.0\.1(:\d+)?", r"http://localhost(:\d+)?"],
+    cors_allowed_origins=_LAN_ORIGINS,
     async_mode='threading',
     ping_timeout=60,
     ping_interval=25,
@@ -45,14 +51,13 @@ def create_app(config_name=None):
     # Enable CORS. /health too: the Jarvis hub probes it from the
     # browser (possibly a 127.0.0.1 origin) and "Running" requires
     # reading the identity answer, not just any reply.
-    # Ease without exposure: Root is loopback-only by default; API CORS
-    # is loopback origins only. /health stays readable for identity
-    # probes from other PocketPro pages on this machine.
-    loopback = [r"http://127\.0\.0\.1(:\d+)?", r"http://localhost(:\d+)?"]
+    # Network WiFi link primary (Deo 2026-12-23): API/socket CORS
+    # allows loopback + private home-LAN origins only, never public.
+    # /health stays readable for identity probes.
     CORS(app, resources={
-        r"/api/*": {"origins": loopback},
+        r"/api/*": {"origins": _LAN_ORIGINS},
         r"/health": {"origins": "*"},
-        r"/socket.io/*": {"origins": loopback}
+        r"/socket.io/*": {"origins": _LAN_ORIGINS}
     })
 
     @app.after_request

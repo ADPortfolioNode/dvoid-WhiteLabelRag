@@ -38,8 +38,9 @@ Ollama, attributed, honest no-key.
 | Lost / distracted | Ask Dee "where am i" — she resumes the one next step |
 
 Data persists in Docker volumes (uploads, Chroma, Dee memory/profile/
-focus/single-auth in `root_admin_data`). Root binds 127.0.0.1 only;
-LAN exposure is opt-in and off by default. Legacy names: repo/folder
+focus/single-auth in `root_admin_data`). Start prints the network
+WiFi link first (share via WiFi; anyone on that WiFi can open Dee)
+and the 127.0.0.1 local link second. Legacy names: repo/folder
 `dvoid-WhiteLabelRag`/`whitelabel-rag`; product is PocketProRoot,
 concierge is Dee. Standards: `docs/` (pillars, checklist, single-auth,
 resource search). Tests: `python -m pytest tests -q`.

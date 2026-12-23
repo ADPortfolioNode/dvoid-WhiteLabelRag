@@ -90,3 +90,35 @@ Gate — every batch, before merge, all boxes or no merge:
 - [ ] Denise walk runs the real start path from Deo's starting
       state (foreign port holder, old server), not just pages
 - [ ] Live proof on Deo's machine after merge; reclaim last
+
+# PocketProRoot boot-path re-verify batch — checklist
+Base: main 86ba1981 (PR #49 routes-syntax guard, verified live 2026-12-23)
+Deo: "Two failed boots is flaw in dojo testing" / "So go?" —
+re-verify dojo boot path from Deo starting state, Denise verbose
+inline, fix any flaw, single merge after verify/test.
+Denise starting state: foreign app answering 5000 ({"detail":
+"Not Found"}), 5001 free, Docker stub, no .env/no-key, verbose
+./start.sh --build in dojo tree modelling main.
+- [x] Denise boot walk: steps 1-10 read back, foreign 5000 named
+      ANOTHER app/not stopped, bumped 5001, identity checked,
+      ready links, total 5s, foreign still up after
+- [x] FLAG (unchecked box): ready links local-only, compose
+      loopback publish — Deo 2026-12-23 network WiFi link always
+- [x] FLAG (unchecked box): no preflight parse — corrupted local
+      copy (c-shebang/routes) caught only inside Docker build
+- [x] FLAG (unchecked box): identity = /health only, home unchecked
+- [x] Fix: network WiFi link PRIMARY (compose 0.0.0.0, LAN detect
+      192.168>10>172.16-31, LAN_IP override, identity-probed,
+      honest firewall/not-available, anyone-on-WiFi warning),
+      local second; CORS/socket loopback+private-LAN only
+- [x] Fix: preflight parse step (shebang exact + compileall,
+      plain fail naming file + git restore recovery command)
+- [x] Fix: identity = /health app name AND home PocketProRoot
+- [x] Tests targeted 23 passed; full suite 208 passed, zero regression
+- [x] Denise re-walk boot path x3 (foreign bump/network-first/
+      corrupted routes + c-shebang preflight fail plain), inline
+- [ ] Merge once, one approval — Deo go/full process
+- [ ] Live proof on Deo's machine (restore, pull, ./start.sh
+      --build once, network link from phone, then ./start.sh)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 10/13 = 77% — Denise not HAPPY until 100%, dojo kept.

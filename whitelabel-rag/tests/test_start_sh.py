@@ -160,7 +160,7 @@ def test_start_sh_never_removes_orphans_or_sources_env():
 
 
 def test_loopback_only_holder_bumps():
-    # Compose publishes 127.0.0.1 only; a holder on 127.0.0.1 only must
+    # Compose publishes 0.0.0.0; a holder on 127.0.0.1 only must
     # still read busy (both wildcard and loopback are bind-tested).
     holder = socket.socket()
     holder.bind(("127.0.0.1", 0))
@@ -214,20 +214,23 @@ def test_start_sh_port_standard_shape():
     assert "attempt" in start and "is busy — using" in start
 
 
-def test_localhost_only_no_wifi_links():
-    # WiFi/LAN links removed (Deo 2026-12-19): localhost only.
+def test_network_wifi_link_primary_local_second():
+    # Deo 2026-12-23: "Links should always be for network as we
+    # share via wifi" — supersedes the 2026-12-19 localhost-only
+    # removal for Root's own start (next-touch standard, all builds).
     start = START.read_text()
     compose = COMPOSE.read_text()
-    for text in (start, compose):
-        assert "wifi" not in text.lower()
-        assert "lan_ip" not in text.lower()
-    assert '"127.0.0.1:${PORT:-5000}:5000"' in compose
+    assert '"0.0.0.0:${PORT:-5000}:5000"' in compose
+    assert "network link (share via WiFi)" in start
+    assert "detect_lan_ip" in start and "LAN_IP" in start
+    # Network printed before local; never localhost, never fake.
+    assert start.index("Dee network link") < start.index("Dee local link")
+    assert "not available (no LAN address found" in start
+    assert "Anyone on this WiFi can open Dee" in start
+    assert "http://localhost" not in start
     assert not (ROOT / "docker-compose.dev.yml").exists()
     assert not (ROOT / "run_stable.py").exists()
-    assert "host='127.0.0.1'" in (ROOT / "run.py").read_text()
     assert not (ROOT / "scripts" / "wifi_link.sh").exists()
-    assert not (ROOT / "app" / "services" / "wifi_link.py").exists()
-    assert not (ROOT / "app" / "static" / "js" / "wifi-link.js").exists()
 
 
 def test_start_sh_is_verbose_every_step():
@@ -252,7 +255,11 @@ def test_start_sh_is_verbose_every_step():
         "Waiting for the server to start",
         "Health check ${i}/${max_checks}",
         "identity checked",
+        "Checking this copy parses (shebang + Python compile)",
+        "git restore --source=origin/main -- start.sh app/main/routes.py",
         "Ready — open these links",
+        "Dee network link (share via WiFi)",
+        "Dee local link (this computer)",
         "http://127.0.0.1:${port}/classic",
         "hard-refresh (Ctrl+F5)",
         "FAILED at step",
@@ -347,3 +354,27 @@ def test_every_shell_script_parses_and_start_has_clean_shebang():
     first = START.read_text().splitlines()[0]
     assert first == "#!/usr/bin/env bash"
     assert "nginx" not in START.read_text().lower()
+
+
+def test_identity_check_rejects_health_ok_home_foreign():
+    # Health names PocketProRoot but home is a foreign page: refuse.
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = (json.dumps({"status": "ok", "app": "PocketProRoot"})
+                    if self.path == "/health" else "<html>Other</html>")
+            data = body.encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        def log_message(self, *a):
+            pass
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        r = run_resolver(f"check_app_identity {srv.server_address[1]}")
+        assert r.returncode != 0
+        assert "home page did not" in r.stderr
+    finally:
+        srv.shutdown()
