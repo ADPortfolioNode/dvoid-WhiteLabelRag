@@ -5,11 +5,14 @@ set -euo pipefail
 # Same pattern as the other projects: one command, persistent data
 # (named volumes are never wiped by this script), silo-safe ports.
 #
-# Usage: ./start.sh [--build] [--rebuild] [--no-build] [--test] [--nginx] [--down]
+# Usage: ./start.sh [--build] [--fresh] [--no-build] [--test] [--nginx] [--down]
 #   (default)  start the stack (cached build; builds if the image is missing)
-#   --build    forced --no-cache rebuild, then start
-#   --rebuild  cached rebuild (reuses the pip/apt layers; use after a
-#              Dockerfile change), then start
+#   --build    FAST cached rebuild (reuses apt/pip layers), then start.
+#              This is the normal live-proof command.
+#   --fresh    SLOW from-scratch --no-cache rebuild (apt+pip all over,
+#              can take 30+ minutes), then start. Only when the cached
+#              image itself is suspected broken. --no-cache = same.
+#   --rebuild  same as --build (cached)
 #   --no-build start without building (same as the default, explicit)
 #   --test     monitored startup: wait for /health and report PASS/FAIL
 #   --down     stop the stack (data is kept in the named volumes)
@@ -43,7 +46,7 @@ fail() {
     echo "" >&2
     echo "✗ FAILED at step ${STEP_NO}/${TOTAL_STEPS}: ${CURRENT_STEP}" >&2
     echo "  $1" >&2
-    echo "  Nothing else was stopped. Fix the line above, then run ./start.sh --build again in Git Bash." >&2
+    echo "  Nothing else was stopped. Fix the line above, then run ./start.sh --build (cached, fast) again in Git Bash." >&2
     exit 1
 }
 trap 'echo "" >&2; echo "✗ FAILED at step ${STEP_NO}/${TOTAL_STEPS}: ${CURRENT_STEP} (exit $?)" >&2; echo "  Nothing else was stopped. Run ./start.sh --build again in Git Bash and read the last step printed." >&2' ERR
@@ -288,36 +291,37 @@ print_success() {
 
 # --- Flags ---
 BUILD=false
-REBUILD=false
+FRESH=false
 DOWN=false
 TEST_REQUESTED=false
 NGINX=false
 
 while [ "${#}" -gt 0 ]; do
     case "$1" in
-        --build) BUILD=true; shift ;;
-        --rebuild) REBUILD=true; shift ;;
+        --build|--rebuild) BUILD=true; shift ;;
+        --fresh|--no-cache) FRESH=true; BUILD=true; shift ;;
         --no-build) BUILD=false; shift ;;
         --down) DOWN=true; shift ;;
         --test) TEST_REQUESTED=true; shift ;;
         --nginx) NGINX=true; shift ;;
         -h|--help)
-            echo "Usage: $0 [--build] [--rebuild] [--no-build] [--test] [--nginx] [--down]"
+            echo "Usage: $0 [--build] [--fresh] [--no-build] [--test] [--nginx] [--down]"
             echo "  (default)  start the stack"
-            echo "  --build    forced --no-cache rebuild, then start"
-            echo "  --rebuild  cached rebuild, then start"
+            echo "  --build    FAST cached rebuild, then start (normal command)"
+            echo "  --fresh    SLOW --no-cache rebuild from scratch, then start"
+            echo "  --rebuild  same as --build (cached)"
             echo "  --no-build start without building (default)"
             echo "  --test     monitored startup: wait for /health, report PASS/FAIL"
             echo "  --nginx    also start the nginx web proxy (its ports bump if busy)"
             echo "  --down     stop the stack (data is kept)"
             exit 0
             ;;
-        *) echo "Unknown arg: $1" >&2; echo "Usage: $0 [--build] [--rebuild] [--no-build] [--test] [--nginx] [--down]" >&2; exit 2 ;;
+        *) echo "Unknown arg: $1" >&2; echo "Usage: $0 [--build] [--fresh] [--no-build] [--test] [--nginx] [--down]" >&2; exit 2 ;;
     esac
 done
 
 step "Reading your options"
-say "Build: ${BUILD}   Rebuild: ${REBUILD}   Test: ${TEST_REQUESTED}   Down: ${DOWN}   Nginx: ${NGINX}"
+say "Build (cached): ${BUILD}   Fresh (--no-cache, slow): ${FRESH}   Test: ${TEST_REQUESTED}   Down: ${DOWN}   Nginx: ${NGINX}"
 print_pull_state
 choose_compose_command
 
@@ -339,19 +343,28 @@ probe_old_server
 # Build first, separately, so the port check below runs immediately
 # before start — a holder appearing during a long build (another
 # PocketPro starting on 5000) cannot make the check stale.
-if [ "${BUILD}" = true ]; then
-    step "Building the image from scratch (--no-cache; gives up after 30 minutes; Ctrl+C stops now)"
-    say "Docker build output follows — this is the slow part, it is not stuck while lines move."
-    if ! wlr_run_bounded 1800 compose_cmd build --no-cache; then
-        fail "Build failed or took too long. Is Docker Desktop running?"
+# BuildKit cache mounts (Dockerfile) keep apt/pip downloads between
+# builds, so even a changed layer does not re-download everything.
+export DOCKER_BUILDKIT=1
+export COMPOSE_DOCKER_CLI_BUILD=1
+if [ "${FRESH}" = true ]; then
+    step "Building the image from scratch (--fresh/--no-cache: apt+pip all over, can take 30+ minutes; Ctrl+C stops now)"
+    say "You asked for the slow from-scratch build. Normal command is ./start.sh --build (cached, fast)."
+    say "Docker build output follows — it is not stuck while lines move."
+    BUILD_START=${SECONDS}
+    if ! wlr_run_bounded 2700 compose_cmd build --no-cache; then
+        fail "Fresh build failed or took too long. Is Docker Desktop running? Try ./start.sh --build (cached) instead."
     fi
-    say "✓ Build finished."
-elif [ "${REBUILD}" = true ]; then
-    step "Rebuilding the image (cached layers reused; gives up after 15 minutes)"
+    say "✓ Fresh build finished in $((SECONDS - BUILD_START))s."
+elif [ "${BUILD}" = true ]; then
+    step "Building the image (cached layers reused — fast; gives up after 15 minutes)"
+    say "Unchanged apt/pip layers come from cache, not the network. Only changed code rebuilds."
+    say "Docker build output follows — CACHED lines mean that layer was reused, not skipped wrongly."
+    BUILD_START=${SECONDS}
     if ! wlr_run_bounded 900 compose_cmd build; then
-        fail "Build failed or took too long. Is Docker Desktop running?"
+        fail "Cached build failed or took too long. Is Docker Desktop running?"
     fi
-    say "✓ Build finished."
+    say "✓ Build finished in $((SECONDS - BUILD_START))s (cached)."
 else
     step "Build skipped (no --build) — using the existing image"
     say "If code changed, stop and run ./start.sh --build so the new code is in the image."

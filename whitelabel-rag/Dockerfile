@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # WhiteLabelRAG Production Dockerfile
 FROM python:3.11-slim
 
@@ -12,23 +13,26 @@ WORKDIR /app
 # Create non-root user for security
 RUN groupadd -r appuser && useradd -r -g appuser appuser
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
+# Install system dependencies. BuildKit cache mounts keep the apt
+# downloads between builds (even --fresh), so apt-get is not the
+# 7-minute network wait it was in Deo's 2026-12-22 timeout photo.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y \
     gcc \
     g++ \
     curl \
     git \
-    netcat-openbsd \
-    && rm -rf /var/lib/apt/lists/* \
-    && apt-get clean
+    netcat-openbsd
 
 # Copy requirements first for better caching
 COPY requirements.txt .
 
 # Install Python dependencies
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt \
-    && pip install --no-cache-dir gunicorn
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --upgrade pip \
+    && pip install -r requirements.txt \
+    && pip install gunicorn
 
 # Copy entrypoint script
 # Strip any Windows CRLF line endings at build time: a CRLF shebang
@@ -43,7 +47,7 @@ RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
 COPY . .
 
 # Create necessary directories with proper permissions
-RUN mkdir -p uploads chromadb_data logs \
+RUN mkdir -p uploads chromadb_data logs data/root-admin \
     && chown -R appuser:appuser /app \
     && chmod -R 755 /app
 
