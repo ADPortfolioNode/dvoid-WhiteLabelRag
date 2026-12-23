@@ -245,8 +245,9 @@ def test_start_sh_is_verbose_every_step():
         "OLD PocketProRoot already answering",
         "Checking Docker",
         "Checking settings (.env) — values are never printed",
-        "Building the image from scratch",
-        "✓ Build finished.",
+        "Building the image (cached layers reused",
+        "Building the image from scratch (--fresh/--no-cache",
+        "✓ Build finished in",
         "Stopping our own old containers",
         "Choosing a free port and starting the server",
         "Waiting for the server to start",
@@ -271,3 +272,30 @@ def test_start_ps1_wrapper_for_powershell():
     assert "Git Bash" in ps1
     assert "./start.sh" in ps1
     assert "FAILED" in ps1
+
+
+def test_build_is_cached_fast_fresh_is_opt_in_slow():
+    # Deo 2026-12-22 photo: ./start.sh --build forced --no-cache,
+    # apt-get alone 448s, step 6/10 timed out at 30 minutes.
+    # --build must be the FAST cached path; --no-cache only on
+    # explicit --fresh/--no-cache.
+    text = START.read_text()
+    assert "--build|--rebuild) BUILD=true" in text
+    assert "--fresh|--no-cache) FRESH=true" in text
+    cached = text.index('step "Building the image (cached layers reused')
+    fresh = text.index('step "Building the image from scratch')
+    assert "compose_cmd build --no-cache" in text[fresh:cached]
+    assert "--no-cache" not in text[cached:text.index("step \"Stopping our own", cached)]
+    assert "DOCKER_BUILDKIT=1" in text
+    assert "FAST cached rebuild" in text and "SLOW" in text
+
+
+def test_dockerfile_cache_mounts_and_dockerignore():
+    dockerfile = (ROOT / "Dockerfile").read_text()
+    assert dockerfile.startswith("# syntax=docker/dockerfile:1")
+    assert "--mount=type=cache,target=/var/cache/apt" in dockerfile
+    assert "--mount=type=cache,target=/root/.cache/pip" in dockerfile
+    assert "pip install --no-cache-dir" not in dockerfile
+    ignore = (ROOT / ".dockerignore").read_text()
+    for entry in (".env", "uploads", "chromadb_data", "__pycache__"):
+        assert entry in ignore.splitlines(), entry
