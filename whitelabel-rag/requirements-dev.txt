@@ -1,0 +1,5 @@
+# Test/dev only — NOT in the production image (boot fix 2026-12-23).
+-r requirements.txt
+pytest>=7.4.0
+pytest-flask>=1.2.0
+factory-boy>=3.3.0

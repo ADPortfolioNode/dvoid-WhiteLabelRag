@@ -1,17 +1,21 @@
-# Keep the build context small and secrets/data out of the image.
-# Without this, COPY . . shipped .env, uploads and chromadb_data
-# into every build (slow context, stale data baked in).
-.env
-.env.*
-!.env.example
-.git
-__pycache__
-*.pyc
-.pytest_cache
-uploads
-chromadb_data
-data
-logs
-tests
-*.md
+# WHITELIST build context (Deo photo 2026-12-23: 1.63GB context,
+# 17504s transferring, even with the old blacklist — a local venv /
+# model cache / data dir the blacklist did not name rode along).
+# Ignore EVERYTHING, then allow only what the image actually runs.
+# Context is now the app code (a few MB), never local state.
+*
+!app/
+!app/**
+!run.py
+!run_stable.py
+!docker-entrypoint.sh
+!requirements.txt
+!scripts/
+!scripts/**
+!docs/
+!docs/**
 !README.md
+# ...but never bytecode/caches inside the allowed trees
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/

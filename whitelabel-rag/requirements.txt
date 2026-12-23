@@ -12,7 +12,6 @@ openpyxl>=3.1.0
 striprtf>=0.0.26
 markdown>=3.5.0
 beautifulsoup4>=4.12.0
-sentence-transformers>=2.2.0
 numpy>=1.24.0
 pandas>=2.0.0
 requests>=2.31.0
@@ -22,7 +21,8 @@ gunicorn>=21.0.0
 # eventlet.monkey_patch() deadlocks the threaded worker. The app's
 # SocketIO runs in threading mode and is served by gthread, so
 # nothing in the app needs eventlet any more.
-redis>=5.0.0
-pytest>=7.4.0
-pytest-flask>=1.2.0
-factory-boy>=3.3.0
+# NOTE (2026-12-23 boot fix): sentence-transformers removed — nothing
+# in app/ imports it, and it pulled torch (~547MB wheel, 3702s pip
+# in Deo's photo). Chroma's DefaultEmbeddingFunction uses onnxruntime.
+# pytest/pytest-flask/factory-boy moved to requirements-dev.txt;
+# redis removed — nothing imports it (SocketIO threading mode).
