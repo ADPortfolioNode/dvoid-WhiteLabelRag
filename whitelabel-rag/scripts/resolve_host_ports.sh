@@ -78,7 +78,7 @@ port_state() {
     fi
 
     # Real bind test of BOTH wildcard and loopback: Compose publishes
-    # 0.0.0.0, and on Windows a bind to only one of 0.0.0.0 / 127.0.0.1
+    # 0.0.0.0 (network WiFi link primary), and on Windows a bind to only one of 0.0.0.0 / 127.0.0.1
     # can succeed while another app already holds the other — the port
     # then reads free here and Compose fails with the app stopped.
     # Both binds must pass for the port to count as free.
@@ -252,19 +252,27 @@ resolve_compose_host_ports() {
     return 0
 }
 
-# Identity check: the server answering on $1 must name itself
-# PocketProRoot in /health. Any other answer (or none) fails plainly,
-# so a foreign app on the port is never mistaken for ours.
+# Identity check: the server answering on $1 (host $2, default
+# 127.0.0.1) must name itself PocketProRoot in /health AND on the
+# home page. Any other answer (or none) fails plainly, so a foreign
+# app on the port is never mistaken for ours.
 check_app_identity() {
-    local port="$1" body
+    local port="$1" host="${2:-127.0.0.1}" body home
     if ! command -v curl >/dev/null 2>&1; then
         echo "ERROR: curl is not available, so ${WLR_APP_NAME} cannot check that the answering server is really ${WLR_APP_NAME}." >&2
         return 1
     fi
-    body=$(curl -s --connect-timeout 2 --max-time 5 "http://127.0.0.1:${port}/health" 2>/dev/null || true)
+    body=$(curl -s --connect-timeout 2 --max-time 5 "http://${host}:${port}/health" 2>/dev/null || true)
     case "$body" in
         *'"app"'*"PocketProRoot"*|*'"app": "PocketProRoot"'*)
-            return 0
+            home=$(curl -s --connect-timeout 2 --max-time 5 "http://${host}:${port}/" 2>/dev/null || true)
+            case "$home" in
+                *PocketProRoot*) return 0 ;;
+                *)
+                    echo "ERROR: /health named PocketProRoot on ${host}:${port} but the home page did not — not trusting it." >&2
+                    return 1
+                    ;;
+            esac
             ;;
         *)
             echo "ERROR: The server answering on port ${port} did not identify itself as ${WLR_APP_NAME}." >&2

@@ -24,8 +24,11 @@ set -euo pipefail
 # If port 5000 is held by another app, the host port bumps to 5001..5010
 # and the app still starts; a stale WhiteLabelRAG container is stopped
 # instead and the port is kept.
-# The app is published on 127.0.0.1 only — this computer, not the
-# local network.
+# The app is published on 0.0.0.0 and the network WiFi link is
+# printed FIRST (Deo 2026-12-23: "Links should always be for
+# network as we share via wifi"); the 127.0.0.1 local link is
+# second. Anyone on the same WiFi can open Dee — share the link
+# only on a network you trust.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
@@ -38,7 +41,7 @@ cd "$SCRIPT_DIR"
 CURRENT_STEP="starting up"
 START_SECONDS=${SECONDS}
 STEP_NO=0
-TOTAL_STEPS=10
+TOTAL_STEPS=11
 step() {
     STEP_NO=$((STEP_NO + 1)); CURRENT_STEP="$1"
     echo ""
@@ -269,6 +272,70 @@ wait_for_app() {
     done
 }
 
+# LAN IP detection (ipconfig equivalent): OS routing table /
+# hostname addresses, prefer private home-network (192.168 > 10 >
+# 172.16-31), never loopback/link-local. LAN_IP override wins when
+# it is a private IPv4. Prints nothing when no LAN address exists
+# — honest, never a fake link.
+detect_lan_ip() {
+    local py; py="$(wlr_python)"
+    [ -n "${py}" ] || return 0
+    LAN_IP="${LAN_IP:-}" wlr_run_bounded 5 "${py}" - <<'PYEOF' 2>/dev/null || true
+import os, socket
+def score(ip):
+    p = ip.split(".")
+    if len(p) != 4 or not all(x.isdigit() and 0 <= int(x) <= 255 for x in p):
+        return -1
+    a, b = int(p[0]), int(p[1])
+    if a == 192 and b == 168: return 3
+    if a == 10: return 2
+    if a == 172 and 16 <= b <= 31: return 1
+    return -1
+override = os.environ.get("LAN_IP", "")
+if override and score(override) > 0:
+    print(override); raise SystemExit
+cands = []
+try:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.connect(("8.8.8.8", 80)); cands.append(sock.getsockname()[0]); sock.close()
+except OSError:
+    pass
+try:
+    cands += socket.gethostbyname_ex(socket.gethostname())[2]
+except OSError:
+    pass
+best = max(cands, key=score, default="")
+if score(best) > 0:
+    print(best)
+PYEOF
+}
+
+# Preflight parse (Denise dojo 101, Deo 2026-12-23): two live
+# syntax deaths in one morning — start.sh empty if/fi on main and
+# routes.py broken f-string in a local merge. Catch a corrupted
+# copy HERE, plainly, before Docker spends minutes building it.
+preflight_parse() {
+    step "Checking this copy parses (shebang + Python compile)"
+    local first_line py out
+    first_line="$(head -n 1 start.sh 2>/dev/null || true)"
+    if [ "${first_line}" != "#!/usr/bin/env bash" ]; then
+        say "✗ start.sh line 1 is '${first_line}', not '#!/usr/bin/env bash' — this copy is corrupted (local merge)."
+        fail "Restore the clean files, then start again: git restore --source=origin/main -- start.sh app/main/routes.py"
+    fi
+    say "✓ start.sh shebang exact: #!/usr/bin/env bash"
+    py="$(wlr_python)"
+    if [ -z "${py}" ]; then
+        say "No working Python found here — Docker build compileall will still check every file."
+        return 0
+    fi
+    if out="$(wlr_run_bounded 60 "${py}" -m compileall -q app run.py 2>&1)"; then
+        say "✓ Every Python file compiles (compileall app + run.py)."
+    else
+        echo "${out}" >&2
+        fail "Python syntax error in this copy (named above) — corrupted local merge. Restore clean files: git restore --source=origin/main -- start.sh app/main/routes.py"
+    fi
+}
+
 print_success() {
     local port="$1"
     step "Ready — open these links"
@@ -276,7 +343,19 @@ print_success() {
     echo "✓ PocketProRoot Started Successfully"
     echo "================================================="
     echo ""
-    echo "  Dee (home):  http://127.0.0.1:${port}/"
+    # Network WiFi link PRIMARY (Deo 2026-12-23), local second.
+    local lan_ip; lan_ip="$(detect_lan_ip)"
+    if [ -n "${lan_ip}" ]; then
+        if check_app_identity "${port}" "${lan_ip}" 2>/dev/null; then
+            echo "  Dee network link (share via WiFi): http://${lan_ip}:${port}/  (verified answering as PocketProRoot)"
+        else
+            echo "  Dee network link (share via WiFi): http://${lan_ip}:${port}/  (if it does not open, allow Windows Firewall access for Docker)"
+        fi
+        echo "  Anyone on this WiFi can open Dee — share only on a network you trust."
+    else
+        echo "  Dee network link (share via WiFi): not available (no LAN address found; local link below still works)"
+    fi
+    echo "  Dee local link (this computer):    http://127.0.0.1:${port}/"
     echo "  Classic:     http://127.0.0.1:${port}/classic"
     echo "  Health:      http://127.0.0.1:${port}/health"
     echo ""
@@ -337,6 +416,7 @@ fi
 check_docker
 check_env
 probe_old_server
+preflight_parse
 
 # Build first, separately, so the port check below runs immediately
 # before start — a holder appearing during a long build (another
