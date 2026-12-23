@@ -299,7 +299,6 @@ BUILD=false
 FRESH=false
 DOWN=false
 TEST_REQUESTED=false
-NGINX=false
 
 while [ "${#}" -gt 0 ]; do
     case "$1" in
@@ -324,12 +323,9 @@ while [ "${#}" -gt 0 ]; do
 done
 
 step "Reading your options"
-say "Build (cached): ${BUILD}   Fresh (--no-cache, slow): ${FRESH}   Test: ${TEST_REQUESTED}   Down: ${DOWN}   Nginx: ${NGINX}"
+say "Build (cached): ${BUILD}   Fresh (--no-cache, slow): ${FRESH}   Test: ${TEST_REQUESTED}   Down: ${DOWN}"
 print_pull_state
 choose_compose_command
-
-if [ "${NGINX}" = true ]; then
-fi
 
 if [ "${DOWN}" = true ]; then
     step "Stopping PocketProRoot (data is kept in the named volumes)"
@@ -444,13 +440,6 @@ while :; do
             echo "Port ${PORT} is busy — using $((PORT + 1)) instead. Nothing else was stopped."
             PORT=$((PORT + 1)); export PORT; bumped=1
         fi
-        for var in NGINX_HTTP_PORT NGINX_HTTPS_PORT; do
-            val="${!var:-}"
-            if [ -n "${val}" ] && grep -q ":${val}" "${UP_LOG}"; then
-                echo "Port ${val} is busy — using $((val + 1)) instead. Nothing else was stopped."
-                export "${var}=$((val + 1))"; bumped=1
-            fi
-        done
         if [ -z "${bumped}" ]; then
             echo "A port is busy — adding one and retrying. Nothing else was stopped."
             PORT=$((PORT + 1)); export PORT
