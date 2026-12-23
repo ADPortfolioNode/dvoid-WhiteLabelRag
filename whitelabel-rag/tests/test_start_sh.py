@@ -326,3 +326,24 @@ def test_boot_fast_no_torch_smart_skip_no_rebuild_default():
     compose = (ROOT / "docker-compose.yml").read_text()
     assert "GIT_SHA: ${GIT_SHA:-unknown}" in compose
     assert "WORKERS=${WORKERS:-1}" in compose
+
+
+def test_every_shell_script_parses_and_start_has_clean_shebang():
+    # Regression 2026-12-23: complete-app batch deleted the nginx
+    # profile but left an empty `if ...; then fi` in start.sh — bash
+    # syntax error on Deo's machine, yet text-only tests passed.
+    # Every shell script must parse; start.sh line 1 exact shebang.
+    import shutil
+    bash = shutil.which("bash") or "/bin/bash"
+    scripts = sorted(
+        p for p in ROOT.rglob("*.sh")
+        if ".venv" not in p.parts and "node_modules" not in p.parts
+    )
+    assert scripts, "no shell scripts found"
+    for script in scripts:
+        r = subprocess.run([bash, "-n", str(script)],
+                           capture_output=True, text=True, timeout=30)
+        assert r.returncode == 0, f"{script}: {r.stderr}"
+    first = START.read_text().splitlines()[0]
+    assert first == "#!/usr/bin/env bash"
+    assert "nginx" not in START.read_text().lower()
