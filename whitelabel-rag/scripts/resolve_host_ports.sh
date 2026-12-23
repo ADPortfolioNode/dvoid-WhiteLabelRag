@@ -88,8 +88,8 @@ port_state() {
         wlr_run_bounded 5 "$py" - "$port" <<'PYEOF' 2>/dev/null
 import socket, sys, errno
 port = int(sys.argv[1])
-for host in ("0.0.0.0", "127.0.0.1"):
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+for host in ("0.0.0.0", "127.0.0.1", "::1"):
+    s = socket.socket(socket.AF_INET6 if ':' in host else socket.AF_INET, socket.SOCK_STREAM)
     try:
         s.bind((host, port))
     except OSError as e:
@@ -115,7 +115,7 @@ PYEOF
         MINGW*|MSYS*|CYGWIN*)
             if command -v powershell.exe >/dev/null 2>&1; then
                 if wlr_run_bounded 10 powershell.exe -NoProfile -NonInteractive -Command \
-                    "try { foreach (\$a in @('0.0.0.0','127.0.0.1')) { \$l=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Parse(\$a),${port}); \$l.Start(); \$l.Stop() }; exit 1 } catch { exit 0 }" \
+                    "try { foreach (\$a in @('0.0.0.0','127.0.0.1','::1')) { \$l=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Parse(\$a),${port}); \$l.Start(); \$l.Stop() }; exit 1 } catch { exit 0 }" \
                     >/dev/null 2>&1; then
                     echo "busy"
                 else
@@ -195,7 +195,7 @@ resolve_compose_host_port() {
     fi
 
     while [ "$tries" -le 10 ]; do
-        echo "  Checking port ${port} for ${label} (bind-test wildcard + loopback)..." >&2
+        echo "  Checking port ${port} for ${label} (bind-test wildcard + 127.0.0.1 + ::1)..." >&2
         state="$(port_state "$port")"
         case "$state" in
             free)
@@ -249,14 +249,6 @@ resolve_compose_host_port() {
 resolve_compose_host_ports() {
     WLR_RESERVED_PORTS=""  # fresh each pass; start.sh resolves twice
     resolve_compose_host_port PORT 5000 "the app" || return 1
-    # Nginx profile ports resolve only when nginx is requested, so a
-    # plain start never touches 80/443.
-    case ",${COMPOSE_PROFILES:-}," in
-        *,nginx,*)
-            resolve_compose_host_port NGINX_HTTP_PORT 80 "the web proxy (http)" || return 1
-            resolve_compose_host_port NGINX_HTTPS_PORT 443 "the web proxy (https)" || return 1
-            ;;
-    esac
     return 0
 }
 

@@ -5,7 +5,7 @@ set -euo pipefail
 # Same pattern as the other projects: one command, persistent data
 # (named volumes are never wiped by this script), silo-safe ports.
 #
-# Usage: ./start.sh [--build] [--fresh] [--no-build] [--test] [--nginx] [--down]
+# Usage: ./start.sh [--build] [--fresh] [--no-build] [--test] [--down]
 #   (default)  start WITHOUT rebuilding — seconds, not hours. This is
 #              the normal command once the image exists.
 #   --build    rebuild only if the code changed since the image was
@@ -201,12 +201,12 @@ check_env() {
     case "${GOOGLE_API_KEY:-}" in your-*|*-here|*placeholder*|*changeme*) GOOGLE_API_KEY="" ;; esac
     case "${GROQ_API_KEY:-}" in your-*|*-here|*placeholder*|*changeme*) GROQ_API_KEY="" ;; esac
     if [ -z "${GEMINI_API_KEY:-}" ] && [ -z "${GOOGLE_API_KEY:-}" ] && [ -z "${GROQ_API_KEY:-}" ] && [ -z "${OLLAMA_ENABLED:-}" ]; then
-        echo "ERROR: No LLM configured (placeholder keys do not count)." >&2
-        echo "Add a real key to whitelabel-rag/.env (never share it):" >&2
+        say "⚠ No LLM configured yet (placeholder keys do not count) — starting anyway; Dee will guide setup."
+        say "Add a real key to whitelabel-rag/.env when ready (never share it):"
         echo "       GEMINI_API_KEY=<your key>   # https://aistudio.google.com/app/apikey" >&2
         echo "  or   GROQ_API_KEY=<your key>" >&2
         echo "  or   OLLAMA_ENABLED=1" >&2
-        exit 1
+        return 0
     fi
     say "✓ LLM key source: $([ -n "${GEMINI_API_KEY:-}" ] && echo GEMINI_API_KEY || ([ -n "${GOOGLE_API_KEY:-}" ] && echo GOOGLE_API_KEY || ([ -n "${GROQ_API_KEY:-}" ] && echo GROQ_API_KEY || echo OLLAMA_ENABLED))) (value not shown)"
 }
@@ -308,20 +308,18 @@ while [ "${#}" -gt 0 ]; do
         --no-build) BUILD=false; shift ;;
         --down) DOWN=true; shift ;;
         --test) TEST_REQUESTED=true; shift ;;
-        --nginx) NGINX=true; shift ;;
         -h|--help)
-            echo "Usage: $0 [--build] [--fresh] [--no-build] [--test] [--nginx] [--down]"
+            echo "Usage: $0 [--build] [--fresh] [--no-build] [--test] [--down]"
             echo "  (default)  start WITHOUT rebuilding (normal command, seconds)"
             echo "  --build    rebuild only if code changed since the image was built, then start"
             echo "  --fresh    SLOW --no-cache rebuild from scratch, then start"
             echo "  --rebuild  same as --build (cached)"
             echo "  --no-build start without building (default)"
             echo "  --test     monitored startup: wait for /health, report PASS/FAIL"
-            echo "  --nginx    also start the nginx web proxy (its ports bump if busy)"
             echo "  --down     stop the stack (data is kept)"
             exit 0
             ;;
-        *) echo "Unknown arg: $1" >&2; echo "Usage: $0 [--build] [--fresh] [--no-build] [--test] [--nginx] [--down]" >&2; exit 2 ;;
+        *) echo "Unknown arg: $1" >&2; echo "Usage: $0 [--build] [--fresh] [--no-build] [--test] [--down]" >&2; exit 2 ;;
     esac
 done
 
@@ -331,7 +329,6 @@ print_pull_state
 choose_compose_command
 
 if [ "${NGINX}" = true ]; then
-    export COMPOSE_PROFILES="${COMPOSE_PROFILES:+${COMPOSE_PROFILES},}nginx"
 fi
 
 if [ "${DOWN}" = true ]; then

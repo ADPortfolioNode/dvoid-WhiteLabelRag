@@ -1,0 +1,70 @@
+"""ADD-proof pillar logic (Deo 2026-12-23): ease of use priority,
+less is more, form follows function. Not a separate card: Dee embeds
+one next step, resume and park-a-thought in the chat itself.
+State persists in data/root-admin (named volume) so distraction,
+reload or reboot loses nothing. Goal completion = completed/started,
+dynamic counts, honest unknown when none started."""
+import json, os, time
+
+def _path(data_dir=None):
+    d = data_dir or os.environ.get("ROOT_ADMIN_DATA", os.path.join(os.getcwd(), "data", "root-admin"))
+    return os.path.join(d, "dee-focus.json")
+
+def load(data_dir=None):
+    try:
+        with open(_path(data_dir), encoding="utf-8") as f:
+            s = json.load(f)
+        if isinstance(s, dict):
+            return {**blank(), **s}
+    except Exception:
+        pass
+    return blank()
+
+def blank():
+    return {"goal": "", "last_action": "", "next_step": "", "parked": [],
+            "goals_started": 0, "goals_completed": 0, "updated_at": None}
+
+def save(state, data_dir=None):
+    path = _path(data_dir)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    state["updated_at"] = time.time()
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f)
+    os.replace(tmp, path)
+    return state
+
+def record(goal, last_action, next_step, completed=False, data_dir=None):
+    s = load(data_dir)
+    if goal and goal != s.get("goal"):
+        s["goals_started"] = int(s.get("goals_started") or 0) + 1
+    if completed and goal and s.get("goal") == goal and s.get("next_step"):
+        s["goals_completed"] = int(s.get("goals_completed") or 0) + 1
+    s.update(goal=goal or s.get("goal", ""), last_action=last_action or "",
+             next_step="" if completed else (next_step or ""))
+    return save(s, data_dir)
+
+def park(thought, data_dir=None):
+    s = load(data_dir)
+    thought = str(thought or "").strip()
+    if thought:
+        s["parked"] = (s.get("parked") or []) + [thought]
+    return save(s, data_dir)
+
+def goal_completion(state=None, data_dir=None):
+    s = state or load(data_dir)
+    started, done = int(s.get("goals_started") or 0), int(s.get("goals_completed") or 0)
+    return {"goals_started": started, "goals_completed": done,
+            "percent": round(100 * done / started) if started else None,
+            "plain": (f"{done} of {started} goals completed ({round(100*done/started)}%)."
+                      if started else "No goals started yet — completion unknown, not faked.")}
+
+def where_am_i(data_dir=None):
+    s = load(data_dir)
+    if not s.get("goal"):
+        return ("You're with me on the main thread, Deo. Nothing is "
+                "half-finished. Next, just this: tell me one goal.")
+    last = f"Last thing: {s['last_action']}. " if s.get("last_action") else ""
+    nxt = s.get("next_step") or "tell me the follow-up"
+    return (f"Welcome back. {last}You were on: {s['goal']}. "
+            f"Next, just this: {nxt}. {goal_completion(s)['plain']}")

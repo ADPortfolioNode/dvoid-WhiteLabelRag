@@ -142,13 +142,13 @@ def test_health_endpoint_identifies_app(app):
     assert data["app"] == "PocketProRoot"
 
 
-def test_compose_project_pinned_and_nginx_ports_parameterized():
+def test_compose_project_pinned_no_broken_nginx_door():
+    # Complete-app batch: nginx profile mounted missing nginx/ conf —
+    # a broken door. Deleted; loopback-only single service remains.
     text = COMPOSE.read_text()
     assert text.startswith("name: pocketproroot")
-    assert "${NGINX_HTTP_PORT:-80}:80" in text
-    assert "${NGINX_HTTPS_PORT:-443}:443" in text
-    assert '"80:80"' not in text
-    assert '"443:443"' not in text
+    assert "nginx" not in text.lower()
+    assert "root_admin_data:/app/data/root-admin" in text
 
 
 def test_start_sh_never_removes_orphans_or_sources_env():
@@ -204,7 +204,7 @@ def test_start_sh_port_standard_shape():
     start = START.read_text()
     resolver = RESOLVER.read_text()
     # Both binds probed; stub-safe proven Python; bounded waits.
-    assert 'for host in ("0.0.0.0", "127.0.0.1")' in resolver
+    assert 'for host in ("0.0.0.0", "127.0.0.1", "::1")' in resolver
     assert "for cand in py python python3" in resolver
     assert "wlr_run_bounded" in resolver and "wlr_run_bounded" in start
     # Build separate, before the final resolve; re-resolve before up.
@@ -218,14 +218,13 @@ def test_localhost_only_no_wifi_links():
     # WiFi/LAN links removed (Deo 2026-12-19): localhost only.
     start = START.read_text()
     compose = COMPOSE.read_text()
-    dev = (ROOT / "docker-compose.dev.yml").read_text()
-    for text in (start, compose, dev):
+    for text in (start, compose):
         assert "wifi" not in text.lower()
         assert "lan_ip" not in text.lower()
     assert '"127.0.0.1:${PORT:-5000}:5000"' in compose
-    assert '"127.0.0.1:${PORT:-5000}:5000"' in dev
+    assert not (ROOT / "docker-compose.dev.yml").exists()
+    assert not (ROOT / "run_stable.py").exists()
     assert "host='127.0.0.1'" in (ROOT / "run.py").read_text()
-    assert "host='127.0.0.1'" in (ROOT / "run_stable.py").read_text()
     assert not (ROOT / "scripts" / "wifi_link.sh").exists()
     assert not (ROOT / "app" / "services" / "wifi_link.py").exists()
     assert not (ROOT / "app" / "static" / "js" / "wifi-link.js").exists()
@@ -322,8 +321,8 @@ def test_boot_fast_no_torch_smart_skip_no_rebuild_default():
     assert "org.opencontainers.image.revision" in text
     dockerfile = (ROOT / "Dockerfile").read_text()
     assert "ARG GIT_SHA" in dockerfile
-    assert "ENV WORKERS=2" in dockerfile
+    assert "ENV WORKERS=1" in dockerfile
     assert "--no-install-recommends" in dockerfile
     compose = (ROOT / "docker-compose.yml").read_text()
     assert "GIT_SHA: ${GIT_SHA:-unknown}" in compose
-    assert "WORKERS=${WORKERS:-2}" in compose
+    assert "WORKERS=${WORKERS:-1}" in compose

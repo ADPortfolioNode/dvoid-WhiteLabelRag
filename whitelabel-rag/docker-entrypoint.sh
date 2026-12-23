@@ -41,7 +41,7 @@ manage_docker() {
             ;;
         run)
             if [ "$SHOW_STATUS_MESSAGES" = "true" ]; then
-                echo "🚀 Starting WhiteLabelRAG..."
+                echo "🚀 Starting PocketProRoot..."
             fi
             # Continue with normal startup
             ;;
@@ -93,17 +93,9 @@ wait_for_service() {
     fi
 }
 
-# Wait for Redis if configured
-if [ -n "$REDIS_URL" ]; then
-    REDIS_HOST=$(echo $REDIS_URL | cut -d'/' -f3 | cut -d':' -f1)
-    REDIS_PORT=$(echo $REDIS_URL | cut -d'/' -f3 | cut -d':' -f2)
-    wait_for_service "$REDIS_HOST" "$REDIS_PORT" "Redis"
-fi
-
 # Validate required environment variables
 if [ -z "${GEMINI_API_KEY:-}" ] && [ -z "${GOOGLE_API_KEY:-}" ] && [ -z "${GROQ_API_KEY:-}" ] && [ -z "${OLLAMA_ENABLED:-}" ]; then
-    echo "❌ Error: No LLM configured: set GEMINI_API_KEY (or GOOGLE_API_KEY), GROQ_API_KEY, or OLLAMA_ENABLED=1"
-    exit 1
+    echo "⚠ No LLM configured yet — starting anyway; Dee will guide setup. Set GEMINI_API_KEY (or GOOGLE_API_KEY), GROQ_API_KEY, or OLLAMA_ENABLED=1 in .env"
 fi
 
 # Generate SECRET_KEY if not provided
@@ -111,17 +103,24 @@ if [ -z "$SECRET_KEY" ]; then
     if [ "$SHOW_STATUS_MESSAGES" = "true" ]; then
         echo "🔑 Generating SECRET_KEY..."
     fi
-    export SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(32))")
+    mkdir -p /app/data/root-admin
+    if [ -f /app/data/root-admin/secret-key ]; then
+        export SECRET_KEY=$(cat /app/data/root-admin/secret-key)
+    else
+        export SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(32))")
+        printf '%s' "$SECRET_KEY" > /app/data/root-admin/secret-key
+        chmod 600 /app/data/root-admin/secret-key
+    fi
 fi
 
 # Create necessary directories
 if [ "$SHOW_STATUS_MESSAGES" = "true" ]; then
     echo "📁 Creating directories..."
 fi
-mkdir -p /app/uploads /app/chromadb_data /app/logs
+mkdir -p /app/uploads /app/chromadb_data /app/data/root-admin
 
 # Set proper permissions
-chmod 755 /app/uploads /app/chromadb_data /app/logs
+chmod 755 /app/uploads /app/chromadb_data /app/data/root-admin
 
 # Run database migrations or setup if needed
 if [ "$SHOW_STATUS_MESSAGES" = "true" ]; then
@@ -166,7 +165,7 @@ else
     fi
     
     # Default values
-    WORKERS=${WORKERS:-4}
+    WORKERS=${WORKERS:-1}
     THREADS=${THREADS:-4}
     TIMEOUT=${TIMEOUT:-120}
     KEEPALIVE=${KEEPALIVE:-2}
@@ -175,7 +174,7 @@ else
     if [ "$1" = 'gunicorn' ]; then
         if [ "$SHOW_STATUS_MESSAGES" = "true" ]; then
             echo "🦄 Starting Gunicorn..."
-            echo "🔧 Workers: ${WORKERS:-4}"
+            echo "🔧 Workers: ${WORKERS:-1}"
             echo "🧵 Threads per worker: ${THREADS:-4}"
             echo "⏱️ Timeout: ${TIMEOUT:-120}"
             echo "🔗 Keep-Alive: ${KEEPALIVE:-2}"
@@ -196,6 +195,7 @@ else
             --keep-alive "$KEEPALIVE" \
             --bind "$BIND" \
             --worker-class gthread \
+            --access-logfile - --error-logfile - --capture-output \
             "$FLASK_APP"
     fi
 fi

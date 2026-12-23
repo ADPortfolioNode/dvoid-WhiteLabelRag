@@ -188,7 +188,7 @@ def concierge_talk():
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status'],
                         'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', '')})
+                        'inference': task.get('inference', ''), 'next_step': task.get('next_step', 'tell me the follow-up')})
     if 'init' in low and 'scan' in low:
         ask = _init_scan().prompt()
         reply = ask['plain']
@@ -209,7 +209,7 @@ def concierge_talk():
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status'],
                         'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', '')})
+                        'inference': task.get('inference', ''), 'next_step': task.get('next_step', 'tell me the follow-up')})
     from app.services.concierge_orchestrator import infer_next
     inference = infer_next(text)
     if 'I infer' not in reply:
@@ -219,7 +219,7 @@ def concierge_talk():
     return jsonify({'emotion': emo, 'thread_id': thread['thread_id'], 'steps': steps,
                     'reply': reply, 'app': 'DeoistHost (Dee)',
                     'page': d.get('page', '/'),
-                    'always_infers': True, 'inference': inference})
+                    'always_infers': True, 'inference': inference, 'next_step': 'tell me the follow-up'})
 
 # --- DeoistHost (Dee) orchestrator: routing, timeline, files, run, search ---
 @main_bp.route('/api/concierge/capabilities', methods=['GET'])
@@ -328,7 +328,7 @@ def concierge_task_events(task_id):
             seen = len(task['steps'])
             yield f"event: progress\ndata: {_json.dumps({'progress': task['progress'], 'status': task['status'],
                         'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', '')})}\n\n"
+                        'inference': task.get('inference', ''), 'next_step': task.get('next_step', 'tell me the follow-up')})}\n\n"
             if task['status'] in ('done', 'blocked'):
                 yield f"event: done\ndata: {_json.dumps(task)}\n\n"; return
             _time.sleep(0.5)

@@ -10,13 +10,13 @@ REQUIRED = {"orchestrator-workers", "routing", "prompt-chaining",
             "human-in-the-loop", "guardrails", "observability",
             "state-machine", "event-driven", "adapter", "facade",
             "strategy-chain", "command-memento", "composite",
-            "circuit-breaker", "separation-of-concerns"}
+            "circuit-breaker", "separation-of-concerns", "add-proof"}
 
 
 def test_pillars_cover_standard_patterns_with_real_homes():
     assert REQUIRED <= set(pillar_ids())
     for p in PILLARS:
-        assert p["family"] in ("agentic", "structural", "reliability")
+        assert p["family"] in ("agentic", "structural", "reliability", "ease")
         assert p["where"] and p["timeline"] and p["guardrail"]
     payload = pillars_payload()
     assert payload["count"] == len(PILLARS)  # dynamic, never hardcoded
