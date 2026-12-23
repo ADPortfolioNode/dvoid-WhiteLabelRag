@@ -10,7 +10,7 @@ and the concierge infers in RAG-like operation blending information
 for accuracy. A pillar with no real home here is not listed.
 """
 
-# family: agentic | structural | reliability
+# family: agentic | structural | reliability | ease
 PILLARS = [
     {"id": "orchestrator-workers", "name": "Orchestrator-Workers",
      "family": "agentic",
@@ -117,6 +117,11 @@ PILLARS = [
      "where": "Concierge brain, server body, frontend face, API nerves; information consumed and digested, then action + inference.",
      "timeline": "Face speaks, nerves carry, body acts, brain infers — each visible as its own node kind.",
      "guardrail": "Zero-role or silent concierge, or a page bypassing the brain, blocks HAPPY/merge."},
+    {"id": "add-proof", "name": "ADD-proof (ease of use priority)",
+     "family": "ease",
+     "where": "Build philosophy in every workflow/page/reply, never a separate card: one obvious next step embedded in Dee's chat, where-am-I/resume, park a thought, completed collapsed, secondary tools collapsed. Less is more; form follows function.",
+     "timeline": "Reply carries exactly one next step; awaiting-confirm resumes on confirm/yes by type, voice or tap.",
+     "guardrail": "Keep workflows simple to increase completion of goal; judged by goal completion (completed/started, dynamic). A separate ADD card, wall of choices, or dead control is a regression."},
 ]
 
 AREAS = ("root", "dee", "timeline", "clones", "search", "files", "apps")
@@ -130,7 +135,7 @@ def pillar_ids():
 def pillars_for_action(action):
     """Tag a timeline step with the pillars it exercises."""
     low = str(action or "").lower()
-    tags = ["observability", "state-machine"]
+    tags = ["observability", "state-machine", "add-proof"]
     if any(w in low for w in ("route", "concierge", "ask ")):
         tags += ["routing", "adapter"]
     if any(w in low for w in ("search", "trends", "resource", "follow")):

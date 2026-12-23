@@ -15,12 +15,12 @@ $bash = @(
 ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if (-not $bash) {
   Write-Host "  FAILED: Git Bash not found. Install Git for Windows, or open Git Bash"
-  Write-Host "  in this folder and run:  ./start.sh --build"
+  Write-Host "  in this folder and run:  ./start.sh"
   exit 1
 }
 Write-Host "  Git Bash: $bash"
 $argsLine = ($args -join " ")
-if (-not $argsLine) { $argsLine = "--build" }
+if (-not $argsLine) { $argsLine = "" }
 Write-Host "  Running: ./start.sh $argsLine"
 Write-Host "  Every step will print below. No output = it did not start."
 & $bash -lc "cd '$($PSScriptRoot -replace '\\','/')' && ./start.sh $argsLine"

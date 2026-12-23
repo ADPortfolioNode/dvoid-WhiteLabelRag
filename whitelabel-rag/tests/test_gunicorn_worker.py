@@ -50,8 +50,10 @@ def test_requirements_and_dockerfile_have_no_eventlet():
     ), "eventlet must not be a requirement"
     dockerfile = _read("Dockerfile")
     assert "gunicorn eventlet" not in dockerfile
-    # pip cache mount replaces --no-cache-dir (build-timeout fix)
-    assert "pip install --prefer-binary gunicorn" in dockerfile
+    # pip cache mount replaces --no-cache-dir; gunicorn comes from
+    # requirements only (duplicate install deleted, less is more)
+    assert "pip install --prefer-binary -r requirements.txt" in dockerfile
+    assert any(l.startswith("gunicorn") for l in req.splitlines())
     assert "--mount=type=cache,target=/root/.cache/pip" in dockerfile
     assert "ENV THREADS=4" in dockerfile
 

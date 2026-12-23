@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
-# WhiteLabelRAG Production Dockerfile
+# PocketProRoot Production Dockerfile
 FROM python:3.11-slim
 
 # Set metadata
-LABEL maintainer="WhiteLabelRAG Team"
-LABEL description="Production-ready WhiteLabelRAG application"
+LABEL maintainer="PocketProRoot"
+LABEL description="PocketProRoot — Dee (DeoistHost) concierge"
 LABEL version="1.0.0"
 
 # Set working directory
@@ -30,8 +30,7 @@ COPY requirements.txt .
 
 # Install Python dependencies
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --prefer-binary -r requirements.txt \
-    && pip install --prefer-binary gunicorn
+    pip install --prefer-binary -r requirements.txt
 
 # Copy entrypoint script
 # Strip any Windows CRLF line endings at build time: a CRLF shebang
@@ -47,12 +46,10 @@ RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
 # context from Deo's machine; whitelist .dockerignore + explicit
 # COPY keeps the context to the app code, a few MB.)
 COPY app ./app
-COPY run.py run_stable.py ./
-COPY scripts ./scripts
-COPY docs ./docs
+COPY run.py ./
 
 # Create necessary directories with proper permissions
-RUN mkdir -p uploads chromadb_data logs data/root-admin \
+RUN mkdir -p uploads chromadb_data data/root-admin \
     && chown -R appuser:appuser /app \
     && chmod -R 755 /app
 
@@ -61,7 +58,7 @@ ENV PYTHONPATH=/app
 ENV FLASK_APP=run.py
 ENV FLASK_ENV=production
 ENV PYTHONUNBUFFERED=1
-ENV WORKERS=2
+ENV WORKERS=1
 ENV THREADS=4
 ENV TIMEOUT=120
 ENV KEEPALIVE=2

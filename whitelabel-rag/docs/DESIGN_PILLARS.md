@@ -106,3 +106,8 @@ Industry-standard agentic + structural design patterns, mapped where they apply 
 - Where: Concierge brain, server body, frontend face, API nerves; information consumed and digested, then action + inference.
 - Timeline: Face speaks, nerves carry, body acts, brain infers — each visible as its own node kind.
 - Guardrail: Zero-role or silent concierge, or a page bypassing the brain, blocks HAPPY/merge.
+
+## ADD-proof (ease)
+- Where: Build philosophy in every workflow/page/reply, never a separate card: one obvious next step embedded in Dee's chat, where-am-I/resume, park a thought, completed collapsed, secondary tools collapsed. Less is more; form follows function.
+- Timeline: Reply carries exactly one next step; awaiting-confirm resumes on confirm/yes by type, voice or tap.
+- Guardrail: Keep workflows simple to increase completion of goal; judged by goal completion (completed/started, dynamic). A separate ADD card, wall of choices, or dead control is a regression.

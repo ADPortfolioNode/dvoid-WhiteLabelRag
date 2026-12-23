@@ -7,7 +7,6 @@
 !app/
 !app/**
 !run.py
-!run_stable.py
 !docker-entrypoint.sh
 !requirements.txt
 !scripts/

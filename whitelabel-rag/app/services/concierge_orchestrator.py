@@ -51,6 +51,8 @@ HOME_WIFI_IP = "192.168.1.169"  # recorded home dev WiFi, Deo 2026-12-19
 
 def route_app(text):
     low = str(text).lower()
+    if "flip score" in low or "real estate" in low:
+        return "PocketProRE"
     for app, words in CAPABILITY_ROUTES:
         if any(w in low for w in words):
             return app
@@ -175,6 +177,8 @@ class Orchestrator:
         self.admin, self.comms, self.http, self.llm = admin, comms, http, llm
         self.fetcher = fetcher or self._fetch
         self.tasks = {}
+        self.pending_confirm = None
+        self.history = []
 
     # --- timeline -------------------------------------------------
     def new_task(self, title):
@@ -270,9 +274,20 @@ class Orchestrator:
         inference = infer_next(task.get("title", ""), app=app, ok=ok)
         if "I infer" not in reply:
             reply = reply.rstrip() + "\n\n" + inference
+        nxt = ("tell me the follow-up" if ok else
+               "take the one step named above, then ask me again")
         task.update(reply=reply, app=app, status="done" if ok else "blocked",
                     progress=100 if ok else task["progress"],
-                    always_infers=True, inference=inference)
+                    always_infers=True, inference=inference, next_step=nxt)
+        try:
+            from app.services.focus import record
+            record(task.get("title", ""), reply.split("\n")[0][:160], nxt,
+                   completed=bool(ok))
+        except Exception:
+            pass
+        self.history = (self.history + [
+            {"role": "user", "text": task.get("title", "")},
+            {"role": "dee", "text": reply[:500]}])[-12:]
         self.comms.message(task["thread_id"], app, reply)
         return task
 
@@ -441,9 +456,17 @@ class Orchestrator:
     # backup snapshot + pillars ledger + undo on every change.
     def _await_confirm(self, task, reply, confirm):
         inf = infer_next(task.get("title", ""), ok=False)
+        self.pending_confirm = confirm
         task.update(status="awaiting-confirm", confirm=confirm,
                     reply=reply + "\n\n" + inf,
-                    always_infers=True, inference=inf)
+                    always_infers=True, inference=inf,
+                    next_step="say confirm, or tap Confirm — just that one thing")
+        try:
+            from app.services.focus import record
+            record(task.get("title", ""), "plan shown, awaiting confirm",
+                   task["next_step"])
+        except Exception:
+            pass
         self.comms.message(task["thread_id"], "DeoistHost (Dee)", task["reply"])
         return task
 
@@ -468,7 +491,7 @@ class Orchestrator:
                 f"in {plan['project']}' and I will do it — nothing "
                 "touched yet.",
                 {"action": action, "project": plan["project"],
-                 "path": rel_path})
+                 "path": rel_path, "content": content})
         try:
             r = (self.admin.delete(project, rel_path, confirmed=True)
                  if action == "delete" else
@@ -600,6 +623,55 @@ class Orchestrator:
         task = self.new_task(text)
         self.step(task, "DeoistHost (Dee)", f"heard: {text}", "done", 10)
         low = text.lower()
+        # ADD-proof: one confirm resumes by type/voice/tap; where/park
+        # recover focus in one plain sentence. Less is more.
+        if re.fullmatch(r"(confirm|yes|yes please|do it|go ahead|confirm start|confirm scan)", low.strip(" .!")):
+            pend, self.pending_confirm = self.pending_confirm, None
+            if not pend:
+                return self.finish(task, "Nothing is waiting on a confirm, Deo. "
+                                   "Next, just this: tell me one goal.")
+            if pend.get("action") == "start":
+                return self.start_app(pend["app"], confirmed=True)
+            if pend.get("action") == "fill":
+                return self.fill_document_from_search(
+                    task, pend["query"], pend["project"], pend["path"],
+                    confirmed=True)
+            return self.file_op(task, pend["action"], pend["project"],
+                                pend["path"], pend.get("content", ""),
+                                confirmed=True)
+        if low.strip(" ?.!") in ("where am i", "what was i doing", "i'm lost",
+                                 "im lost", "lost", "resume", "what's next",
+                                 "whats next", "next step"):
+            from app.services.focus import where_am_i
+            return self.finish(task, where_am_i())
+        m = re.match(r"(?:park|note)[: ]\s*(.+)$", text, re.I)
+        if m:
+            from app.services.focus import park, where_am_i
+            park(m.group(1))
+            return self.finish(task, f"Parked: {m.group(1).strip()} — saved, "
+                               f"not lost. {where_am_i()}")
+        if low.strip(" ?.!") in ("parked", "parked thoughts", "parking lot"):
+            from app.services.focus import load
+            items = load().get("parked") or []
+            return self.finish(task, ("Parked thoughts: " + "; ".join(items))
+                               if items else "Nothing parked, Deo. Clear head, main thread.")
+        # Dee reaches her own functions from chat (typed=voice=tap).
+        m = re.match(r"list files(?: in (\w+))?$", low.strip(" ."))
+        if m:
+            try:
+                r = self.list_files(m.group(1) or "PocketProRoot", ".")
+                return self.finish(task, r["plain"] + " " + ", ".join(r["files"][:40]))
+            except Exception as e:
+                return self.finish(task, f"List refused plainly: {e}", ok=False)
+        m = re.match(r"read file (\S+)(?: in (\w+))?$", text, re.I)
+        if m:
+            try:
+                r = self.read_file(m.group(2) or "PocketProRoot", m.group(1))
+                return self.finish(task, r["plain"] + "\n" + r["content"][:3000])
+            except Exception as e:
+                return self.finish(task, f"Read refused plainly: {e}", ok=False)
+        if low.strip(" .") in ("run git status", "git status"):
+            return self.run(task, "PocketProRoot", ["git", "status", "--short"])
         # Local files + fill-from-search, straight from chat (main IO).
         confirmed = bool(re.search(r"\bconfirm\b", low))
         m = re.match(r"(?:confirm\s+)?search(?:\s+online)?(?:\s+for)?\s+(.+?)\s+and\s+"
@@ -695,12 +767,17 @@ class Orchestrator:
         # attributed to the rung that answered. No key -> honest setup.
         self.step(task, "DeoistHost (Dee)", "asking LLM chain (Gemini → Groq → Ollama)", "running", 40)
         try:
+            prompt = text
+            if self.history:
+                prompt = ("Recent conversation (oldest first):\n" +
+                          "\n".join(f"{h['role']}: {h['text']}" for h in self.history[-6:]) +
+                          f"\nuser: {text}")
             if self.llm is not None:
-                text_out, provider = self.llm(text)
+                text_out, provider = self.llm(prompt)
             else:
                 from app.services.chain_llm import ChainLLM
                 text_out, provider = ChainLLM.generate(
-                    text, system_prompt=DEE_SYSTEM_PROMPT, task="general")
+                    prompt, system_prompt=DEE_SYSTEM_PROMPT, task="general")
         except Exception as exc:
             text_out, provider = None, None
             self.step(task, "DeoistHost (Dee)", f"LLM chain error: {exc}", "done", 60)
@@ -739,8 +816,10 @@ class Orchestrator:
                     {"name": app, "path": f"D:/2026build/{app}"})
         self.step(task, "DeoistHost (Dee)", f"plan start {app}: {' '.join(START_COMMAND)} in {proj['path']}",
                   "done", 40)
+        self.pending_confirm = {"action": "start", "app": app}
         task.update(status="awaiting-confirm", confirm={"action": "start", "app": app,
-                    "command": START_COMMAND, "cwd": proj["path"]})
+                    "command": START_COMMAND, "cwd": proj["path"]},
+                    next_step="say confirm, or tap Confirm start — just that one thing")
         reply = (f"Ready to start {app}: Git Bash, cd \"{proj['path']}\", ./start.sh --build. "
                  "Say 'confirm start' or tap Confirm start — nothing runs without your confirm.")
         task.update(reply=reply + "\n\n" + infer_next(f"start {app}"),
