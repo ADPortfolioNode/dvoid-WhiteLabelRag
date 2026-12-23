@@ -378,3 +378,20 @@ def test_identity_check_rejects_health_ok_home_foreign():
         assert "home page did not" in r.stderr
     finally:
         srv.shutdown()
+
+
+def test_diverged_copy_refused_and_network_links_complete():
+    # Deo live: local copy ahead 14 + behind main booted corrupted
+    # files. Diverged must fail plainly before build; ahead warns.
+    text = START.read_text()
+    assert "diverged (ahead ${ahead}, behind ${behind})" in text
+    assert "starting local commits, not main" in text
+    assert 'print_pull_state "${DOWN}"' in text
+    assert "Classic network: http://${lan_ip}:${port}/classic" in text
+    assert "Health network:  http://${lan_ip}:${port}/health" in text
+    assert "ipconfig.exe" in text and "WSL" in text
+    readme = (ROOT / "README.md").read_text()
+    assert readme.index("network WiFi link first") < readme.index("127.0.0.1 local link is")
+    assert "Diverged / corrupted copy" in readme
+    ps1 = (ROOT / "start.ps1").read_text()
+    assert 'cd "$1" && shift' in ps1 and './start.sh "$@"' in ps1

@@ -19,11 +19,11 @@ if (-not $bash) {
   exit 1
 }
 Write-Host "  Git Bash: $bash"
-$argsLine = ($args -join " ")
-if (-not $argsLine) { $argsLine = "" }
-Write-Host "  Running: ./start.sh $argsLine"
+Write-Host "  Running: ./start.sh $($args -join ' ')"
 Write-Host "  Every step will print below. No output = it did not start."
-& $bash -lc "cd '$($PSScriptRoot -replace '\\','/')' && ./start.sh $argsLine"
+# Pass folder/args as separate arguments — paths with spaces or
+# apostrophes must not break or inject into the bash command.
+& $bash -lc 'cd "$1" && shift && ./start.sh "$@"' -- $PSScriptRoot @args
 $code = $LASTEXITCODE
 if ($code -ne 0) {
   Write-Host "  FAILED: start.sh exited with code $code. Read the last [step] line above."
