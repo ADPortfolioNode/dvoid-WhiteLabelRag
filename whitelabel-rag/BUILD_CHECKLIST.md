@@ -51,3 +51,42 @@ Stray `c` on line 1 is local-only (main shebang clean, verified).
       ./start.sh --build once, then ./start.sh)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 5/8 = 63% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot routes-syntax guard batch — checklist
+Base: main 831176bb (PR #48 start-syntax, verified live 2026-12-23)
+Deo live: pull/build, worker SyntaxError routes.py line 329
+unterminated string, app did not become ready.
+Diagnosis: main routes.py blob c3d8bbd2 = dojo blob, compiles OK;
+photo line has a real newline inside the progress f-string —
+local merge corruption (ahead 12), same pattern as start.sh.
+- [x] Main vs local diagnosed by blob SHA + py_compile
+- [x] Guard test: every *.py compiles (dynamic tree count),
+      routes progress line intact, Dockerfile compileall present
+- [x] Dockerfile compileall at build: broken file fails build
+      plainly naming it, not worker exit after start
+- [x] Tests: targeted guard+start 22 passed; full suite 207
+      passed, zero regression
+- [x] Denise walk: broke line exactly as photo, compileall exit 1
+      naming routes.py:329; guard 3 passed on real tree
+      (your_files/pocketproroot-routes-syntax-fix/)
+- [ ] Merge once, one approval — Deo go/full process
+- [ ] Live proof on Deo's machine (recovery commands, pull,
+      ./start.sh --build once, then ./start.sh)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 5/8 = 63% — Denise not HAPPY until 100%, dojo kept.
+
+## Dojo checklist gate — parse before merge (Deo 2026-12-23)
+What happened (Denise dojo 101): two live syntax deaths in one
+morning — start.sh empty `if/fi` on main, routes.py broken
+f-string in Deo's local merge. Miss cause: tests checked text
+strings, never compiled the Python tree or parsed start.sh;
+Denise walk read rendered pages, never ran start.sh itself.
+A green suite that never fed the failing case proves nothing.
+Gate — every batch, before merge, all boxes or no merge:
+- [ ] Every *.py compiles (tests/test_python_syntax_guard.py,
+      dynamic tree count) AND Dockerfile compileall at build
+- [ ] Every *.sh parses (bash -n, tests/test_start_sh.py),
+      start.sh shebang exact
+- [ ] Denise walk runs the real start path from Deo's starting
+      state (foreign port holder, old server), not just pages
+- [ ] Live proof on Deo's machine after merge; reclaim last
