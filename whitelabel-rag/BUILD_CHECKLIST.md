@@ -117,8 +117,35 @@ Denise starting state: foreign app answering 5000 ({"detail":
 - [x] Tests targeted 23 passed; full suite 208 passed, zero regression
 - [x] Denise re-walk boot path x3 (foreign bump/network-first/
       corrupted routes + c-shebang preflight fail plain), inline
-- [ ] Merge once, one approval — Deo go/full process
+- [x] Merge once PR #50, main d1c21774 verified live
 - [ ] Live proof on Deo's machine (restore, pull, ./start.sh
       --build once, network link from phone, then ./start.sh)
 - [ ] Reclaim dojo resources (last, only at 100%)
-Checklist: 10/13 = 77% — Denise not HAPPY until 100%, dojo kept.
+Checklist: 11/13 = 85% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot boot/live gaps batch — checklist
+Base: main d1c21774 (PR #50, verified live 2026-12-23)
+Deo: "Fix in dojo and merge" — audit remaining boot/live gaps,
+Denise verbose inline, verify/test then single merge.
+- [x] FLAG: diverged local copy (ahead 14/behind 1) still booted
+      old/corrupted code; ahead-only warned too quietly
+- [x] FLAG: README said open 127 link, contradicting network-first;
+      classic/health links local-only
+- [x] FLAG: LAN detect could pick WSL/VPN over WiFi (ipconfig
+      ground truth not read); start.ps1 path/args quoting fragile
+- [x] Fix: diverged fails plain at step 2 with restore/pull/build
+      recovery (--down still allowed); ahead warns not-main
+- [x] Fix: network classic/health links; README network-first +
+      diverged troubleshooting; ipconfig IPv4 candidates scored
+      192.168>10>172; start.ps1 args passed separately
+- [x] Tests targeted 24 passed; full suite 209 passed, zero regression
+- [x] Denise real start walk inline: foreign 5000 named/not stopped,
+      bump 5001, steps 1-11, network link first + classic/health,
+      identity health+home, ready 6s, foreign still up
+- [x] Denise diverged walk: ahead 14/behind 1 failed step 2/11
+      plain with restore command, nothing stopped
+- [ ] Merge once (this batch)
+- [ ] Live proof on Deo's machine (restore, pull, ./start.sh
+      --build once, network link from phone, then ./start.sh)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 8/11 = 73% pre-merge — Denise not HAPPY until 100%.

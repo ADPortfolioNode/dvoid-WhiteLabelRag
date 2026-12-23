@@ -18,8 +18,9 @@ git pull origin main
 Daily start needs no rebuild (seconds). `./start.sh --build` rebuilds
 only when the copy changed (cached, smart-skip); `--fresh` is the
 explicit slow clean build. PowerShell: `.\start.ps1` (hands off to
-Git Bash, verbose). Open the printed `http://127.0.0.1:PORT/` link —
-never localhost, never an old tab (Ctrl+F5 if a stale page shows).
+Git Bash, verbose). Open the printed network WiFi link first
+(`http://LAN-IP:PORT/`, share via WiFi); the 127.0.0.1 local link is
+second. Never localhost, never an old tab (Ctrl+F5 if stale).
 
 No LLM key yet? Root still starts; Dee guides setup. Put a real key
 in `whitelabel-rag/.env` (never share it): `GEMINI_API_KEY=...` or
@@ -31,7 +32,8 @@ Ollama, attributed, honest no-key.
 | Symptom | Just this |
 |---|---|
 | No output at all | Script didn't run — PowerShell can't run `./start.sh`; use `.\start.ps1` or Git Bash |
-| Port busy / old page | Another app holds the port; Root bumps and prints the real link — open that link |
+| Port busy / old page | Another app holds the port; Root bumps and prints the real network link — open that link |
+| Diverged / corrupted copy | Start refuses plainly; restore start.sh + routes.py from origin/main, pull, then `./start.sh --build` |
 | Docker not running | Start Docker Desktop, then `./start.sh` again |
 | Dee says no LLM | Add a key to `.env` (above), restart; she still routes/searches meanwhile |
 | Build taking forever | Don't use `--fresh`; daily `./start.sh`, `--build` only after pull |

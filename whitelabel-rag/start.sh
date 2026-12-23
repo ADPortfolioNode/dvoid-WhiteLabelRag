@@ -76,6 +76,7 @@ COMPOSE_CMD_ARRAY=()
 COMPOSE_CMD=""
 
 print_pull_state() {
+    local allow_diverged="${1:-false}"
     step "Checking pull state (this script never pulls for you)"
     if ! command -v git >/dev/null 2>&1; then
         say "git not found — cannot tell whether this copy is up to date."
@@ -106,9 +107,15 @@ print_pull_state() {
         say "⚠ Pull state: BEHIND origin/main by ${behind} commit(s) — you are starting an OLD copy."
         say "  Stop (Ctrl+C), run: git pull origin main   then ./start.sh --build"
     elif [ "${ahead}" != "0" ] && [ "${behind}" = "0" ]; then
-        say "Pull state: ahead of origin/main by ${ahead} local commit(s)."
+        say "⚠ Pull state: ahead of origin/main by ${ahead} local commit(s) — starting local commits, not main."
+        say "  If those are a corrupted local merge, restore clean files: git restore --source=origin/main -- start.sh app/main/routes.py"
     else
-        say "⚠ Pull state: diverged (ahead ${ahead}, behind ${behind}) — pull/merge before trusting this start."
+        say "✗ Pull state: diverged (ahead ${ahead}, behind ${behind}) — this copy is not main and may boot old/corrupted code."
+        if [ "${allow_diverged}" = "true" ]; then
+            say "  Continuing only because --down was asked."
+        else
+            fail "Fix the copy first, one line at a time: git restore --source=origin/main -- start.sh app/main/routes.py  then  git pull origin main  then  ./start.sh --build"
+        fi
     fi
 }
 
@@ -281,7 +288,7 @@ detect_lan_ip() {
     local py; py="$(wlr_python)"
     [ -n "${py}" ] || return 0
     LAN_IP="${LAN_IP:-}" wlr_run_bounded 5 "${py}" - <<'PYEOF' 2>/dev/null || true
-import os, socket
+import os, re, socket, subprocess
 def score(ip):
     p = ip.split(".")
     if len(p) != 4 or not all(x.isdigit() and 0 <= int(x) <= 255 for x in p):
@@ -304,6 +311,16 @@ try:
     cands += socket.gethostbyname_ex(socket.gethostname())[2]
 except OSError:
     pass
+# Windows/Git Bash: ipconfig is ground truth for WiFi vs WSL/VPN
+# adapters (Deo photo: WiFi 192.168.1.169, WSL 172.30.240.1).
+for cmd in (["ipconfig.exe"], ["ipconfig"]):
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=3).stdout
+        cands += re.findall(r"IPv4[^:]*:\s*(\d+\.\d+\.\d+\.\d+)", out)
+        if out:
+            break
+    except Exception:
+        pass
 best = max(cands, key=score, default="")
 if score(best) > 0:
     print(best)
@@ -351,6 +368,8 @@ print_success() {
         else
             echo "  Dee network link (share via WiFi): http://${lan_ip}:${port}/  (if it does not open, allow Windows Firewall access for Docker)"
         fi
+        echo "  Classic network: http://${lan_ip}:${port}/classic"
+        echo "  Health network:  http://${lan_ip}:${port}/health"
         echo "  Anyone on this WiFi can open Dee — share only on a network you trust."
     else
         echo "  Dee network link (share via WiFi): not available (no LAN address found; local link below still works)"
@@ -403,7 +422,7 @@ done
 
 step "Reading your options"
 say "Build (cached): ${BUILD}   Fresh (--no-cache, slow): ${FRESH}   Test: ${TEST_REQUESTED}   Down: ${DOWN}"
-print_pull_state
+print_pull_state "${DOWN}"
 choose_compose_command
 
 if [ "${DOWN}" = true ]; then
@@ -536,7 +555,7 @@ done
 if [ "${TEST_REQUESTED}" = true ]; then
     if wait_for_app "${PORT}" 36 5; then
         echo ""
-        echo "✓ STARTUP TEST PASSED — app is up at http://127.0.0.1:${PORT}"
+        echo "✓ STARTUP TEST PASSED — identity checked on port ${PORT}; ready links below, network first"
         print_success "${PORT}"
         exit 0
     else
