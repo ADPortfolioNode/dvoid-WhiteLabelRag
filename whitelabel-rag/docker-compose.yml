@@ -2,9 +2,11 @@ name: pocketproroot
 
 services:
   whitelabel-rag:
-    build: 
+    build:
       context: .
       dockerfile: Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
     container_name: whitelabel-rag-app
     ports:
       - "127.0.0.1:${PORT:-5000}:5000"
@@ -23,7 +25,7 @@ services:
       - CHROMA_DB_PATH=/app/chromadb_data
       - UPLOAD_FOLDER=/app/uploads
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
-      - WORKERS=${WORKERS:-4}
+      - WORKERS=${WORKERS:-2}
       - THREADS=${THREADS:-4}
       - TIMEOUT=${TIMEOUT:-120}
       - KEEPALIVE=${KEEPALIVE:-2}

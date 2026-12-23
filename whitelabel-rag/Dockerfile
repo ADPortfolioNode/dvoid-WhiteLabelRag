@@ -18,7 +18,7 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser
 # 7-minute network wait it was in Deo's 2026-12-22 timeout photo.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update && apt-get install -y \
+    apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     g++ \
     curl \
@@ -30,9 +30,8 @@ COPY requirements.txt .
 
 # Install Python dependencies
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --upgrade pip \
-    && pip install -r requirements.txt \
-    && pip install gunicorn
+    pip install --prefer-binary -r requirements.txt \
+    && pip install --prefer-binary gunicorn
 
 # Copy entrypoint script
 # Strip any Windows CRLF line endings at build time: a CRLF shebang
@@ -43,8 +42,14 @@ COPY docker-entrypoint.sh /usr/local/bin/
 RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
     && chmod +x /usr/local/bin/docker-entrypoint.sh
 
-# Copy application code
-COPY . .
+# Copy application code — explicit paths only, never COPY . .
+# (2026-12-23: COPY . . + blacklist .dockerignore shipped a 1.63GB
+# context from Deo's machine; whitelist .dockerignore + explicit
+# COPY keeps the context to the app code, a few MB.)
+COPY app ./app
+COPY run.py run_stable.py ./
+COPY scripts ./scripts
+COPY docs ./docs
 
 # Create necessary directories with proper permissions
 RUN mkdir -p uploads chromadb_data logs data/root-admin \
@@ -56,10 +61,16 @@ ENV PYTHONPATH=/app
 ENV FLASK_APP=run.py
 ENV FLASK_ENV=production
 ENV PYTHONUNBUFFERED=1
-ENV WORKERS=4
+ENV WORKERS=2
 ENV THREADS=4
 ENV TIMEOUT=120
 ENV KEEPALIVE=2
+
+# Which git copy this image was built from. start.sh reads this
+# label: if it matches the current copy and nothing is changed
+# locally, --build skips rebuilding entirely (boot in seconds).
+ARG GIT_SHA=unknown
+LABEL org.opencontainers.image.revision=$GIT_SHA
 
 # Expose port
 EXPOSE 5000

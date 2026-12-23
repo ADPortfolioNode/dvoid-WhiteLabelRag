@@ -287,7 +287,7 @@ def test_build_is_cached_fast_fresh_is_opt_in_slow():
     assert "compose_cmd build --no-cache" in text[fresh:cached]
     assert "--no-cache" not in text[cached:text.index("step \"Stopping our own", cached)]
     assert "DOCKER_BUILDKIT=1" in text
-    assert "FAST cached rebuild" in text and "SLOW" in text
+    assert "rebuild only if" in text and "SLOW" in text
 
 
 def test_dockerfile_cache_mounts_and_dockerignore():
@@ -297,5 +297,33 @@ def test_dockerfile_cache_mounts_and_dockerignore():
     assert "--mount=type=cache,target=/root/.cache/pip" in dockerfile
     assert "pip install --no-cache-dir" not in dockerfile
     ignore = (ROOT / ".dockerignore").read_text()
-    for entry in (".env", "uploads", "chromadb_data", "__pycache__"):
-        assert entry in ignore.splitlines(), entry
+    # Whitelist (2026-12-23 photo: 1.63GB context, 17504s transfer
+    # under the old blacklist): ignore everything, allow app code.
+    lines = ignore.splitlines()
+    assert lines.index("*") < lines.index("!app/**")
+    for entry in ("!app/**", "!run.py", "!requirements.txt"):
+        assert entry in lines, entry
+    assert not any(l.startswith("COPY . .") for l in dockerfile.splitlines())
+    assert "COPY app ./app" in dockerfile
+
+
+def test_boot_fast_no_torch_smart_skip_no_rebuild_default():
+    # Deo 2026-12-23: hours to boot — context 1.63GB/17504s,
+    # apt 1483s, pip 3702s downloading torch 547MB.
+    req = (ROOT / "requirements.txt").read_text()
+    code = [l.split("#")[0].strip() for l in req.splitlines()]
+    for heavy in ("sentence-transformers", "pytest", "factory-boy", "redis"):
+        assert not any(l.startswith(heavy) for l in code), heavy
+    dev = (ROOT / "requirements-dev.txt").read_text()
+    assert "pytest" in dev and "factory-boy" in dev
+    text = START.read_text()
+    assert "start WITHOUT rebuilding" in text
+    assert "image already built from this exact copy" in text
+    assert "org.opencontainers.image.revision" in text
+    dockerfile = (ROOT / "Dockerfile").read_text()
+    assert "ARG GIT_SHA" in dockerfile
+    assert "ENV WORKERS=2" in dockerfile
+    assert "--no-install-recommends" in dockerfile
+    compose = (ROOT / "docker-compose.yml").read_text()
+    assert "GIT_SHA: ${GIT_SHA:-unknown}" in compose
+    assert "WORKERS=${WORKERS:-2}" in compose

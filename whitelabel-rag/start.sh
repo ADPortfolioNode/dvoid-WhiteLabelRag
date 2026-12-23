@@ -6,9 +6,11 @@ set -euo pipefail
 # (named volumes are never wiped by this script), silo-safe ports.
 #
 # Usage: ./start.sh [--build] [--fresh] [--no-build] [--test] [--nginx] [--down]
-#   (default)  start the stack (cached build; builds if the image is missing)
-#   --build    FAST cached rebuild (reuses apt/pip layers), then start.
-#              This is the normal live-proof command.
+#   (default)  start WITHOUT rebuilding — seconds, not hours. This is
+#              the normal command once the image exists.
+#   --build    rebuild only if the code changed since the image was
+#              built (image label vs this copy); otherwise skip and
+#              start. Cached layers reused when it does build.
 #   --fresh    SLOW from-scratch --no-cache rebuild (apt+pip all over,
 #              can take 30+ minutes), then start. Only when the cached
 #              image itself is suspected broken. --no-cache = same.
@@ -34,6 +36,7 @@ cd "$SCRIPT_DIR"
 # this script never ran (e.g. ./start.sh typed in PowerShell, which
 # does not run shell scripts — use Git Bash, or .\start.ps1 there).
 CURRENT_STEP="starting up"
+START_SECONDS=${SECONDS}
 STEP_NO=0
 TOTAL_STEPS=10
 step() {
@@ -277,6 +280,8 @@ print_success() {
     echo "  Classic:     http://127.0.0.1:${port}/classic"
     echo "  Health:      http://127.0.0.1:${port}/health"
     echo ""
+    echo "  Total start time: $((SECONDS - START_SECONDS))s"
+    echo "  Next time just run ./start.sh (no --build) — seconds."
     echo "  If the browser still shows the old page, hard-refresh (Ctrl+F5)."
     echo "  The ready port is ${port} — use the link above, not an old tab."
     echo ""
@@ -306,8 +311,8 @@ while [ "${#}" -gt 0 ]; do
         --nginx) NGINX=true; shift ;;
         -h|--help)
             echo "Usage: $0 [--build] [--fresh] [--no-build] [--test] [--nginx] [--down]"
-            echo "  (default)  start the stack"
-            echo "  --build    FAST cached rebuild, then start (normal command)"
+            echo "  (default)  start WITHOUT rebuilding (normal command, seconds)"
+            echo "  --build    rebuild only if code changed since the image was built, then start"
             echo "  --fresh    SLOW --no-cache rebuild from scratch, then start"
             echo "  --rebuild  same as --build (cached)"
             echo "  --no-build start without building (default)"
@@ -357,17 +362,46 @@ if [ "${FRESH}" = true ]; then
     fi
     say "✓ Fresh build finished in $((SECONDS - BUILD_START))s."
 elif [ "${BUILD}" = true ]; then
-    step "Building the image (cached layers reused — fast; gives up after 15 minutes)"
-    say "Unchanged apt/pip layers come from cache, not the network. Only changed code rebuilds."
-    say "Docker build output follows — CACHED lines mean that layer was reused, not skipped wrongly."
-    BUILD_START=${SECONDS}
-    if ! wlr_run_bounded 900 compose_cmd build; then
-        fail "Cached build failed or took too long. Is Docker Desktop running?"
+    # Smart skip (2026-12-23, Deo photo: hours to boot): if the image
+    # was already built from this exact copy and nothing is changed
+    # locally, rebuilding is pure waste — skip it and just start.
+    HEAD_SHA="$(wlr_run_bounded 10 git rev-parse HEAD 2>/dev/null || true)"
+    DIRTY_COUNT="$(wlr_run_bounded 10 git status --porcelain 2>/dev/null | wc -l | tr -d ' ' || true)"
+    export GIT_SHA="${HEAD_SHA:-unknown}"
+    IMAGE_SHA="$(wlr_run_bounded 15 docker image inspect "${COMPOSE_PROJECT}-whitelabel-rag:latest" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' 2>/dev/null || true)"
+    if [ -n "${HEAD_SHA}" ] && [ "${IMAGE_SHA}" = "${HEAD_SHA}" ] && [ "${DIRTY_COUNT:-0}" = "0" ]; then
+        step "Build skipped — image already built from this exact copy"
+        say "✓ Nothing changed since the image was built (${HEAD_SHA}). Starting without rebuilding."
+        say "  Normal command from now on: ./start.sh   (no --build needed)"
+    else
+        step "Building the image (cached layers reused — fast; gives up after 15 minutes)"
+        if [ -z "${IMAGE_SHA}" ]; then
+            say "No image for this copy yet — first build installs packages once; later starts skip this."
+        elif [ "${DIRTY_COUNT:-0}" != "0" ]; then
+            say "Local changes present (${DIRTY_COUNT} file(s)) — rebuilding so they are in the image."
+        else
+            say "Code changed since the image was built — rebuilding (cached layers reused)."
+        fi
+        # Context preflight: the whitelist .dockerignore keeps this to
+        # a few MB. Name any huge local folder so a giant context can
+        # never again hide for hours (1.63GB / 17504s in Deo's photo).
+        for big in venv .venv node_modules chromadb_data uploads data .cache; do
+            if [ -d "${big}" ]; then
+                say "Local folder ${big}/ exists — excluded from the build by .dockerignore (not transferred)."
+            fi
+        done
+        say "Unchanged apt/pip layers come from cache, not the network. Only changed code rebuilds."
+        say "Docker build output follows — CACHED lines mean that layer was reused, not skipped wrongly."
+        say "Watch the first line: transferring context should be a few MB, not GB."
+        BUILD_START=${SECONDS}
+        if ! wlr_run_bounded 900 compose_cmd build; then
+            fail "Cached build failed or took too long. Is Docker Desktop running?"
+        fi
+        say "✓ Build finished in $((SECONDS - BUILD_START))s (cached)."
     fi
-    say "✓ Build finished in $((SECONDS - BUILD_START))s (cached)."
 else
-    step "Build skipped (no --build) — using the existing image"
-    say "If code changed, stop and run ./start.sh --build so the new code is in the image."
+    step "Build skipped — starting without rebuilding (normal, seconds)"
+    say "Using the existing image. Only after pulling new code: ./start.sh --build (it skips itself if nothing changed)."
 fi
 
 step "Stopping our own old containers to clear ports (other apps are never stopped)"
