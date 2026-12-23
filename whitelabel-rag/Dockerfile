@@ -48,6 +48,12 @@ RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
 COPY app ./app
 COPY run.py ./
 
+# Compile every Python file at build time: a syntax error (e.g. a
+# locally corrupted merge, routes.py 2026-12-23) fails the build
+# plainly naming the file, instead of the worker exiting at runtime
+# after start claimed the stack was up.
+RUN python -m compileall -q app run.py
+
 # Create necessary directories with proper permissions
 RUN mkdir -p uploads chromadb_data data/root-admin \
     && chown -R appuser:appuser /app \
