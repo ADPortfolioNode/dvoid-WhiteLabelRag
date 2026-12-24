@@ -307,8 +307,13 @@ def test_dockerfile_cache_mounts_and_dockerignore():
     # under the old blacklist): ignore everything, allow app code.
     lines = ignore.splitlines()
     assert lines.index("*") < lines.index("!app/**")
-    for entry in ("!app/**", "!run.py", "!requirements.txt"):
+    # Canonical whitelist: parent dir re-included itself (!app)
+    # and contents (!app/**); pyc excluded after, last line wins.
+    for entry in ("!app", "!app/**", "!scripts", "!scripts/**",
+                  "!docs", "!docs/**", "!run.py", "!requirements.txt",
+                  "**/*.pyc"):
         assert entry in lines, entry
+    assert lines.index("!app/**") < lines.index("**/*.pyc")
     assert not any(l.startswith("COPY . .") for l in dockerfile.splitlines())
     assert "COPY app ./app" in dockerfile
 

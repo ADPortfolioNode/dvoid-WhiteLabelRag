@@ -90,6 +90,11 @@ print_pull_state() {
     dirty="$(wlr_run_bounded 10 git status --porcelain 2>/dev/null | wc -l | tr -d ' ' || true)"; [ -n "${dirty}" ] || dirty=0
     if [ "${dirty:-0}" -gt 0 ] 2>/dev/null; then
         say "Local changes: ${dirty} file(s) changed here (not pulled/pushed by start)."
+        # Name them (Deo live 2026-12-23: "1 file changed" hid that
+        # the changed file was the corrupted routes.py itself).
+        wlr_run_bounded 10 git status --porcelain 2>/dev/null | head -n 20 | while IFS= read -r line; do
+            say "  changed: ${line}"
+        done || true
     else
         say "Local changes: none."
     fi
@@ -345,8 +350,13 @@ preflight_parse() {
         say "No working Python found here — Docker build compileall will still check every file."
         return 0
     fi
-    if out="$(wlr_run_bounded 60 "${py}" -m compileall -q app run.py 2>&1)"; then
-        say "✓ Every Python file compiles (compileall app + run.py)."
+    # -f forces recompilation (Deo live 2026-12-23): without it,
+    # compileall trusts a stale __pycache__ .pyc whose stored
+    # mtime+size still match and SKIPS the source — preflight
+    # passed a corrupted routes.py, then Docker (pyc excluded by
+    # .dockerignore, compiles fresh) failed on the same file.
+    if out="$(wlr_run_bounded 60 "${py}" -m compileall -f -q app run.py 2>&1)"; then
+        say "✓ Every Python file compiles (compileall -f app + run.py, stale .pyc never trusted)."
     else
         echo "${out}" >&2
         fail "Python syntax error in this copy (named above) — corrupted local merge. Restore clean files: git restore --source=origin/main -- start.sh app/main/routes.py"
@@ -487,7 +497,7 @@ elif [ "${BUILD}" = true ]; then
         say "Watch the first line: transferring context should be a few MB, not GB."
         BUILD_START=${SECONDS}
         if ! wlr_run_bounded 900 compose_cmd build; then
-            fail "Cached build failed or took too long. Is Docker Desktop running?"
+            fail "Cached build failed or took too long. Is Docker Desktop running? If the error above names a Python file (SyntaxError), that file in THIS copy is corrupted — restore it: git restore --source=origin/main -- start.sh app/main/routes.py  then ./start.sh --build"
         fi
         say "✓ Build finished in $((SECONDS - BUILD_START))s (cached)."
     fi

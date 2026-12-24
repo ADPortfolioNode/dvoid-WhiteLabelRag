@@ -52,7 +52,9 @@ COPY run.py ./
 # locally corrupted merge, routes.py 2026-12-23) fails the build
 # plainly naming the file, instead of the worker exiting at runtime
 # after start claimed the stack was up.
-RUN python -m compileall -q app run.py
+# -f: force, never trust a .pyc (they are excluded by
+# .dockerignore anyway; belt and braces after 2026-12-23).
+RUN python -m compileall -f -q app run.py
 
 # Create necessary directories with proper permissions
 RUN mkdir -p uploads chromadb_data data/root-admin \

@@ -149,3 +149,38 @@ Denise verbose inline, verify/test then single merge.
       --build once, network link from phone, then ./start.sh)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 8/11 = 73% pre-merge — Denise not HAPPY until 100%.
+
+# PocketProRoot preflight-pyc / stale-cache batch — checklist
+Base: main 443959bc (PR #51 boot/live gaps, verified live 2026-12-23)
+Deo live: main 443959b, local change 1, preflight compileall
+PASSED step 6/11, Docker compileall FAILED routes.py:329,
+COPY app CACHED, context 4.67kB.
+Diagnosis: local routes.py still corrupted (the 1 local change
+class); preflight `compileall -q` without -f trusted stale
+__pycache__ .pyc (stored mtime+size match) and skipped source;
+Docker .dockerignore excludes *.pyc so image compileall compiles
+fresh and fails; COPY app CACHED is correct cache for unchanged
+corrupted app (context 4.67kB = lazy transfer on cache hit),
+not a clean copy being ignored. Whitelist .dockerignore
+re-includes app (Docker last-line-wins negation); canonicalized
+!app/!scripts/!docs parent lines anyway.
+- [x] FLAG: preflight compileall trusted stale .pyc, passed
+      corrupted routes.py — reproduced exactly (same size/mtime
+      corruption: old compileall exit 0, compileall -f exit 1
+      naming routes.py:329)
+- [x] Fix: compileall -f preflight + Dockerfile, stale .pyc
+      never trusted; dirty files named at step 2; build-fail
+      hint names restore command; canonical dockerignore
+- [x] Tests targeted 25 passed; full suite 210 passed,
+      zero regression
+- [x] Denise walk A corrupted+stale-pyc+foreign 5000: old
+      compileall passed, new start failed step 6/11 naming
+      routes.py:329 before any build, foreign untouched
+- [x] Denise walk B clean: steps 1-11, changed file named,
+      compileall -f passed, foreign 5000 bumped 5001, identity
+      health+home, network link first, ready 6s
+- [ ] Merge once (this batch)
+- [ ] Live proof on Deo's machine (restore routes, pull,
+      ./start.sh --build, network link phone, then ./start.sh)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 5/8 = 63% pre-merge — Denise not HAPPY until 100%.

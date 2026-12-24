@@ -48,3 +48,17 @@ def test_dockerfile_compiles_at_build_time():
     assert "compileall" in dockerfile
     # compile check must run after the app code is copied in
     assert dockerfile.index("COPY app") < dockerfile.index("compileall")
+    # -f forces recompilation: a stale .pyc must never be trusted
+    # (Deo live 2026-12-23: preflight compileall without -f skipped
+    # corrupted routes.py via matching pyc mtime+size, Docker
+    # compileall fresh failed the same file, COPY app CACHED
+    # because the corrupted app was unchanged since last build).
+    assert "compileall -f" in dockerfile
+
+
+def test_start_preflight_forces_compile_and_names_dirty_files():
+    start = (ROOT / "start.sh").read_text(encoding="utf-8")
+    assert "compileall -f -q app run.py" in start
+    assert "stale .pyc never trusted" in start
+    # "1 file changed" hid that the changed file WAS routes.py
+    assert 'say "  changed: ${line}"' in start
