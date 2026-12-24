@@ -184,3 +184,23 @@ re-includes app (Docker last-line-wins negation); canonicalized
       ./start.sh --build, network link phone, then ./start.sh)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 5/8 = 63% pre-merge — Denise not HAPPY until 100%.
+
+# PocketProRoot dockerignore/cache-poison fix — checklist
+Base: main 6c7c1dd4 (PR #52 preflight-pyc, verified live 2026-12-23)
+Deo live 23:51: clean routes, preflight compileall -f passed,
+.dockerignore locally modified, context 741B, COPY app CACHED
+poisoned corrupted layer, Docker compileall routes.py:329 fail.
+- [x] Diagnosis: modified whitelist excludes app from context,
+      BuildKit reuses stale COPY layer; compileall reruns on it
+- [x] start.sh validates .dockerignore whitelist exact in preflight,
+      fails plain naming restore .dockerignore before any build
+- [x] APP_SOURCE_HASH (app+run.py+Dockerfile+.dockerignore) LABEL
+      before COPY app cache-busts COPY when source changes
+- [x] Tests: targeted 26 passed; full suite 211 passed, zero regression
+- [x] Denise verbose inline: modified dockerignore fails step 6
+      naming line+restore; clean whitelist exact, source hash
+      printed, build step passed (stub Docker, health timeout stub)
+- [ ] Single merge once — Deo go (this batch)
+- [ ] Live proof on Deo's machine (restore .dockerignore, pull, build)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 5/8 = 63% — Denise not HAPPY until 100%, dojo kept.

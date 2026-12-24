@@ -41,6 +41,13 @@ COPY docker-entrypoint.sh /usr/local/bin/
 RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
     && chmod +x /usr/local/bin/docker-entrypoint.sh
 
+# Cache-bust COPY by source hash (Deo live 2026-12-23 23:51):
+# modified .dockerignore -> 741B context -> COPY app CACHED a
+# poisoned corrupted layer. start.sh hashes app source; when it
+# changes this LABEL layer changes and COPY below must re-run.
+ARG APP_SOURCE_HASH=unknown
+LABEL pocketproroot.app.source.hash=$APP_SOURCE_HASH
+
 # Copy application code — explicit paths only, never COPY . .
 # (2026-12-23: COPY . . + blacklist .dockerignore shipped a 1.63GB
 # context from Deo's machine; whitelist .dockerignore + explicit

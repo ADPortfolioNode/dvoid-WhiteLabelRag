@@ -400,3 +400,19 @@ def test_diverged_copy_refused_and_network_links_complete():
     assert "Diverged / corrupted copy" in readme
     ps1 = (ROOT / "start.ps1").read_text()
     assert 'cd "$1" && shift' in ps1 and './start.sh "$@"' in ps1
+
+
+def test_dockerignore_validated_and_copy_cache_busted_by_source_hash():
+    # Deo live 2026-12-23 23:51: clean routes, preflight passed,
+    # .dockerignore locally modified, context 741B, COPY app CACHED
+    # poisoned corrupted layer, Docker compileall routes.py:329.
+    text = START.read_text()
+    assert ".dockerignore whitelist exact" in text
+    assert "git restore --source=origin/main -- .dockerignore" in text
+    assert "APP_SOURCE_HASH" in text and "hashlib.sha256" in text
+    dockerfile = (ROOT / "Dockerfile").read_text()
+    # ARG+LABEL must come BEFORE COPY app or it cannot bust it.
+    assert dockerfile.index("ARG APP_SOURCE_HASH") < dockerfile.index("COPY app ./app")
+    assert "pocketproroot.app.source.hash=$APP_SOURCE_HASH" in dockerfile
+    compose = (ROOT / "docker-compose.yml").read_text()
+    assert "APP_SOURCE_HASH: ${APP_SOURCE_HASH:-unknown}" in compose
