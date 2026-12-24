@@ -3,15 +3,17 @@
 # model cache / data dir the blacklist did not name rode along).
 # Ignore EVERYTHING, then allow only what the image actually runs.
 # Context is now the app code (a few MB), never local state.
+# Canonical whitelist: re-include each parent dir itself (!app)
+# AND its contents (!app/**) — last matching line wins in Docker.
 *
-!app/
+!app
 !app/**
 !run.py
 !docker-entrypoint.sh
 !requirements.txt
-!scripts/
+!scripts
 !scripts/**
-!docs/
+!docs
 !docs/**
 !README.md
 # ...but never bytecode/caches inside the allowed trees
