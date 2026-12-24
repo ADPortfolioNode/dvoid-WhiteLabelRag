@@ -7,6 +7,7 @@ services:
       dockerfile: Dockerfile
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
+        APP_SOURCE_HASH: ${APP_SOURCE_HASH:-unknown}
     container_name: whitelabel-rag-app
     ports:
       - "0.0.0.0:${PORT:-5000}:5000"

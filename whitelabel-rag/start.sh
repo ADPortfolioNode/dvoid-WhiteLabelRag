@@ -345,6 +345,26 @@ preflight_parse() {
         fail "Restore the clean files, then start again: git restore --source=origin/main -- start.sh app/main/routes.py"
     fi
     say "✓ start.sh shebang exact: #!/usr/bin/env bash"
+    # .dockerignore validation (Deo live 2026-12-23 23:51): clean
+    # routes, preflight passed, but .dockerignore locally modified,
+    # context 741B, COPY app CACHED a poisoned corrupted layer and
+    # Docker compileall failed routes.py:329. A modified whitelist
+    # can exclude app from context so BuildKit reuses the old COPY
+    # layer. Fail HERE plainly, naming the restore, before build.
+    local ignore_line
+    while IFS= read -r ignore_line || [ -n "${ignore_line}" ]; do
+        case "${ignore_line}" in
+            ''|'#'*) ;;
+            '*'|'!app'|'!app/**'|'!run.py'|'!docker-entrypoint.sh'|'!requirements.txt'|'!scripts'|'!scripts/**'|'!docs'|'!docs/**'|'!README.md'|'**/__pycache__/'|'**/*.pyc'|'**/.pytest_cache/') ;;
+            *) fail ".dockerignore line '${ignore_line}' is not the PocketProRoot whitelist — app may be excluded from the Docker context and a stale COPY layer reused. Restore it: git restore --source=origin/main -- .dockerignore  then ./start.sh --build" ;;
+        esac
+    done < .dockerignore
+    for ignore_line in '*' '!app' '!app/**' '!run.py' '!requirements.txt' '!docker-entrypoint.sh'; do
+        if ! grep -Fxq "${ignore_line}" .dockerignore; then
+            fail ".dockerignore is missing whitelist line '${ignore_line}' — app may be excluded from the Docker context. Restore it: git restore --source=origin/main -- .dockerignore  then ./start.sh --build"
+        fi
+    done
+    say "✓ .dockerignore whitelist exact (app is in the Docker context)."
     py="$(wlr_python)"
     if [ -z "${py}" ]; then
         say "No working Python found here — Docker build compileall will still check every file."
@@ -454,6 +474,30 @@ preflight_parse
 # builds, so even a changed layer does not re-download everything.
 export DOCKER_BUILDKIT=1
 export COMPOSE_DOCKER_CLI_BUILD=1
+# Cache-bust COPY app by source content (Deo live 2026-12-23):
+# APP_SOURCE_HASH changes whenever app/run.py/Dockerfile/
+# .dockerignore change, so a poisoned cached COPY layer can never
+# be reused for different source. Dockerfile LABELs it before COPY.
+APP_SOURCE_HASH="unknown"
+_py_for_hash="$(wlr_python)"
+if [ -n "${_py_for_hash}" ]; then
+    APP_SOURCE_HASH="$("${_py_for_hash}" - <<'PYEOF' 2>/dev/null || echo unknown
+import hashlib, pathlib
+h = hashlib.sha256()
+for base in ("app",):
+    for p in sorted(pathlib.Path(base).rglob("*")):
+        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc":
+            h.update(str(p).encode()); h.update(p.read_bytes())
+for name in ("run.py", "Dockerfile", ".dockerignore", "requirements.txt", "docker-entrypoint.sh"):
+    p = pathlib.Path(name)
+    if p.is_file():
+        h.update(name.encode()); h.update(p.read_bytes())
+print(h.hexdigest()[:16])
+PYEOF
+)"
+fi
+export APP_SOURCE_HASH
+say "App source hash: ${APP_SOURCE_HASH} (COPY layer cache-busts when source changes)."
 if [ "${FRESH}" = true ]; then
     step "Building the image from scratch (--fresh/--no-cache: apt+pip all over, can take 30+ minutes; Ctrl+C stops now)"
     say "You asked for the slow from-scratch build. Normal command is ./start.sh --build (cached, fast)."
@@ -497,7 +541,7 @@ elif [ "${BUILD}" = true ]; then
         say "Watch the first line: transferring context should be a few MB, not GB."
         BUILD_START=${SECONDS}
         if ! wlr_run_bounded 900 compose_cmd build; then
-            fail "Cached build failed or took too long. Is Docker Desktop running? If the error above names a Python file (SyntaxError), that file in THIS copy is corrupted — restore it: git restore --source=origin/main -- start.sh app/main/routes.py  then ./start.sh --build"
+            fail "Cached build failed or took too long. Is Docker Desktop running? If the error above names a Python file (SyntaxError), that file in THIS copy is corrupted — restore clean files: git restore --source=origin/main -- start.sh app/main/routes.py .dockerignore  then ./start.sh --build"
         fi
         say "✓ Build finished in $((SECONDS - BUILD_START))s (cached)."
     fi
