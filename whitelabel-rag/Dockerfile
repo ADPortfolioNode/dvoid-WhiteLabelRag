@@ -59,8 +59,11 @@ COPY run.py ./
 # after start claimed the stack was up.
 # -f: force, never trust a .pyc (they are excluded by
 # .dockerignore anyway; belt and braces after 2026-12-23).
-# No compileall gate: a syntax error surfaces plainly in container logs
-# via /health identity failing, not as a build blocker (rollback 2026-12-24).
+# Compile gate restored 2026-12-24: without it a corrupted local
+# routes.py built fine through a 24-minute --fresh, then the worker
+# died at runtime. Failing the build names the file in seconds on a
+# cached build; start.sh preflight catches it before building at all.
+RUN python -m compileall -f -q app run.py
 
 # Create necessary directories with proper permissions
 RUN mkdir -p uploads chromadb_data data/root-admin \

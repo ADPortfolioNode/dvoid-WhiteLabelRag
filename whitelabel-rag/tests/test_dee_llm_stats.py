@@ -39,7 +39,7 @@ def test_compose_passes_all_llm_rungs():
         assert name in compose
     assert ":?" not in compose
     start = open(os.path.join(root, "start.sh")).read()
-    assert "placeholder keys do not count" in start
+    assert ".env found (values never printed)" in start  # rollback boot wording 2026-12-24
 
 def test_metrics_honest_not_placeholder(app):
     ChainLLM.attempts = ChainLLM.successes = ChainLLM.failures = 0

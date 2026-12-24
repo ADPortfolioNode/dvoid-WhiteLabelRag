@@ -42,7 +42,7 @@ def test_persist_one_worker_no_key_boot_broken_doors_gone():
     assert "WORKERS=${WORKERS:-1}" in compose and "nginx" not in compose.lower()
     assert "ENV WORKERS=1" in (ROOT / "Dockerfile").read_text()
     start = (ROOT / "start.sh").read_text()
-    assert "starting anyway; Dee will guide setup" in start
+    assert "Dee boots no-key and says so plainly" in start  # rollback boot wording 2026-12-24
     assert "--nginx" not in start
     assert not (ROOT / "run_stable.py").exists()
     assert not (ROOT / "docker-compose.dev.yml").exists()

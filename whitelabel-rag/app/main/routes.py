@@ -2,6 +2,16 @@ from flask import jsonify, render_template, request
 
 from app.main import main_bp  # use the package blueprint; a second Blueprint here left every route unregistered (all 404)
 
+# chr(10), never a backslash-n literal in a string: Deo's local copy
+# twice arrived with that escape converted to a real newline inside
+# the progress f-string (routes.py:329 SyntaxError, 2026-12-23/24,
+# main blob c3d8bbd2 clean). chr(10) cannot be converted that way.
+NL = chr(10)
+
+def _sse(event, payload):
+    import json as _json
+    return 'event: ' + event + NL + 'data: ' + _json.dumps(payload) + NL + NL
+
 @main_bp.route('/health', methods=['GET'])
 def health():
     return jsonify({'status': 'ok', 'app': 'PocketProRoot'}), 200
@@ -213,7 +223,7 @@ def concierge_talk():
     from app.services.concierge_orchestrator import infer_next
     inference = infer_next(text)
     if 'I infer' not in reply:
-        reply = reply.rstrip() + '\n\n' + inference
+        reply = reply.rstrip() + NL + NL + inference
     comms.message(thread['thread_id'], 'DeoistHost (Dee)', reply)
     reply, emo = _emotion().adapt(text, reply)
     return jsonify({'emotion': emo, 'thread_id': thread['thread_id'], 'steps': steps,
@@ -296,7 +306,7 @@ def concierge_ask():
         from app.services.concierge_orchestrator import infer_next
         reply = ("I'm here, Deo — I hit a snag (" + type(exc).__name__ +
                  "), nothing faked. Ask me again.")
-        task = {'reply': reply + '\n\n' + infer_next(d.get('text', ''), ok=False),
+        task = {'reply': reply + NL + NL + infer_next(d.get('text', ''), ok=False),
                 'app': 'DeoistHost (Dee)', 'status': 'blocked', 'progress': 0,
                 'steps': [], 'always_infers': True,
                 'inference': infer_next(d.get('text', ''), ok=False)}
@@ -322,15 +332,17 @@ def concierge_task_events(task_id):
         for _ in range(120):
             task = _orch().tasks.get(task_id)
             if not task:
-                yield 'event: error\ndata: {"error": "no such task"}\n\n'; return
+                yield _sse('error', {'error': 'no such task'}); return
             for s in task['steps'][seen:]:
-                yield f"event: step\ndata: {_json.dumps(s)}\n\n"
+                yield _sse('step', s)
             seen = len(task['steps'])
-            yield f"event: progress\ndata: {_json.dumps({'progress': task['progress'], 'status': task['status'],
-                        'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', ''), 'next_step': task.get('next_step', 'tell me the follow-up')})}\n\n"
+            yield _sse('progress', {
+                'progress': task['progress'], 'status': task['status'],
+                'always_infers': task.get('always_infers', True),
+                'inference': task.get('inference', ''),
+                'next_step': task.get('next_step', 'tell me the follow-up')})
             if task['status'] in ('done', 'blocked'):
-                yield f"event: done\ndata: {_json.dumps(task)}\n\n"; return
+                yield _sse('done', task); return
             _time.sleep(0.5)
     return Response(gen(), mimetype='text/event-stream')
 

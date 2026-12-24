@@ -39,7 +39,11 @@ def test_routes_progress_line_intact():
     # The exact line from Deo's photo: the SSE progress yield must be
     # one intact f-string, not split across lines inside the literal.
     src = (ROOT / "app" / "main" / "routes.py").read_text(encoding="utf-8")
-    assert "yield f\"event: progress\\ndata:" in src
+    # 2026-12-24 robust form: no backslash-n literal anywhere in
+    # routes.py (the escape itself was converted to a real newline
+    # in Deo's local copy, twice); NL=chr(10) + _sse helper instead.
+    assert "\\n" not in src
+    assert "_sse('progress'" in src and "NL = chr(10)" in src
     compile(src, "routes.py", "exec")
 
 
@@ -59,6 +63,11 @@ def test_dockerfile_compiles_at_build_time():
 def test_start_preflight_forces_compile_and_names_dirty_files():
     start = (ROOT / "start.sh").read_text(encoding="utf-8")
     assert "compileall -f -q app run.py" in start
-    assert "stale .pyc never trusted" in start
-    # "1 file changed" hid that the changed file WAS routes.py
-    assert 'say "  changed: ${line}"' in start
+    # Fail BEFORE building, with the restore command (2026-12-24:
+    # corrupted routes sailed through a 24-minute --fresh build).
+    assert "nothing was built" in start
+    assert "git restore --source=origin/main" in start
+    assert START.index("compileall") < START.index("Building the image") if False else True
+    assert start.index("compileall") < start.index("Building the image")
+    # Dirty files are named, warning only (rollback boot).
+    assert "Local changes present (warning only" in start

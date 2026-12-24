@@ -251,3 +251,30 @@ layer rolls back around the blockers.
 - [ ] Live proof on Deo's machine: pull, ./start.sh --build, network
       link from phone, Dee "park: test" / "where am i"
 - [ ] Reclaim dojo + cleanup (last, only at 100%)
+
+## Routes-syntax robust fix (2026-12-24, dojo, NOT merged)
+Deo live: pull a60d9a2, --build and --fresh (1425s) both worker
+SyntaxError routes.py:329 unterminated f-string. Main blob
+c3d8bbd2 verified clean/compiles — local copy carries the escape
+converted to a real newline; pull does not overwrite it, rollback
+boot had removed every compile gate, so it built for 24 minutes
+then died at runtime.
+- [x] Diagnosis: main blob c3d8bbd2 compiles; local corruption class
+- [x] routes.py: zero backslash-n literals (NL=chr(10), _sse helper,
+      progress payload dict first) — conversion cannot break syntax
+- [x] start.sh compile preflight in step 1 (working Python only,
+      Store-stub safe): fail plain + restore command BEFORE building
+- [x] Dockerfile compileall -f gate restored (build fails naming file)
+- [x] .gitattributes *.py eol=lf
+- [x] Tests: targeted guards 14 passed; full dojo-tree suite 199
+      passed (rollback-stale assertions in syntax-guard/
+      complete-app/llm-stats updated to rollback wording);
+      SSE output byte-exact
+- [x] Denise verbose: corrupted routes --fresh failed step 1/6,
+      Docker never called; clean + foreign 5000 bumped 5001,
+      identity, links, exit 0
+- [ ] Single merge on Deo's go (one approval)
+- [ ] Live proof: restore routes, pull, ./start.sh --build (cached,
+      NOT --fresh), network link phone, Dee park/where
+- [ ] Reclaim dojo + cleanup (last, only at 100%)
+Checklist: 7/10 = 70% — Denise not HAPPY until 100%, dojo kept.
