@@ -204,3 +204,27 @@ poisoned corrupted layer, Docker compileall routes.py:329 fail.
 - [ ] Live proof on Deo's machine (restore .dockerignore, pull, build)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 5/8 = 63% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot dockerignore CRLF/BOM fix — checklist
+Base: main 9118714e (PR #53 dockerignore/cache, verified live 2026-12-24)
+Deo live 07:36: restored .dockerignore + routes, pulled 9118714,
+./start.sh --fresh failed step 6/11 "' is not the PocketProRoot
+whitelist" — Windows checkout CRLF: every line read kept trailing
+CR ('*\r' fails), CR in error overwrote its own prefix on screen.
+- [x] Diagnosis reproduced: BOM+CRLF .dockerignore, stub Docker,
+      real ./start.sh --build failed step 6 naming BOM comment line
+- [x] Fix: preflight normalizes BOM prefix + trailing CR per
+      .dockerignore line (and shebang line), required-lines check
+      reads normalized content, failure display sanitizes CR;
+      only real content differences fail
+- [x] Tests: targeted start+guard 27 passed (new functional
+      CRLF/BOM test); full suite 212 passed, zero regression
+- [x] Denise verbose inline: BOM+CRLF walk steps 1-11, whitelist
+      exact, compileall -f, identity health+home, network link
+      first, ready 6s; bad CRLF line and missing !app/** still
+      fail step 6 plainly naming line/restore
+- [ ] Single merge once — Deo go (this batch)
+- [ ] Live proof on Deo's machine (pull, ./start.sh --fresh once,
+      network link phone, then ./start.sh)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 4/7 = 57% pre-merge — Denise not HAPPY until 100%, dojo kept.

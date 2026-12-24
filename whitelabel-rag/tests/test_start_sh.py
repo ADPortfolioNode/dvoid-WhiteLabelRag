@@ -416,3 +416,62 @@ def test_dockerignore_validated_and_copy_cache_busted_by_source_hash():
     assert "pocketproroot.app.source.hash=$APP_SOURCE_HASH" in dockerfile
     compose = (ROOT / "docker-compose.yml").read_text()
     assert "APP_SOURCE_HASH: ${APP_SOURCE_HASH:-unknown}" in compose
+
+
+
+def test_dockerignore_crlf_bom_windows_checkout_passes_preflight(tmp_path):
+    # Deo live 2026-12-24: restored .dockerignore + pulled main
+    # 9118714, step 6 still failed "' is not the PocketProRoot
+    # whitelist" — Windows checkout CRLF endings kept a trailing CR
+    # on every line read, and the CR overwrote the error prefix.
+    # A clean file with CRLF/BOM must pass; only content fails.
+    import shutil
+    import sys
+    app = tmp_path / "app"
+    shutil.copytree(
+        ROOT, app,
+        ignore=shutil.ignore_patterns(
+            ".env", "venv", "chromadb_data", "uploads", "data",
+            "__pycache__", ".pytest_cache"),
+    )
+    ignore = app / ".dockerignore"
+    ignore.write_bytes(
+        b"\xef\xbb\xbf" + ignore.read_bytes().replace(b"\n", b"\r\n"))
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    server = tmp_path / "stub_server.py"
+    server.write_text(
+        "import os, threading\n"
+        "from http.server import BaseHTTPRequestHandler, HTTPServer\n"
+        "class H(BaseHTTPRequestHandler):\n"
+        "    def do_GET(self):\n"
+        "        self.send_response(200); self.end_headers()\n"
+        "        self.wfile.write(b'{\"app\": \"PocketProRoot\"} PocketProRoot')\n"
+        "    def log_message(self, *a): pass\n"
+        "srv = HTTPServer(('0.0.0.0', int(os.environ.get('PORT', '5000'))), H)\n"
+        "threading.Timer(25, srv.shutdown).start()\n"
+        "srv.serve_forever()\n"
+    )
+    docker = stub / "docker"
+    docker.write_text(
+        f"#!{sys.executable}\n"
+        "import os, subprocess, sys\n"
+        "args = sys.argv[1:]\n"
+        "if args[:1] == ['ps']:\n    print('Up 1 minute')\n"
+        "elif args[:1] == ['inspect']:\n    print('healthy')\n"
+        "elif 'up' in args:\n"
+        f"    subprocess.Popen([sys.executable, {str(server)!r}],"
+        " stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+    )
+    docker.chmod(0o755)
+    env = dict(os.environ)
+    env["PATH"] = f"{stub}:{env['PATH']}"
+    out = subprocess.run(
+        ["/bin/bash", "./start.sh", "--build"], cwd=app, env=env,
+        capture_output=True, text=True, timeout=180,
+    )
+    combined = out.stdout + out.stderr
+    assert ".dockerignore whitelist exact" in combined, combined
+    assert "Every Python file compiles" in combined, combined
+    assert "is not the PocketProRoot whitelist" not in combined
+    assert "PocketProRoot Started Successfully" in combined, combined
