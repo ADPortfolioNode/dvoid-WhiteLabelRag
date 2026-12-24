@@ -340,6 +340,8 @@ preflight_parse() {
     step "Checking this copy parses (shebang + Python compile)"
     local first_line py out
     first_line="$(head -n 1 start.sh 2>/dev/null || true)"
+    first_line="${first_line#$'\xef\xbb\xbf'}"
+    first_line="${first_line%$'\r'}"
     if [ "${first_line}" != "#!/usr/bin/env bash" ]; then
         say "✗ start.sh line 1 is '${first_line}', not '#!/usr/bin/env bash' — this copy is corrupted (local merge)."
         fail "Restore the clean files, then start again: git restore --source=origin/main -- start.sh app/main/routes.py"
@@ -351,16 +353,28 @@ preflight_parse() {
     # Docker compileall failed routes.py:329. A modified whitelist
     # can exclude app from context so BuildKit reuses the old COPY
     # layer. Fail HERE plainly, naming the restore, before build.
-    local ignore_line
+    # Normalize CRLF/BOM (Deo live 2026-12-24): a Windows checkout
+    # (git autocrlf) writes .dockerignore with CRLF endings, so every
+    # line read here kept a trailing CR — '*\r' failed the whitelist
+    # and the CR in the error overwrote its own prefix on screen
+    # ("' is not the PocketProRoot whitelist"). A clean restored file
+    # must pass on Windows; only real content differences fail.
+    local ignore_line normalized_ignore="" display_line
     while IFS= read -r ignore_line || [ -n "${ignore_line}" ]; do
+        ignore_line="${ignore_line#$'\xef\xbb\xbf'}"
+        ignore_line="${ignore_line%$'\r'}"
+        normalized_ignore="${normalized_ignore}${ignore_line}
+"
         case "${ignore_line}" in
             ''|'#'*) ;;
             '*'|'!app'|'!app/**'|'!run.py'|'!docker-entrypoint.sh'|'!requirements.txt'|'!scripts'|'!scripts/**'|'!docs'|'!docs/**'|'!README.md'|'**/__pycache__/'|'**/*.pyc'|'**/.pytest_cache/') ;;
-            *) fail ".dockerignore line '${ignore_line}' is not the PocketProRoot whitelist — app may be excluded from the Docker context and a stale COPY layer reused. Restore it: git restore --source=origin/main -- .dockerignore  then ./start.sh --build" ;;
+            *)
+                display_line="${ignore_line//$'\r'/<CR>}"
+                fail ".dockerignore line '${display_line}' is not the PocketProRoot whitelist — app may be excluded from the Docker context and a stale COPY layer reused. Restore it: git restore --source=origin/main -- .dockerignore  then ./start.sh --build" ;;
         esac
     done < .dockerignore
     for ignore_line in '*' '!app' '!app/**' '!run.py' '!requirements.txt' '!docker-entrypoint.sh'; do
-        if ! grep -Fxq "${ignore_line}" .dockerignore; then
+        if ! printf '%s' "${normalized_ignore}" | grep -Fxq "${ignore_line}"; then
             fail ".dockerignore is missing whitelist line '${ignore_line}' — app may be excluded from the Docker context. Restore it: git restore --source=origin/main -- .dockerignore  then ./start.sh --build"
         fi
     done
