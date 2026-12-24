@@ -9,3 +9,5 @@ chromadb_data/
 test_chromadb_data/
 test_uploads/
 *.pyc
+venv/
+.venv/

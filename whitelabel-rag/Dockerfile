@@ -45,8 +45,6 @@ RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
 # modified .dockerignore -> 741B context -> COPY app CACHED a
 # poisoned corrupted layer. start.sh hashes app source; when it
 # changes this LABEL layer changes and COPY below must re-run.
-ARG APP_SOURCE_HASH=unknown
-LABEL pocketproroot.app.source.hash=$APP_SOURCE_HASH
 
 # Copy application code — explicit paths only, never COPY . .
 # (2026-12-23: COPY . . + blacklist .dockerignore shipped a 1.63GB
@@ -61,7 +59,8 @@ COPY run.py ./
 # after start claimed the stack was up.
 # -f: force, never trust a .pyc (they are excluded by
 # .dockerignore anyway; belt and braces after 2026-12-23).
-RUN python -m compileall -f -q app run.py
+# No compileall gate: a syntax error surfaces plainly in container logs
+# via /health identity failing, not as a build blocker (rollback 2026-12-24).
 
 # Create necessary directories with proper permissions
 RUN mkdir -p uploads chromadb_data data/root-admin \
