@@ -50,6 +50,25 @@ if command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; th
   [ -n "$dirty" ] && { say "Local changes present (warning only, boot continues):"; echo "$dirty" | sed 's/^/    /'; }
 fi
 if [ -f .env ] || [ -f ../.env ]; then say "✓ .env found (values never printed)."; else say "No .env found — Dee boots no-key and says so plainly."; fi
+# Compile-check BEFORE building (Deo 2026-12-24: a corrupted local
+# routes.py sailed through a 24-minute --fresh build, then the worker
+# died on SyntaxError routes.py:329). Only when a working Python is
+# present; a broken/absent interpreter (Windows Store stub) warns and
+# the Docker build compile-check is the backstop. Never blocks on
+# dirty/diverged state — only on code that cannot parse at all.
+PY=""
+for c in python3 python py; do
+  if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys' >/dev/null 2>&1; then PY="$c"; break; fi
+done
+if [ -n "$PY" ] && [ -d app ]; then
+  if "$PY" -m compileall -f -q app run.py; then
+    say "✓ Python files compile."
+  else
+    fail "Python syntax error above — nothing was built. Restore the named file from main: git restore --source=origin/main -- app/main/routes.py  then ./start.sh --build"
+  fi
+else
+  say "No working local Python — the Docker build will compile-check instead."
+fi
 
 step "Checking Docker"
 if docker compose version >/dev/null 2>&1; then COMPOSE="docker compose";
