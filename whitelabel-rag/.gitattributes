@@ -1,0 +1,6 @@
+# Kill the CRLF class: boot files always LF on every checkout.
+start.sh text eol=lf
+*.sh text eol=lf
+.dockerignore text eol=lf
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf

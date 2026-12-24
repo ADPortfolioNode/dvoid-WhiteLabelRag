@@ -228,3 +228,26 @@ CR ('*\r' fails), CR in error overwrote its own prefix on screen.
       network link phone, then ./start.sh)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 4/7 = 57% pre-merge — Denise not HAPPY until 100%, dojo kept.
+
+## Rollback rebuild — simple boot path (2026-12-24, dojo, NOT merged)
+
+Deo: "roll back root to last known good and rebuild / If we cant get
+through we will go around." Last server actually seen answering on
+Deo's machine was the old Basic RAG (pre-PR #42, Dee silent); no main
+since has live-proven boot. App code stays on main 70a9049b; the boot
+layer rolls back around the blockers.
+
+- [x] Fresh dojo from main 70a9049b (verified live), boot files fetched by blob
+- [x] start.sh 643 -> 133 lines: warn-only local state, no dockerignore
+      whitelist gate, no compileall preflight, no source-hash cache-bust,
+      no diverged-copy hard fail
+- [x] .gitattributes eol=lf boot files (CRLF class killed); venv/ in .gitignore
+- [x] Compose/Dockerfile: APP_SOURCE_HASH + compileall gate removed
+- [x] Targeted tests 8 passed (new simple-boot guards)
+- [x] Denise verbose walk: CRLF .dockerignore + foreign 5000 + no .env
+      -> steps 1-6, bump 5001, identity, network link first, exit 0;
+      negative walk health-silent -> logs + plain fail step 5/6, exit 1
+- [ ] Single merge on Deo's go (one approval)
+- [ ] Live proof on Deo's machine: pull, ./start.sh --build, network
+      link from phone, Dee "park: test" / "where am i"
+- [ ] Reclaim dojo + cleanup (last, only at 100%)
