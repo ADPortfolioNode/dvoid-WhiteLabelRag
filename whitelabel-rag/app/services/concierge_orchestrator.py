@@ -760,7 +760,7 @@ class Orchestrator:
                                " and I'll read it back here — no internet "
                                "search needed for my own instructions.")
         if low.startswith(("search ", "search internet", "google ")):
-            query = re.sub(r"^(search internet( for)?|search|google)\s*", "", text, flags=re.I)
+            query = re.sub(r"^(search internet( for)?|search( for)?|google)\s*", "", text, flags=re.I)
             return self.resource_fallback(
                 task, query,
                 "You asked me to search, so I went to current evidence "
