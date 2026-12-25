@@ -181,6 +181,21 @@ def concierge_message():
     d = request.get_json(force=True)
     return jsonify(_comms().message(d['thread_id'], d['sender'], d['text'], d.get('to')))
 
+@main_bp.route('/api/concierge/report', methods=['POST'])
+def concierge_report():
+    """Dee OS: agents/apps/users report TO Dee. Redundancy boils
+    down to one answer in Dee's identity only; attribution internal."""
+    d = request.get_json(force=True)
+    reports = d.get('reports') or []
+    task = _orch().report_to_dee(reports, title=str(d.get('title', 'reports')))
+    return jsonify({'reply': task['reply'], 'app': task['app'],
+                    'identity': task.get('identity'),
+                    'one_answer': True, 'status': task['status'],
+                    'always_infers': True,
+                    'inference': task.get('inference', ''),
+                    'next_step': task.get('next_step', ''),
+                    'internal': task.get('dee_os', {})})
+
 @main_bp.route('/api/concierge/talk', methods=['POST'])
 def concierge_talk():
     """Talk commands route plainly; every step returned for the thread."""

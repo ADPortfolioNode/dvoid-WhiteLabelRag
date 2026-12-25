@@ -14,7 +14,8 @@ def orch(tmp_path, **kw):
 def test_dee_general_chat_answers_via_llm_attributed(tmp_path):
     o = orch(tmp_path, llm=lambda text: ("Hello from the chain", "groq"))
     t = o.ask("what is the capital of France?")
-    assert "Hello from the chain" in t["reply"] and "Dee via groq" in t["reply"]
+    assert "Hello from the chain" in t["reply"] and "via groq" not in t["reply"]  # Dee OS: provider internal
+    assert t["provider"] == "groq" and t["internal_attribution"] == "groq"
 
 def test_dee_no_llm_honest_setup(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "your-gemini-api-key-here")

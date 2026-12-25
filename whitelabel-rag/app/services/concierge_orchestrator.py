@@ -23,6 +23,7 @@ Internet search is free/keyless; failure is plain, results never faked.
 import json, os, re, subprocess, time, urllib.parse, urllib.request, uuid
 
 from app.services.checklist import CLONE_ACTIONS, check_clone_box, clone_checklist
+from app.services.dee_os import DEE_IDENTITY, boil_down, strip_identity
 from app.services.design_pillars import pillars_for_action
 
 CAPABILITY_ROUTES = [
@@ -152,9 +153,10 @@ def infer_next(text, app="DeoistHost (Dee)", ok=True):
                 "answered myself, friendly first. Next: keep talking, or "
                 "point me at a PocketPro and I'll fork the work.")
     if routed and routed != "PocketProRoot":
-        return (f"I infer this belongs to {routed}, so I routed it there "
-                f"instead of guessing in its name. Next: "
-                + (f"read {routed}'s answer above." if ok else
+        return ("I infer this needs a specialist check, so it was "
+                "reported to me and I boiled it down to the one answer "
+                "above — I am the only identity you hear from. Next: "
+                + ("tell me the follow-up." if ok else
                    f"start {routed} (Git Bash, its folder, ./start.sh --build), then ask me again."))
     if "?" in str(text) or low.startswith(("what","why","how","when","where","who","can ","is ","are ","do ")):
         return ("I infer you want an answer, not a status dump — I answered "
@@ -291,7 +293,13 @@ class Orchestrator:
             reply = reply.rstrip() + "\n\n" + inference
         nxt = ("tell me the follow-up" if ok else
                "take the one step named above, then ask me again")
-        task.update(reply=reply, app=app, status="done" if ok else "blocked",
+        # Dee OS: Dee is the only identity/face. Whoever reported
+        # (app, clone, provider) is internal attribution only.
+        reply = strip_identity(reply)
+        task["internal_attribution"] = (
+            app if app != DEE_IDENTITY else task.get("internal_attribution"))
+        task.update(reply=reply, app=DEE_IDENTITY, identity=DEE_IDENTITY,
+                    status="done" if ok else "blocked",
                     progress=100 if ok else task["progress"],
                     always_infers=True, inference=inference, next_step=nxt)
         try:
@@ -303,7 +311,7 @@ class Orchestrator:
         self.history = (self.history + [
             {"role": "user", "text": task.get("title", "")},
             {"role": "dee", "text": reply[:500]}])[-12:]
-        self.comms.message(task["thread_id"], app, reply)
+        self.comms.message(task["thread_id"], DEE_IDENTITY, reply)
         return task
 
     # --- file ops (allowlist) --------------------------------------
@@ -614,7 +622,24 @@ class Orchestrator:
         for s in r.get("steps", []):
             self.step(task, s.get("agent", app), s.get("action", "step"),
                       s.get("status", "done"), s.get("progress", 80), s.get("detail", ""))
-        return self.finish(task, r.get("reply", f"{app} answered with no text."), app=app)
+        # The app reports to Dee; Dee alone answers Deo, boiled down.
+        boiled = boil_down([{"source": app,
+                             "text": r.get("reply", "")}])
+        task["dee_os"] = boiled["internal"]
+        return self.finish(task, boiled["reply"], app=app)
+
+    def report_to_dee(self, reports, title="reports"):
+        """Others report to Dee; Dee boils redundancy down to the
+        one answer Deo hears, in her identity only."""
+        task = self.new_task(title)
+        boiled = boil_down(reports)
+        task["dee_os"] = boiled["internal"]
+        self.step(task, DEE_IDENTITY,
+                  f"boiled {boiled['internal']['report_count']} report(s) "
+                  f"down to one answer "
+                  f"({boiled['internal']['redundant_dropped']} redundant "
+                  "unit(s) dropped)", "done", 90)
+        return self.finish(task, boiled["reply"])
 
     def ask(self, text):
         """Never silence: any failure still gets a friendly Dee reply
@@ -832,7 +857,8 @@ class Orchestrator:
             task["provider"] = provider
             from app.services.chain_llm import ChainLLM as _C
             task["llm_trace"] = list(_C.last_trace)
-            return self.finish(task, text_out + f"\n\n— Dee via {provider}", app="DeoistHost (Dee)")
+            task["internal_attribution"] = provider
+            return self.finish(task, text_out, app="DeoistHost (Dee)")
         from app.services.chain_llm import ChainLLM
         setup = ChainLLM.status().get("setup") or "LLM chain did not answer; check /api/llm/status."
         return self.resource_fallback(
