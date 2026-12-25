@@ -124,6 +124,13 @@ main{max-width:920px;margin:0 auto;padding:10px 12px 0;display:flex;flex-directi
 #talk{flex:1;border:0;background:transparent;resize:none;max-height:140px;margin:0;padding:10px 8px}
 #talk:focus{outline:none}#composer:focus-within{outline:3px solid #7dd3fc;outline-offset:2px}
 #composer button{border-radius:999px;margin:0;padding:10px 14px}
+#searchTargetRow{display:flex;gap:8px;align-items:center;background:#10251f;border:1px solid rgba(46,224,196,.55);border-radius:24px;padding:6px;margin-top:6px}
+#searchTargetRow .tgt{flex:0 0 auto;padding-left:8px;font-weight:700;color:#2ee0c4}
+#searchTarget{flex:1;border:0;background:transparent;margin:0;padding:10px 4px;min-width:0}
+#searchTarget:focus{outline:none}#searchTargetRow:focus-within{outline:3px solid #7dd3fc;outline-offset:2px}
+#searchTargetRow button{border-radius:999px;margin:0;padding:10px 14px}
+#searchTargetClear{background:#1b2342;color:#f5eeda}
+#chips button[aria-expanded="true"]{background:#2e7d6b;color:#fff}
 #micBtn,#speakToggle{background:#1b2342;color:#f5eeda}
 #speakToggle[aria-pressed="true"]{background:#2e7d6b;color:#fff}
 .choiceRow{display:flex;gap:6px;flex-wrap:wrap;align-self:flex-start}
@@ -167,10 +174,11 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <div id="chips" aria-label="Quick choices">
 <button class="chip" data-say="where am i">Where am I?</button>
 <button class="chip" data-say="What can you do?">What can you do?</button>
-<button class="chip" data-say="search internet for PocketPro">🔎 Search</button>
+<button class="chip" id="searchChip" aria-expanded="false" aria-controls="searchTargetRow">🔎 Search</button>
 <button class="chip" id="snapshotBtn">📸 Snapshot</button>
 <button class="chip" data-say="confirm">✓ Confirm</button>
 <button class="chip" data-fill="park: ">Park a thought</button></div>
+<div id="searchTargetRow" hidden><span class="tgt">🔎 Target</span><label for="searchTarget" style="position:absolute;left:-9999px">Search target</label><input id="searchTarget" type="search" placeholder="Search for…" aria-label="Search target" autocomplete="off"><button id="searchTargetGo">Search</button><button id="searchTargetClear" aria-label="Close search target">✕</button></div>
 <label for="talk" style="position:absolute;left:-9999px">Talk to Dee</label>
 <div id="composer"><textarea id="talk" autofocus rows="1" placeholder="Talk to Dee — ask anything…" aria-label="Talk to Dee"></textarea>
 <button id="micBtn" aria-label="Talk by voice" title="Voice">🎙 Mic</button>
@@ -180,7 +188,7 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <div class="card secondary" id="appDashboard"><h2>PocketPro apps — init dashboard</h2><div class="sub" id="dockerPrompt">Init check: is Docker Desktop running? Docker builds need it started first — Dee prompts, never starts it silently.</div><div id="appList" aria-live="polite">Loading builds…</div></div>
 <div class="card"><h2>Goal cards</h2><div class="sub">Pick a goal — Dee forks the task from her main thread.</div>
 <button class="goalCard" data-goal="What can you do?">💬 Ask Dee anything</button>
-<button class="goalCard" data-goal="search internet for PocketPro">🔎 Search with Trends cardinal</button>
+<button class="goalCard" id="goalSearch">🔎 Search — pick a target</button>
 <button class="goalCard" data-goal="snapshot">📸 Dojo builds snapshot</button>
 <button class="goalCard" data-goal="scan document into RAG">📄 Scan document into RAG</button>
 <button class="goalCard" data-goal="flip products status">🛒 DeoShop flip status</button>
@@ -242,6 +250,21 @@ talkEl.addEventListener('input',()=>{talkEl.style.height='auto';talkEl.style.hei
 document.querySelectorAll('.chip[data-fill]').forEach(b=>b.onclick=()=>{talkEl.value=b.getAttribute('data-fill');talkEl.focus()});
 document.querySelectorAll('.chip[data-say]').forEach(b=>b.onclick=()=>{talkEl.value=b.getAttribute('data-say');document.getElementById('send').click()});
 document.getElementById('snapshotBtn').onclick=snapshot;
+// Search target input (Deo 2026-12-25): dedicated field in the composer.
+// Typed, tapped and voice all run the same sendSearchTarget handler,
+// which goes through the normal talk send -> inference-first cited search.
+const searchRow=document.getElementById('searchTargetRow'),searchInput=document.getElementById('searchTarget'),searchChip=document.getElementById('searchChip');
+function openSearchTarget(){searchRow.hidden=false;searchChip.setAttribute('aria-expanded','true');searchInput.focus()}
+function closeSearchTarget(){searchRow.hidden=true;searchChip.setAttribute('aria-expanded','false')}
+function sendSearchTarget(raw){const target=String(raw==null?searchInput.value:raw).trim().replace(/^(search( internet)?( for)?|google)\s+/i,'');
+ if(!target){add('Dee: search what, Deo? Type the target in the 🔎 Target field, or say it after tapping Mic — I will not guess a topic for you.','step');openSearchTarget();return}
+ searchInput.value='';closeSearchTarget();talkEl.value='search '+target;document.getElementById('send').click()}
+searchChip.onclick=()=>{searchRow.hidden?openSearchTarget():(closeSearchTarget(),talkEl.focus())};
+document.getElementById('goalSearch').onclick=()=>{document.querySelector('#subnav [data-view="chat"]').click();openSearchTarget()};
+document.getElementById('searchTargetGo').onclick=()=>sendSearchTarget();
+document.getElementById('searchTargetClear').onclick=()=>{searchInput.value='';closeSearchTarget();talkEl.focus()};
+searchInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendSearchTarget()}
+ if(e.key==='Escape'){closeSearchTarget();talkEl.focus()}});
 async function loadBoard(){const out=document.getElementById('boardOut');
  try{const b=await j('/api/concierge/board');
   out.innerHTML='';const h=document.createElement('div');h.className='msg her';
@@ -489,13 +512,14 @@ document.getElementById('micBtn').onclick=()=>{if(!SR){add('Voice recognition no
  const r=new SR();r.lang='en-US';r.interimResults=true;r.continuous=false;let voiceSent=false;
  r.onresult=e=>{let interim='',finalText='';
   for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript}
-  if(interim&&!finalText){document.getElementById('talk').value=interim.trim();return} // partials display, never send
+  if(interim&&!finalText){(searchRow.hidden?document.getElementById('talk'):searchInput).value=interim.trim();return} // partials display, never send
   if(!finalText.trim()||voiceSent)return;voiceSent=true;const v=finalText.trim();
-  document.getElementById('talk').value=v;add('Heard: '+v,'step');
-  if(/confirm start/i.test(v)&&pendingStart){document.getElementById('confirmStartBtn').click()}
-  else document.getElementById('send').click()};
+  add('Heard: '+v,'step');
+  if(!searchRow.hidden){sendSearchTarget(v)} // voice target = typed target, same handler
+  else if(/confirm start/i.test(v)&&pendingStart){document.getElementById('confirmStartBtn').click()}
+  else{document.getElementById('talk').value=v;document.getElementById('send').click()}};
  r.onerror=()=>add('Mic did not hear that — type it instead.','step');r.start();
- add('Dee listening… say “start DeoShop” or “scan document into RAG”.','step')};
+ add(searchRow.hidden?'Dee listening… say “search for queens fair market rent”, or tap 🔎 Search and say the target.':'Dee listening… say the search target.','step')};
 document.getElementById('confirmStartBtn').onclick=async()=>{if(!pendingStart){add('No start waiting. Say “start DeoShop” first.','step');return}
  const r=await taskCall('/api/concierge/start',{app:pendingStart,confirmed:true});pendingStart=null;speak(r.reply||'')};
 document.getElementById('scanBtn').onclick=()=>{document.getElementById('scanFile').click();

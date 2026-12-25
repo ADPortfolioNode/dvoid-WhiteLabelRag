@@ -345,7 +345,32 @@ useful to dialogue, avatar speaks replies.
       0 overflow, 0 page errors, chip/board/tabs/toggle/Enter all worked
       (flags fixed+re-walked: squeezed mobile bubbles, clipped composer
       placeholder/icons, avatar HUD tags, wrapping chips)
+- [x] Single merge on Deo go (PR #60, main a1386ad6)
+- [ ] Live proof on Deo machine
+- [ ] Reclaim dojo last
+Checklist: 8/10 = 80% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot search target input batch — checklist
+Base: main a1386ad6 (PR #60 one clean chat merged, verified in tracker 2026-12-25)
+Deo: "root search target input" — dedicated search target field/chip in
+composer, typed/voice same, inference cited.
+- [x] Diagnosis: Search chip fired fixed "search internet for PocketPro",
+      no target; goal card same fixed topic
+- [x] Dedicated target row in composer: Search chip (aria-expanded)
+      opens/focuses target field; Search button + Enter + Escape/close
+- [x] Empty target asks plainly, never guesses/fakes a topic
+- [x] Typed/tapped/voice same sendSearchTarget handler -> normal talk
+      send -> inference-first cited Resource Search; voice partials
+      display in target, final sends once; "search for X" strips "for"
+- [x] Tests: new 4; targeted 21; full suite 219 passed / 1 known avatar
+      video-loop fetch-gap environmental; bash -n + compileall clean
+- [x] Denise rendered mobile 390 + desktop 1280: chip opens focused
+      target, empty asks no-send, typed Enter searched cited inference,
+      voice interim display-only/final same handler, Escape closes,
+      71 controls, 0 overflow, 0 page errors (flag: mobile placeholder
+      clipped — shortened, re-walked clean; screenshots
+      your_files/pocketproroot-search-target/)
 - [ ] Single merge on Deo go
 - [ ] Live proof on Deo machine
 - [ ] Reclaim dojo last
-Checklist: 7/10 = 70% — Denise not HAPPY until 100%, dojo kept.
+Checklist: 6/9 = 67% — Denise not HAPPY until 100%, dojo kept.
