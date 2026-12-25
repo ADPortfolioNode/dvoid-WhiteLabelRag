@@ -504,24 +504,44 @@ def query_documents():
         
         rag = dict(combined_response.get('rag_response', {}) or {})
         sources = rag.get('sources') or []
-        if rag.get('error'):
-            inference = ("I infer you wanted this answered from your documents and the "
-                         "document function hit a snag — named above, nothing faked. "
-                         "Next: ask again, or say search and I will look outside.")
-        elif sources:
+        from app.services.resource_search import looks_like_unknown
+        local_miss = bool(rag.get('error') or not sources
+                          or looks_like_unknown(rag.get('text', '')))
+        internet = combined_response.get('internet_search_response', None)
+        if local_miss and use_internet_search:
+            # Deo 2026-12-25: local search fails -> Dee searches the
+            # internet herself, inference first and cited, instead of
+            # a no-documents dead end or asking him to say "search".
+            from app.services import resource_search as _rs
+            result = _rs.resource_search(query)
+            rag['text'] = _rs.render(result)
+            rag['citations'] = result['citations']
+            rag['local_miss'] = True
+            internet = result
+            inference = ("I infer your documents did not settle this, so I "
+                         "searched the internet and inferred only from the "
+                         "cited results above — unknown stays unknown, "
+                         "nothing faked. Next: ask a follow-up, or "
+                         "upload/scan the document and I will answer "
+                         "from it directly.")
+        elif local_miss:
+            rag['text'] = ("I infer your documents did not settle this — "
+                           "unknown, not a no, and internet search is off "
+                           "for this ask. Next: turn it on or say search "
+                           "and I will infer from cited current sources.")
+            inference = ("I infer this is not settled by the documents I "
+                         "can see. Next: upload/scan the document, or "
+                         "allow internet search.")
+        else:
             inference = (f"I infer the answer lives in your documents, so I added the "
                          f"{workflow_type} RAG function and answered from {len(sources)} "
                          f"source(s) shown. Next: ask a follow-up and I will stay in chat.")
-        else:
-            inference = ("I infer this is not in the documents I can see — unknown, not a "
-                         "no. Next: upload/scan the document, or say search and I will "
-                         "search the internet and infer from what I find.")
         rag.update(always_infers=True, inference=inference)
         return jsonify({
             'success': True, 'always_infers': True, 'inference': inference,
             'dee': {'app': 'DeoistHost (Dee)', 'function': workflow_type + ' RAG'},
             'rag_response': rag,
-            'internet_search_response': combined_response.get('internet_search_response', None)
+            'internet_search_response': internet
         })
         
     except Exception as e:

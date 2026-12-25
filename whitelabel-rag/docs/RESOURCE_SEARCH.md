@@ -1,8 +1,8 @@
 # Resource Search — PocketPro drop-in (Deo, 2026-12-21)
 
-**Before "I don't know", Dee searches.** The opening line is always:
+**Local miss or asked: Dee searches, inference first** (Deo 2026-12-25). No answer begins "I don't know". The opening line is always:
 
-> I don't know—searching internet
+> I infer this needs current evidence, so I searched the internet
 
 Then, in order:
 
@@ -47,12 +47,12 @@ from app.services.resource_search import resource_search, render, looks_like_unk
 
 if looks_like_unknown(answer) or not answer:
     result = resource_search(question)   # fetcher injectable for tests
-    reply = render(result)               # opening line first, cited
+    reply = render(result)               # inference first, cited
 ```
 
 ## Checklist
 
-Every search carries its populated checklist (opening line, Google
+Every search carries its populated checklist (inference-first opening, Google
 catch-all, free APIs checked, quantified, relevance compared,
 relevant-only summary with accuracy, citations, honest none) with
 evidence per box. Completed only at 100% — Denise litmus

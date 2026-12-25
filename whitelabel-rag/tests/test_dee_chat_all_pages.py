@@ -78,7 +78,9 @@ def test_document_question_rag_is_function_dee_adds_with_inference(app):
     assert j["always_infers"] is True and "added the advanced RAG function" in j["inference"]
 
 
-def test_no_documents_inference_unknown_not_no(app):
+def test_no_documents_searches_internet_inference_first(app):
+    # Deo 2026-12-25: local miss -> Dee searches herself, inference
+    # first and cited; never a no-documents / "I don't know" opening.
     class Stub:
         def query_documents(self, query, n_results=3, workflow_type="basic",
                             force_internet_search=False):
@@ -86,11 +88,21 @@ def test_no_documents_inference_unknown_not_no(app):
                                              "documents to answer your question.",
                                      "sources": [], "workflow": workflow_type},
                     "internet_search_response": None}
-    with patch("app.api.routes.get_rag_manager", return_value=Stub()):
+    from app.services.resource_search import resource_search as real_rs
+    ddg = ('<a class="result__a" href="https://example.com/doc">Document guide</a>'
+           '<a class="result__snippet" href="https://example.com/doc">'
+           'What the document say guide explains the document.</a>')
+    with patch("app.api.routes.get_rag_manager", return_value=Stub()), \
+         patch("app.services.resource_search.resource_search",
+               side_effect=lambda q: real_rs(q, fetcher=lambda u: ddg, env={})):
         j = app.test_client().post(
             "/api/query", json={"query": "what does the document say"}).get_json()
-    assert "unknown, not a no" in j["inference"]
-    assert "upload/scan" in j["inference"]
+    text = j["rag_response"]["text"]
+    assert text.startswith("I infer this needs current evidence")
+    assert not text.lower().startswith("i don't know")
+    assert "couldn't find" not in text and "[1]" in text
+    assert "searched the internet" in j["inference"]
+    assert j["internet_search_response"]["quantified"]["results_relevant"] >= 1
 
 
 def test_talk_every_branch_always_infers(app):

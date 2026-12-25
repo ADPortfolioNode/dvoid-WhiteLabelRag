@@ -306,3 +306,21 @@ Checklist: 7/9 = 78% — Denise not HAPPY until 100%, dojo kept.
 - [ ] Single merge on Deo go
 - [ ] Live proof on Deo machine
 - [ ] Reclaim dojo last
+
+## Search inference-first (2026-12-25, dojo, merge go needed)
+Deo: "root should search internet when local search fails or asked
+to, shouldn't begin each answer with i dont know..."
+- [x] Diagnosis: OPENING_LINE literally "I don't know—searching
+      internet"; explicit search used trends/list path; documents
+      route dead-ended no-documents / "say search"
+- [x] Inference-first opening + cited summary before quantified;
+      honest none inference-first; never I-dont-know opening
+- [x] Asked search -> Resource Search cited; LLM unknown/no-LLM ->
+      internet; local RAG miss/error/unknown -> internet in /api/query
+- [x] Tests: targeted 26 passed; full 211 passed / 1 known avatar
+      fetch-gap environmental (33 test files in dojo tree)
+- [x] Denise verbose inline in delivery (asked/local-miss/honest-none)
+- [ ] Single merge on Deo go
+- [ ] Live proof on Deo machine
+- [ ] Reclaim dojo last
+Checklist: 5/8 = 63% — Denise not HAPPY until 100%, dojo kept.

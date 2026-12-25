@@ -56,7 +56,7 @@ PILLARS = [
      "family": "agentic",
      "where": "Basic RAG is a function Dee adds; Resource Search + Follow parse/search/infer over cited evidence.",
      "timeline": "Search node shows sources checked/found/relevant and the cited summary.",
-     "guardrail": "Before \"I don't know\" Dee searches; honest none named, Google open-by-hand never scraped or faked."},
+     "guardrail": "Inference first, never an I-dont-know opening; local miss or asked, Dee searches; honest none named, Google open-by-hand never scraped or faked."},
     {"id": "human-in-the-loop", "name": "Human-in-the-Loop",
      "family": "agentic",
      "where": "Confirm gates on writes/start/scan, UAC-only elevation, exact-text approval before anything leaves the building.",
