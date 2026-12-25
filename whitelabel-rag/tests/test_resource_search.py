@@ -85,7 +85,8 @@ def test_dee_llm_unknown_triggers_search(tmp_path):
              fetcher=lambda url: DDG)
     t = o.ask("queens fair market rent")
     assert t["reply"].startswith(OPENING_LINE)
-    assert "searched the internet instead" in t["reply"]
+    assert "searched current sources" in t["reply"]
+    assert not t["reply"].lower().startswith("i don't know")
     assert "[1]" in t["reply"]
 
 def test_clone_checklist_metadata_populated_100_on_finish(tmp_path):

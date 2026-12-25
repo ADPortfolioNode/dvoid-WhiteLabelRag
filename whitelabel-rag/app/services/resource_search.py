@@ -1,9 +1,11 @@
 """Resource Search — PocketPro drop-in (Deo 2026-12-21).
 
-The rule, for Dee and every PocketPro concierge: before "I don't
-know", say so plainly and search instead —
+The rule, for Dee and every PocketPro concierge (Deo 2026-12-25):
+when local evidence does not settle a question, or Deo asks for a
+search, infer first and search the internet — never begin the
+answer with "I don't know":
 
-    "I don't know—searching internet"
+    "I infer this needs current evidence, so I searched the internet"
 
 then search the Google catch-all plus the free APIs that match the
 topic, quantify what came back, relevance-compare every result
@@ -26,7 +28,7 @@ import re
 import urllib.parse
 import urllib.request
 
-OPENING_LINE = "I don't know—searching internet"
+OPENING_LINE = "I infer this needs current evidence, so I searched the internet"
 CHECKLIST_INSTRUCTION = (
     "Populated checklist: check each box only with evidence; "
     "completed only at 100% — Denise litmus, no HAPPY under 100%.")
@@ -271,7 +273,7 @@ def resource_search(query, fetcher=None, env=None):
     }
     honest_none = not consumed
     checklist = [
-        {"action": "opening line said before any 'I don't know'",
+        {"action": "inference-first opening, never begins with I don't know",
          "done": True, "evidence": OPENING_LINE},
         {"action": "Google catch-all searched by hand via link (never faked)",
          "done": True, "evidence": google_url},
@@ -312,9 +314,19 @@ def resource_search(query, fetcher=None, env=None):
 
 
 def render(result):
-    """Plain-words reply: opening line, quantified, cited, honest."""
+    """Plain-words reply: inference first, cited summary, quantified, honest."""
     q = result["quantified"]
-    lines = [result["opening_line"] + f" for: {result['query']}"]
+    lines = [result["opening_line"] + f" for: {result['query']}."]
+    if result["honest_none"]:
+        lines.append("I infer the sources I can read do not settle this yet — "
+                     "nothing relevant came back, and I won't dress that "
+                     "up as an answer.")
+    else:
+        lines.append("I infer from the relevant evidence: " + result["summary"])
+        lines.append("Sources: " + "; ".join(
+            f"[{c['n']}] {c['title']} — {c['url']} ({c['source']}, "
+            f"relevance {round(100 * c['relevance'])}%)"
+            for c in result["citations"]))
     acc = (f"search accuracy {q['accuracy_percent']}% relevant"
            if q["accuracy_percent"] is not None
            else "search accuracy not claimed — nothing came back")
@@ -326,16 +338,6 @@ def render(result):
         f"relevant to the topic, {q['results_consumed']} consumed; {acc}"
         + (f", average relevance {q['avg_relevance_percent']}%"
            if q["avg_relevance_percent"] is not None else "") + ".")
-    if result["honest_none"]:
-        lines.append("Honest answer: nothing relevant came back from the "
-                     "sources I can read — I won't dress that up as an answer.")
-    else:
-        lines.append("Relevant summary (only relevant results consumed, "
-                     "every statement cited): " + result["summary"])
-        lines.append("Sources: " + "; ".join(
-            f"[{c['n']}] {c['title']} — {c['url']} ({c['source']}, "
-            f"relevance {round(100 * c['relevance'])}%)"
-            for c in result["citations"]))
     needs = [c for c in result["sources_checked"] if c["status"] == "needs-key"]
     if needs:
         lines.append("Free sources waiting on a key: " + "; ".join(

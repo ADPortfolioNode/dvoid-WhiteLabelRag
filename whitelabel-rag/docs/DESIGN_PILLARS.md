@@ -45,7 +45,7 @@ Industry-standard agentic + structural design patterns, mapped where they apply 
 ## Retrieval-Augmented Generation (RAG grounding) (agentic)
 - Where: Basic RAG is a function Dee adds; Resource Search + Follow parse/search/infer over cited evidence.
 - Timeline: Search node shows sources checked/found/relevant and the cited summary.
-- Guardrail: Before "I don't know" Dee searches; honest none named, Google open-by-hand never scraped or faked.
+- Guardrail: Inference first, never "I don't know" opening; local miss or asked, Dee searches; honest none named, Google open-by-hand never scraped or faked.
 
 ## Human-in-the-Loop (agentic)
 - Where: Confirm gates on writes/start/scan, UAC-only elevation, exact-text approval before anything leaves the building.

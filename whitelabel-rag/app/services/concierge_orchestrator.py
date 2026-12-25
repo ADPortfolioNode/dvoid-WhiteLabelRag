@@ -443,14 +443,14 @@ class Orchestrator:
                   f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}")
         return self.finish(task, reply)
 
-    # --- resource search: before "I don't know", search ------------
+    # --- resource search: inference first, then internet -----------
     def resource_fallback(self, task, text, why):
-        """Deo 2026-12-21: Dee never stops at "I don't know".
+        """Deo 2026-12-25: local miss or asked -> search the internet.
 
-        Opening line first, then Google catch-all + matching free
-        APIs, quantified, relevance-compared, relevant-only cited
-        summary, honest none. Drop-in: app/services/resource_search.py
-        travels to any PocketPro unchanged.
+        Inference first, never an answer beginning "I don't know";
+        then Google catch-all + matching free APIs, relevant-only
+        cited summary, quantified, honest none. Drop-in:
+        app/services/resource_search.py travels to any PocketPro.
         """
         from app.services.resource_search import OPENING_LINE, render, resource_search
         self.step(task, "DeoistHost (Dee)",
@@ -760,7 +760,11 @@ class Orchestrator:
                                " and I'll read it back here — no internet "
                                "search needed for my own instructions.")
         if low.startswith(("search ", "search internet", "google ")):
-            return self.search(task, re.sub(r"^(search internet( for)?|search|google)\s*", "", text, flags=re.I))
+            query = re.sub(r"^(search internet( for)?|search|google)\s*", "", text, flags=re.I)
+            return self.resource_fallback(
+                task, query,
+                "You asked me to search, so I went to current evidence "
+                "first and inferred only from what came back cited.")
         if "dashboard" in low or "single auth" in low or "auth status" in low or low.strip() in ("apps", "builds", "list apps", "init"):
             from app.services.app_dashboard import dashboard
             from app.services.single_auth import DeeApiClient
@@ -817,11 +821,13 @@ class Orchestrator:
         if text_out:
             from app.services.resource_search import looks_like_unknown
             if looks_like_unknown(text_out):
-                # Before "I don't know" stands, Dee searches instead.
+                # Local/LLM evidence did not settle it: search instead,
+                # inference first, never an "I don't know" opening.
                 return self.resource_fallback(
                     task, text,
-                    f"— Dee via {provider} didn't know, so I searched the "
-                    "internet instead of stopping there.")
+                    f"Local evidence via {provider} did not settle this, "
+                    "so I searched current sources and inferred from "
+                    "the cited results above.")
             self.step(task, provider or "LLM", "answered via LLM chain", "done", 90)
             task["provider"] = provider
             from app.services.chain_llm import ChainLLM as _C
