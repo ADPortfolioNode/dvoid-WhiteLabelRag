@@ -198,7 +198,7 @@ def concierge_talk():
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status'],
                         'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', ''), 'next_step': task.get('next_step', 'tell me the follow-up')})
+                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'next_step': task.get('next_step', 'tell me the follow-up')})
     if 'init' in low and 'scan' in low:
         ask = _init_scan().prompt()
         reply = ask['plain']
@@ -219,7 +219,7 @@ def concierge_talk():
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status'],
                         'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', ''), 'next_step': task.get('next_step', 'tell me the follow-up')})
+                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'next_step': task.get('next_step', 'tell me the follow-up')})
     from app.services.concierge_orchestrator import infer_next
     inference = infer_next(text)
     if 'I infer' not in reply:

@@ -44,8 +44,8 @@ class Config:
     @classmethod
     def validate_config(cls):
         """Validate required configuration."""
-        from app.services.chain_llm import gemini_key, real_key, _env_flag
-        if not gemini_key() and not real_key("GROQ_API_KEY") and not _env_flag("OLLAMA_ENABLED"):
+        from app.services.chain_llm import gemini_key, groq_key, _env_flag
+        if not gemini_key() and not groq_key() and not _env_flag("OLLAMA_ENABLED"):
             # Honest no-key boot: Dee home/status must be reachable to
             # show setup guidance instead of a dead startup.
             print("No LLM configured yet: set GEMINI_API_KEY, GOOGLE_API_KEY, or GROQ_API_KEY in .env")

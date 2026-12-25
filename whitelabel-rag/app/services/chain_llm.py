@@ -63,7 +63,7 @@ def gemini_key_source():
     return None
 def _redact(text):
     out = str(text)
-    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY"):
+    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY", "GROQ_KEY"):
         v = _clean(os.environ.get(name, ""))
         if v: out = out.replace(v, "[redacted]")
     out = out.splitlines()[0] if out.splitlines() else out
@@ -81,6 +81,7 @@ class ChainLLM:
     attempts = 0
     successes = 0
     failures = 0
+    last_trace = []  # per-rung outcome of latest call, in order
 
     # ------------------------------------------------------------------
     # Public API
@@ -95,8 +96,10 @@ class ChainLLM:
         back to retrieved text in that case.
         """
         cls.attempts += 1
+        cls.last_trace = []
         for name in CHAIN_ORDER:
             if not cls._is_configured(name):
+                cls.last_trace.append({"provider": name, "outcome": "not configured"})
                 continue
             try:
                 text = cls._call_rung(name, prompt, system_prompt,
@@ -106,16 +109,21 @@ class ChainLLM:
                 logger.warning("LLM rung %s failed: %s", name, err)
                 cls.provider_errors[name] = err
                 cls.last_error = "%s: %s" % (name, err)
+                cls.last_trace.append({"provider": name, "outcome": "failed", "error": err})
                 continue
             if text:
                 cls.last_provider = name
                 cls.successes += 1
                 cls.last_error = None
                 cls.provider_errors.pop(name, None)
+                cls.last_trace.append({"provider": name, "outcome": "answered"})
+                for later in CHAIN_ORDER[CHAIN_ORDER.index(name)+1:]:
+                    cls.last_trace.append({"provider": later, "outcome": "not needed"})
                 logger.info("LLM answered via %s", name)
                 return text, name
             cls.provider_errors[name] = "returned no text"
             cls.last_error = "%s: returned no text" % name
+            cls.last_trace.append({"provider": name, "outcome": "failed", "error": "returned no text"})
             logger.warning("LLM rung %s returned no text", name)
         cls.last_provider = None
         cls.failures += 1
@@ -170,6 +178,8 @@ class ChainLLM:
             "chain": list(CHAIN_ORDER),
             "last_error": cls.last_error,
             "provider_errors": dict(cls.provider_errors),
+            "last_trace": list(cls.last_trace),
+            "verify": " → ".join("%s: %s" % (t["provider"], t["outcome"]) for t in cls.last_trace) or "not attempted yet — ask Dee a general question, then refresh /api/llm/status",
         }
 
     # ------------------------------------------------------------------
