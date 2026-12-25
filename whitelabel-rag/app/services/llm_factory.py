@@ -4,10 +4,31 @@ LLM Factory for creating and managing language model instances
 
 import os
 import logging
-import google.generativeai as genai
 from typing import Optional, Dict, Any, List
 
 logger = logging.getLogger(__name__)
+
+class _GeminiModel:
+    """google.genai (current SDK) behind the old generate_content
+    shape, so chain_llm and callers keep one contract. The SDK is
+    imported lazily, only when a Gemini key is actually configured:
+    no-key boot prints no deprecated-SDK warning (Denise no-key)."""
+
+    def __init__(self, client, model_name):
+        self._client, self.model_name = client, model_name
+
+    def generate_content(self, contents, generation_config=None,
+                         request_options=None):
+        from google.genai import types
+        cfg = generation_config or {}
+        if not isinstance(cfg, dict):
+            cfg = {"temperature": getattr(cfg, "temperature", None),
+                   "max_output_tokens": getattr(cfg, "max_output_tokens", None)}
+        config = types.GenerateContentConfig(
+            temperature=cfg.get("temperature"),
+            max_output_tokens=cfg.get("max_output_tokens"))
+        return self._client.models.generate_content(
+            model=self.model_name, contents=contents, config=config)
 
 class LLMFactory:
     """Factory class for creating and managing LLM instances."""
@@ -41,7 +62,8 @@ class LLMFactory:
             raise ValueError(error_msg)
         
         try:
-            genai.configure(api_key=api_key)
+            from google import genai
+            self._client = genai.Client(api_key=api_key)
             
             # Get available models
             self._available_models = self._get_available_models()
@@ -51,7 +73,7 @@ class LLMFactory:
             
             # Set default LLM
             default_model = self._get_best_model_for_task('general')
-            self._llm = genai.GenerativeModel(default_model)
+            self._llm = _GeminiModel(self._client, default_model)
             logger.info(f"✅ Gemini API configured successfully with model: {default_model}")
             
         except Exception as e:
@@ -63,8 +85,10 @@ class LLMFactory:
         """Fetch available Gemini models from the API."""
         try:
             models = []
-            for model in genai.list_models():
-                if 'generateContent' in model.supported_generation_methods:
+            for model in self._client.models.list():
+                actions = (getattr(model, "supported_actions", None)
+                           or getattr(model, "supported_generation_methods", []))
+                if 'generateContent' in actions:
                     models.append(model.name)
             
             logger.info(f"Available Gemini models: {models}")
@@ -125,7 +149,7 @@ class LLMFactory:
         instance = cls()
         if task != 'general':
             model_name = instance._get_best_model_for_task(task)
-            return genai.GenerativeModel(model_name)
+            return _GeminiModel(instance._client, model_name)
         return instance._llm
     
     @classmethod
@@ -146,7 +170,7 @@ class LLMFactory:
                          task: str = 'general') -> str:
         """Generate a response via the multi-provider fallback chain.
 
-        Tries Gemini, then Groq, then Ollama. When every LLM rung fails
+        Free first: Ollama, then Groq, then Gemini paid fallback. When every LLM rung fails
         or is unconfigured, falls back to the retrieved text carried in
         the prompt instead of returning an error string.
         ChainLLM.last_provider records which rung answered; see
@@ -196,9 +220,10 @@ class LLMFactory:
             )
         return (
             "No LLM provider was available to answer this question. "
-            "Check /api/llm/status and make sure at least one provider "
-            "key is set (GEMINI_API_KEY, GOOGLE_API_KEY, GROQ_API_KEY, "
-            "or OLLAMA_ENABLED=1) in whitelabel-rag/.env, then restart."
+            "Check /api/llm/status — free first: OLLAMA_ENABLED=1 "
+            "(free local) or GROQ_API_KEY (free tier) in "
+            "whitelabel-rag/.env; GEMINI_API_KEY/GOOGLE_API_KEY is "
+            "the paid-capable fallback. Then restart."
         )
     
     @classmethod

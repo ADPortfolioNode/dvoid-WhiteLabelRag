@@ -20,7 +20,8 @@ class ConciergeComms:
         self.state = {"concierges": {}, "threads": {}}
         if os.path.exists(self.path):
             try:
-                self.state = json.load(open(self.path))
+                with open(self.path, encoding="utf-8") as f:
+                    self.state = json.load(f)
             except Exception:
                 pass
 

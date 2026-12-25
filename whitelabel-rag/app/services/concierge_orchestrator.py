@@ -102,7 +102,9 @@ def smalltalk_reply(text):
         return ("I'm Dee — DeoistHost, the face and concierge of "
                 "PocketProRoot. Smart, sarcastic, helpful, and I keep "
                 "every PocketPro one ask away. Try me.")
-    if re.search(r"\bwhat can you do\b|\bhelp\b|\byour (abilities|capabilities)\b", low) and len(low.split()) <= 8:
+    if re.search(r"\bwhat can you do\b|\bhelp\b|\byour (abilities|capabilities)\b|"
+                 r"\bwhich apps can you reach\b|\bapps can you reach\b|"
+                 r"\bwhat apps\b.*\breach\b", low):
         return ("Plenty, darling. Talk to me like a person, or put me to "
                 "work: products/flip → DeoShop, homes → PocketProRE, "
                 "lottery → PocketProNYGames, media/rss → PocketProMedia, "
@@ -142,19 +144,44 @@ def smalltalk_reply(text):
                 "thing sitting heaviest right now?")
     return None
 
+META_INTENTS = ("where am i", "what was i doing", "i'm lost", "im lost",
+                "lost", "resume", "continue", "next", "keep going",
+                "go on", "carry on", "what's next", "whats next",
+                "next step")
+
+def intent_of(text):
+    """Intent precedence (Denise 10-question, 2026-12-25): meta and
+    capabilities intents match before search fallback, compound
+    phrasing included — "what can you do, and which apps can you
+    reach?" is capabilities, never a Google search."""
+    low = str(text or "").lower().strip(" ?.!")
+    if low in META_INTENTS or re.match(
+            r"(where am i|what was i doing|what'?s next)\b.*\band\b", low):
+        return "where"
+    if low.startswith(("park:", "note:")) or low in ("parked", "parked thoughts"):
+        return "park"
+    if low in ("confirm", "yes", "yes please", "do it", "go ahead"):
+        return "confirm"
+    if re.search(r"\bwhat can you do\b|\byour (abilities|capabilities)\b|"
+                 r"\bwhich apps can you reach\b|\bapps can you reach\b", low):
+        return "capabilities"
+    if low.startswith(("search ", "google ")) or re.match(
+            r"(and|what about|how about)\b", low):
+        return "search"
+    if smalltalk_reply(text):
+        return "smalltalk"
+    if route_app(text):
+        return "routed"
+    return "general"
+
 def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
     """Concierge always infers (Deo 2026-12-22), and the inference
-    must match the answer above it (Denise 2026-12-25): a search
-    reply gets a search inference, never generic carry-forward."""
+    must match THIS turn's intent (Denise 2026-12-25): a where
+    answer never carries a search inference from the last topic."""
     low = str(text or "").lower().strip(" ?.!")
     body = str(reply or "")
-    if "searched the internet" in body or low.startswith(("search ", "google ")):
-        return ("I infer this needed current evidence, so I searched "
-                "the internet and inferred only from what came back "
-                "cited above.")
-    if low in ("where am i", "what was i doing", "i'm lost", "im lost",
-               "lost", "resume", "continue", "next", "keep going",
-               "what's next", "whats next", "next step"):
+    intent = intent_of(text)
+    if intent == "where":
         return ("I infer you want your place back, so I read the main "
                 "thread state above — where you are and the one next "
                 "step, nothing invented.")
@@ -166,6 +193,14 @@ def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
         return ("I infer you are approving the one step waiting — or "
                 "nothing was waiting, said plainly above. No silent "
                 "writes either way.")
+    if intent == "search" or "searched the internet" in body:
+        return ("I infer this needed current evidence, so I searched "
+                "the internet and inferred only from what came back "
+                "cited above.")
+    if intent == "capabilities":
+        return ("I infer you want the map, not a search — so I named "
+                "what I can do and which PocketPro apps I can reach, "
+                "from my own registry above.")
     routed = route_app(text)
     if smalltalk_reply(text):
         return ("I infer you're talking with me, not filing a task — so I "
@@ -189,23 +224,31 @@ def next_step_for(text, ok=True, reply=""):
     the same boilerplate after every reply."""
     low = str(text or "").lower().strip(" ?.!")
     body = str(reply or "")
-    if "searched the internet" in body or low.startswith(("search ", "google ")):
-        return "ask a follow-up, or search a new target"
-    if low in ("where am i", "what was i doing", "continue", "next",
-               "keep going", "resume", "what's next", "whats next",
-               "next step", "i'm lost", "im lost", "lost"):
+    intent = intent_of(text)
+    # Field and spoken reply agree (Denise Q2): if the reply names
+    # its one next step, that exact step is the field.
+    m = re.search(r"Next, just this: ([^.]+)\.", body)
+    if m:
+        return m.group(1).strip()
+    if intent == "where":
         return "say continue to carry on, or tell me a new goal"
-    if low.startswith(("park:", "note:")) or low in ("parked", "parked thoughts"):
+    if intent == "park":
         return "say parked to see it, or keep going on the current step"
-    if low in ("confirm", "yes", "yes please", "do it", "go ahead"):
-        return "tell me one goal" if "Nothing is waiting" in body else "check the result above"
+    if intent == "confirm":
+        return ("point me at a PocketPro, or keep talking"
+                if "Nothing is waiting" in body
+                else "check the result above")
+    if intent == "capabilities":
+        return "name a PocketPro or a topic, and I'll carry it"
+    if intent == "search" or "searched the internet" in body:
+        return "ask a follow-up, or search a new target"
     if not ok:
         routed = route_app(text)
         if routed and routed != "PocketProRoot":
             return f"start {routed}, then ask me again"
         return "take the one step named above, then ask me again"
-    if smalltalk_reply(text):
-        return "point me at a PocketPro, or keep talking"
+    if intent == "smalltalk":
+        return "ask me what I can do, or point me at a PocketPro"
     if "?" in str(text):
         return "ask me to search or Follow a source"
     return "tell me the follow-up"
@@ -298,7 +341,8 @@ class Orchestrator:
             [e for e in task["steps"] if not e["reclaimed"]])
         return entry
 
-    def finish(self, task, reply, app="DeoistHost (Dee)", ok=True):
+    def finish(self, task, reply, app="DeoistHost (Dee)", ok=True,
+               next_step=None, inference=None):
         # A finished task has no clone still running: close every
         # open step and reclaim its resources on confirmed completion
         # (or plainly blocked), visible on the timeline.
@@ -329,18 +373,19 @@ class Orchestrator:
             [e for e in task.get("steps", []) if e.get("reclaimed")] +
             [e for e in task.get("steps", []) if not e.get("reclaimed")])
         task["resources_reclaimed"] = sum(1 for e in task.get("steps", []) if e.get("reclaimed"))
-        inference = infer_next(task.get("title", ""), app=app, ok=ok,
-                               reply=reply)
-        # One answer, said once (Denise 2026-12-25): inference lives
-        # in its field and the face prints it once — never appended
-        # into the reply AND repeated as its own line. A search reply
-        # already opens with its inference; field mirrors that line
-        # so the face dedupes instead of restating it.
+        inference = inference or infer_next(task.get("title", ""), app=app,
+                                            ok=ok, reply=reply)
+        # One inference contract (Denise 10-question): inference is
+        # in the reply OR the field, never both verbatim — any API
+        # consumer (voice, adapters) must not hear it twice. A
+        # search reply opens with its inference; the field then
+        # carries a short distinct label, not the same line.
         if reply.startswith("I infer"):
-            inference = reply.split("\n")[0].strip()
+            inference = ("Inference: current-evidence search, cited "
+                         "sources in the reply above.")
         elif inference in reply:
             reply = reply.replace(inference, "").strip()
-        nxt = next_step_for(task.get("title", ""), ok=ok, reply=reply)
+        nxt = next_step or next_step_for(task.get("title", ""), ok=ok, reply=reply)
         # Dee OS: Dee is the only identity/face. Whoever reported
         # (app, clone, provider) is internal attribution only.
         reply = strip_identity(reply)
@@ -352,10 +397,16 @@ class Orchestrator:
                     always_infers=True, inference=inference, next_step=nxt)
         try:
             from app.services.focus import record
-            # Conversation is not a goal: smalltalk/meta turns never
-            # become the thing "continue" resumes (Denise 2026-12-25).
-            if not smalltalk_reply(task.get("title", "")):
-                record(task.get("title", ""), reply.split("\n")[0][:160],
+            # Goal minting only on explicit goal/task creation
+            # (Denise 10-question): search, routed asks and dialogue
+            # never increment the denominator, so where-am-I %
+            # means something. Confirm-awaiting plans record via
+            # _await_confirm, the explicit-task path.
+            title = task.get("title", "")
+            if re.match(r"(goal|task)\s*[:\-]\s*\S|"
+                        r"(add|create|set|new)\s+(a\s+)?(goal|task)\b",
+                        title, re.I):
+                record(title, reply.split("\n")[0][:160],
                        nxt, completed=bool(ok))
         except Exception:
             pass
@@ -691,7 +742,15 @@ class Orchestrator:
                   f"down to one answer "
                   f"({boiled['internal']['redundant_dropped']} redundant "
                   "unit(s) dropped)", "done", 90)
-        return self.finish(task, boiled["reply"])
+        conflicts = boiled["internal"].get("conflicts") or []
+        return self.finish(
+            task, boiled["reply"],
+            inference=("I infer several reports answered the same ask, so "
+                       "I boiled the redundancy down to the one answer "
+                       "above; who reported what stays internal."),
+            next_step=("verify the conflicting figure named above before acting"
+                       if conflicts else
+                       "act on the one answer above, or send me the next report"))
 
     def ask(self, text):
         """Never silence: any failure still gets a friendly Dee reply
@@ -721,7 +780,8 @@ class Orchestrator:
             pend, self.pending_confirm = self.pending_confirm, None
             if not pend:
                 return self.finish(task, "Nothing is waiting on a confirm, Deo. "
-                                   "Next, just this: tell me one goal.")
+                                   "Next, just this: point me at a PocketPro, "
+                                   "or keep talking.")
             if pend.get("action") == "start":
                 return self.start_app(pend["app"], confirmed=True)
             if pend.get("action") == "fill":
@@ -731,20 +791,21 @@ class Orchestrator:
             return self.file_op(task, pend["action"], pend["project"],
                                 pend["path"], pend.get("content", ""),
                                 confirmed=True)
-        if low.strip(" ?.!") in ("where am i", "what was i doing", "i'm lost",
-                                 "im lost", "lost", "resume", "what's next",
-                                 "whats next", "next step", "continue",
-                                 "next", "keep going", "go on", "carry on"):
+        if intent_of(text) == "where":
             # Typed continue/next = tapped Next, same handler: resume
             # the thread, never search the internet for the word.
+            # Compound where ("where am i and what's next") same door.
             from app.services.focus import load as _focus_load, where_am_i
             state = _focus_load()
             if low.strip(" ?.!") in ("continue", "next", "keep going",
-                                     "go on", "carry on") and state.get("goal"):
-                return self.finish(
-                    task, f"Continuing, Deo — you were on: {state['goal']}. "
-                    f"Next, just this: {state.get('next_step') or 'tell me the follow-up'}.")
-            return self.finish(task, where_am_i())
+                                     "go on", "carry on"):
+                from app.services.focus import _clean_goal
+                goal = _clean_goal(state.get("goal")) or self.last_topic
+                if goal and len(str(goal).strip()) >= 3:
+                    return self.finish(
+                        task, f"Continuing, Deo — you were on: {goal}. "
+                        f"Next, just this: {state.get('next_step') or 'ask a follow-up, or search a new target'}.")
+            return self.finish(task, where_am_i(last_topic=self.last_topic))
         m = re.match(r"(?:park|note)[: ]\s*(.+)$", text, re.I)
         if m:
             from app.services.focus import park
@@ -769,8 +830,24 @@ class Orchestrator:
             return self.finish(task, ("Parked thoughts: " + "; ".join(items))
                                if items else "Nothing parked, Deo. Clear head, main thread.")
         _chat = smalltalk_reply(text)
-        if _chat and ("I hear you" in _chat or "edit allowlisted" in _chat
+        if _chat and (_chat.startswith("Yes, Deo — I hear you")
+                      or _chat.startswith("Yes — with your confirm")
                       or _chat.startswith("Search what")):
+            return self.finish(task, _chat, app="DeoistHost (Dee)")
+        if intent_of(text) == "capabilities" and _chat:
+            # Compound capabilities beats search fallback (Denise Q3).
+            # Routes named != apps reachable: say plainly when none
+            # is registered right now (Denise no-key flag).
+            self.step(task, "DeoistHost (Dee)", "capabilities from own registry", "done", 90)
+            registered = sorted((self.comms.state.get("concierges") or {}).keys())
+            if registered:
+                _chat += (" Registered with me right now: "
+                          + ", ".join(registered) + ".")
+            else:
+                _chat += (" Honest state: no PocketPro app is registered "
+                          "with me right now — those are routes I can "
+                          "reach once an app is running and registered, "
+                          "not apps answering this minute.")
             return self.finish(task, _chat, app="DeoistHost (Dee)")
         # Dee reaches her own functions from chat (typed=voice=tap).
         m = re.match(r"list files(?: in (\w+))?$", low.strip(" ."))
@@ -900,7 +977,7 @@ class Orchestrator:
             return self.ask_app(task, app, text)
         # General chat/discussion: Dee answers via the LLM chain,
         # attributed to the rung that answered. No key -> honest setup.
-        self.step(task, "DeoistHost (Dee)", "asking LLM chain (Gemini → Groq → Ollama)", "running", 40)
+        self.step(task, "DeoistHost (Dee)", "asking LLM chain free-first (Ollama → Groq → Gemini paid fallback)", "running", 40)
         try:
             prompt = text
             if self.history:

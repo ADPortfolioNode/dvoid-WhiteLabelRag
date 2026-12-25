@@ -87,7 +87,7 @@ class ChromaService:
         Deliberately the local default (ONNX MiniLM) in all cases:
 
         - chromadb 1.x's GoogleGenerativeAiEmbeddingFunction cannot be
-          constructed against the current google-generativeai SDK — its
+          constructed against the deprecated google-generativeai SDK — its
           genai.configure(client_options={"headers": ...}) raises
           "ClientOptions does not accept an option 'headers'" — and the
           model it was pointed at (models/embedding-001) is retired.

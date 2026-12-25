@@ -26,10 +26,10 @@ class Config:
     CHROMA_API_IMPL = os.environ.get('CHROMA_API_IMPL', 'chromadb.api.fastapi.FastAPI')
     
     # LLM Configuration
-    # Fallback chain (PocketPro standard chain: Gemini -> Groq -> Ollama
-    # -> retrieved text). Only GEMINI_API_KEY is required at startup; a
-    # rung with no key is skipped. Ollama is used only when
-    # OLLAMA_ENABLED is set.
+    # Fallback chain, free inference preferred (Deo 2026-12-25):
+    # Ollama (free local, OLLAMA_ENABLED) -> Groq (free tier) ->
+    # Gemini (paid-capable fallback) -> retrieved text. No key is
+    # required at startup; a rung with no key is skipped honestly.
     GROQ_API_KEY = os.environ.get('GROQ_API_KEY', '')
     GROQ_MODEL = os.environ.get('GROQ_MODEL', 'openai/gpt-oss-20b')
     OLLAMA_ENABLED = os.environ.get('OLLAMA_ENABLED', '')
@@ -48,7 +48,7 @@ class Config:
         if not gemini_key() and not groq_key() and not _env_flag("OLLAMA_ENABLED"):
             # Honest no-key boot: Dee home/status must be reachable to
             # show setup guidance instead of a dead startup.
-            print("No LLM configured yet: set GEMINI_API_KEY, GOOGLE_API_KEY, or GROQ_API_KEY in .env")
+            print("No LLM configured yet — free first: set OLLAMA_ENABLED=1 (free local) or GROQ_API_KEY (free tier) in .env; GEMINI_API_KEY/GOOGLE_API_KEY is the paid-capable fallback. Dee still boots and answers honestly no-key.")
         return True
     
     # RAG Configuration

@@ -95,7 +95,8 @@ def boil_down(reports):
     for r in reports or []:
         if isinstance(r, dict):
             text = r.get("text") or r.get("reply") or r.get("answer") or ""
-            source = (r.get("source") or r.get("agent") or r.get("app")
+            source = (r.get("source") or r.get("from") or r.get("name")
+                      or r.get("sender") or r.get("agent") or r.get("app")
                       or r.get("user") or r.get("provider") or "unknown")
         else:
             text, source = r, "unknown"
