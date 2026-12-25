@@ -101,15 +101,15 @@ label{font-size:14px;opacity:.9}
 
 /* One clean chat interface (Deo 2026-12-25): board+talk integrated, dialogue is the screen */
 *{box-sizing:border-box}body{padding:0;min-height:100dvh}
-main{max-width:920px;margin:0 auto;padding:10px 12px 0;display:flex;flex-direction:column;min-height:100dvh}
+main{max-width:920px;margin:0 auto;padding:10px 12px 0;display:flex;flex-direction:column;height:100dvh;overflow:auto}
 .lcars{height:8px;margin-bottom:8px}h1{font-size:20px;display:inline}.sub{font-size:13px;margin-bottom:8px}
-#deeChat{flex:1;display:flex;flex-direction:column;margin:0;padding:12px;border-radius:18px}
+#deeChat{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;margin:0;padding:12px;border-radius:18px}
 #deeChat h2{font-size:17px;margin:0}#deeChat>.sub{margin:2px 0 8px}
-#deeChatGrid{display:flex;gap:12px;flex:1;min-height:0}
+#deeChatGrid{display:flex;gap:12px;flex:1;min-height:0;align-items:stretch}
 #deeFace{flex:0 0 84px;width:84px}#deeAvatar .hudTag{display:none}#deeAvatar{border-radius:50%}
 #deeFace>div:last-child,#deeFace>div:nth-last-child(2){display:none}
 #deeChatCol{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-#thread{flex:1;min-height:300px;max-height:none;display:flex;flex-direction:column;gap:8px;padding:4px;overflow:auto}
+#thread{flex:1;min-height:0;max-height:none;display:flex;flex-direction:column;gap:8px;padding:4px;overflow:auto}
 .msg{max-width:88%;padding:10px 14px;border-radius:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .msg.you{align-self:flex-end;background:#0f766e;color:#fff;border-bottom-right-radius:4px}
 .msg.her{align-self:flex-start;background:#1b2342;border:1px solid rgba(46,224,196,.35);border-bottom-left-radius:4px}
@@ -118,10 +118,10 @@ main{max-width:920px;margin:0 auto;padding:10px 12px 0;display:flex;flex-directi
 #subnav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #subnav button{flex:1 1 auto;background:#141a30;color:#f5eeda;border:1px solid #2a3358;border-radius:999px;padding:9px 12px}
 #subnav button[aria-selected="true"]{background:#e8a33d;color:#14100a}
-#chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;margin:8px 0 4px}
-#chips button{flex:0 0 auto;background:transparent;color:#f0c46c;border:1px solid rgba(240,196,108,.55);border-radius:999px;padding:7px 12px;font-weight:600}
-#composer{display:flex;gap:8px;align-items:flex-end;background:#0b0e1a;border:1px solid #2a3358;border-radius:24px;padding:6px;margin-top:6px}
-#talk{flex:1;border:0;background:transparent;resize:none;max-height:140px;margin:0;padding:10px 8px}
+#chips{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:2px;margin:8px 0 4px}
+#chips button{flex:1 1 30%;background:transparent;color:#f0c46c;border:1px solid rgba(240,196,108,.55);border-radius:999px;padding:7px 12px;font-weight:600}
+#composer{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;align-items:flex-end;background:#0b0e1a;border:1px solid #2a3358;border-radius:24px;padding:6px;margin-top:6px}
+#talk{flex:1;min-width:0;border:0;background:transparent;resize:none;max-height:140px;margin:0;padding:10px 8px}
 #talk:focus{outline:none}#composer:focus-within{outline:3px solid #7dd3fc;outline-offset:2px}
 #composer button{border-radius:999px;margin:0;padding:10px 14px}
 #searchTargetRow{display:flex;gap:8px;align-items:center;background:#10251f;border:1px solid rgba(46,224,196,.55);border-radius:24px;padding:6px;margin-top:6px}
@@ -137,7 +137,9 @@ main{max-width:920px;margin:0 auto;padding:10px 12px 0;display:flex;flex-directi
 .choiceRow button{border-radius:999px}
 [hidden]{display:none!important}
 @media(max-width:640px){
-#deeChatGrid{flex-direction:column}#deeFace{flex-basis:56px;width:56px}#deeChatCol{width:100%}.msg{max-width:94%}#thread{min-height:200px}main{padding:8px 8px 0}}
+#deeChatGrid{flex-direction:row}#deeFace{flex:0 0 44px;width:44px}#deeChatCol{width:100%}.msg{max-width:96%}#thread{min-height:0}main{padding:8px 8px 0}
+.sub{margin-bottom:4px}#subnav{margin:4px 0}#subnav button{padding:7px 8px}
+#composer{flex-wrap:wrap}#talk{flex:1 1 100%}#composer button{flex:1;padding:10px 7px;font-size:13px;white-space:nowrap}#talk{padding:10px 4px;font-size:15px}#chips button{padding:6px 6px;font-size:14px}}
 </style></head><body>
 <a class="skip" href="#deeChat">Skip to Chat with Dee</a><main><div class="lcars"></div>
 <h1>DeoistHost (Dee)</h1>
@@ -180,7 +182,7 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <button class="chip" data-fill="park: ">Park a thought</button></div>
 <div id="searchTargetRow" hidden><span class="tgt">🔎 Target</span><label for="searchTarget" style="position:absolute;left:-9999px">Search target</label><input id="searchTarget" type="search" placeholder="Search for…" aria-label="Search target" autocomplete="off"><button id="searchTargetGo">Search</button><button id="searchTargetClear" aria-label="Close search target">✕</button></div>
 <label for="talk" style="position:absolute;left:-9999px">Talk to Dee</label>
-<div id="composer"><textarea id="talk" autofocus rows="1" placeholder="Talk to Dee — ask anything…" aria-label="Talk to Dee"></textarea>
+<div id="composer"><textarea id="talk" autofocus rows="1" placeholder="Talk to Dee…" aria-label="Talk to Dee"></textarea>
 <button id="micBtn" aria-label="Talk by voice" title="Voice">🎙 Mic</button>
 <button id="speakToggle" aria-pressed="true" aria-label="Dee speaks replies" title="Dee speaks replies">🔊 Voice on</button>
 <button id="send" aria-label="Send message">Send</button></div>
@@ -233,10 +235,11 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <script>
 const thread=document.getElementById('thread');let lastBackup=null,lastProject=null,lastRel=null;
 function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||(/^(You:|You →)/.test(text)?'you':'her'));d.textContent=text;thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
-function addNext(r){if(r&&r.inference)add('Inference: '+r.inference,'inference');
+function addNext(r){const rep=(r&&r.reply)||'';
+ if(r&&r.inference&&rep.indexOf(r.inference)===-1)add('Inference: '+r.inference,'inference');
  const row=document.createElement('div');row.className='choiceRow';
  const mk=(label,say)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('talk').value=say;document.getElementById('send').click()};row.appendChild(b)};
- if(r&&r.next_step)mk('▶ Next: '+r.next_step,r.next_step.includes('confirm')?'confirm':'where am i');
+ if(r&&r.next_step)mk('▶ Next: '+r.next_step,r.next_step.includes('confirm')?'confirm':'next');
  mk('Where am I?','where am i');mk('✓ Confirm','confirm');thread.appendChild(row);thread.scrollTop=thread.scrollHeight}
 async function j(url,opts){const r=await fetch(url,opts);return r.json()}
 async function snapshot(){add('Step: DeoistHost (Dee) — fetching dojo builds snapshot (running)','step');
@@ -247,7 +250,7 @@ async function snapshot(){add('Step: DeoistHost (Dee) — fetching dojo builds s
 const talkEl=document.getElementById('talk');
 talkEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('send').click()}});
 talkEl.addEventListener('input',()=>{talkEl.style.height='auto';talkEl.style.height=Math.min(140,talkEl.scrollHeight)+'px'});
-document.querySelectorAll('.chip[data-fill]').forEach(b=>b.onclick=()=>{talkEl.value=b.getAttribute('data-fill');talkEl.focus()});
+document.querySelectorAll('.chip[data-fill]').forEach(b=>b.onclick=()=>{talkEl.value=b.getAttribute('data-fill');talkEl.focus();add('Dee: type the thought after park: and tap Send — I save it, not lost.','step')});
 document.querySelectorAll('.chip[data-say]').forEach(b=>b.onclick=()=>{talkEl.value=b.getAttribute('data-say');document.getElementById('send').click()});
 document.getElementById('snapshotBtn').onclick=snapshot;
 // Search target input (Deo 2026-12-25): dedicated field in the composer.
@@ -271,7 +274,7 @@ async function loadBoard(){const out=document.getElementById('boardOut');
   h.textContent='Concierges: '+(b.concierges.map(c=>c.name+' ('+c.status+')').join(', ')||'none yet');out.appendChild(h);
   b.threads.forEach(t=>{const d=document.createElement('div');d.className='msg step';
    d.textContent='Thread '+t.thread_id+' '+t.title+' — '+t.last_step;out.appendChild(d)});
-  add('Dee board: '+b.concierges.length+' concierges, '+b.threads.length+' threads — opened above; ask me about any of it here.','step');
+  add('Dee board: '+b.concierges.length+' concierges, '+(b.thread_count!=null?b.thread_count:b.threads.length)+' threads total, showing latest '+b.threads.length+' — opened above; ask me about any of it here.','step');
  }catch(e){out.textContent='Board unavailable plainly — ask Dee in chat.'}}
 document.getElementById('send').onclick=async()=>{const inp=document.getElementById('talk'),btn=document.getElementById('send');
  const v=inp.value.trim();if(!v)return;inp.value='';add('You: '+v);
@@ -493,14 +496,20 @@ document.getElementById('readBtn').onclick=async()=>{const p=payload();const r=a
 let pendingStart=null;
 let speakOn=localStorage.getItem('deeSpeakReplies')!=='off';
 const speakBtn=document.getElementById('speakToggle');
-function paintSpeak(){speakBtn.setAttribute('aria-pressed',String(speakOn));speakBtn.textContent=speakOn?'🔊 Voice on':'🔇 Voice off';
+function paintSpeak(){speakBtn.setAttribute('aria-pressed',String(speakOn));speakBtn.textContent=window.innerWidth<640?(speakOn?'🔊 Voice':'🔇 Muted'):(speakOn?'🔊 Voice on':'🔇 Voice off');
  speakBtn.title=speakOn?'Dee speaks replies — tap to mute':'Dee muted — tap to hear replies'}
 paintSpeak();
 speakBtn.onclick=()=>{speakOn=!speakOn;localStorage.setItem('deeSpeakReplies',speakOn?'on':'off');paintSpeak();
  if(!speakOn&&window.speechSynthesis)speechSynthesis.cancel();
  add(speakOn?'Dee: voice on — I will speak my replies.':'Dee: voice off — text only.','step')};
+function speakText(t){let x=String(t||'').replace(/https?:\/\/\S+/g,'')
+ .replace(/Quantified:[^\n]*/g,'').replace(/Google catch-all[^\n]*/g,'')
+ .replace(/Checklist:[^\n]*/g,'').replace(/\[\d+\]/g,'')
+ .replace(/Inference:[^\n]*/g,'').replace(/\s+/g,' ').trim();
+ const parts=x.match(/[^.!?]+[.!?]+/g)||[x];return parts.slice(0,2).join(' ').slice(0,280).trim()}
+window.deeSpeakText=speakText;
 function speak(t){if(!speakOn||!t||!window.speechSynthesis)return;
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).slice(0,600));u.rate=1;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(speakText(t));u.rate=1;
   const v=speechSynthesis.getVoices().find(x=>/en[-_]US/i.test(x.lang)&&/female|zira|samantha|aria|jenny/i.test(x.name));
   if(v)u.voice=v;u.onstart=()=>{const a=document.getElementById('deeAvatar');if(a)a.classList.add('speaking')};
   u.onend=u.onerror=()=>{const a=document.getElementById('deeAvatar');if(a)a.classList.remove('speaking')};

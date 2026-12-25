@@ -142,33 +142,73 @@ def smalltalk_reply(text):
                 "thing sitting heaviest right now?")
     return None
 
-def infer_next(text, app="DeoistHost (Dee)", ok=True):
-    """Concierge always infers (Deo 2026-12-22): every Dee reply carries
-    an inference over what was heard/evidence + the plain next step,
-    even on honest none/no-key/blocked. Never a raw dump or dead end."""
-    low = str(text or "").lower()
+def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
+    """Concierge always infers (Deo 2026-12-22), and the inference
+    must match the answer above it (Denise 2026-12-25): a search
+    reply gets a search inference, never generic carry-forward."""
+    low = str(text or "").lower().strip(" ?.!")
+    body = str(reply or "")
+    if "searched the internet" in body or low.startswith(("search ", "google ")):
+        return ("I infer this needed current evidence, so I searched "
+                "the internet and inferred only from what came back "
+                "cited above.")
+    if low in ("where am i", "what was i doing", "i'm lost", "im lost",
+               "lost", "resume", "continue", "next", "keep going",
+               "what's next", "whats next", "next step"):
+        return ("I infer you want your place back, so I read the main "
+                "thread state above — where you are and the one next "
+                "step, nothing invented.")
+    if low.startswith(("park:", "note:")) or low in ("parked", "parked thoughts"):
+        return ("I infer that thought matters but is not the current "
+                "step, so I parked it saved-not-lost instead of "
+                "derailing the thread.")
+    if low in ("confirm", "yes", "yes please", "do it", "go ahead"):
+        return ("I infer you are approving the one step waiting — or "
+                "nothing was waiting, said plainly above. No silent "
+                "writes either way.")
     routed = route_app(text)
     if smalltalk_reply(text):
         return ("I infer you're talking with me, not filing a task — so I "
-                "answered myself, friendly first. Next: keep talking, or "
-                "point me at a PocketPro and I'll fork the work.")
+                "answered myself, friendly first.")
     if routed and routed != "PocketProRoot":
-        return ("I infer this needs a specialist check, so it was "
+        return (f"I infer this needs a {routed} specialist check, so it was "
                 "reported to me and I boiled it down to the one answer "
-                "above — I am the only identity you hear from. Next: "
-                + ("tell me the follow-up." if ok else
-                   f"start {routed} (Git Bash, its folder, ./start.sh --build), then ask me again."))
+                "above — I am the only identity you hear from.")
     if "?" in str(text) or low.startswith(("what","why","how","when","where","who","can ","is ","are ","do ")):
         return ("I infer you want an answer, not a status dump — I answered "
                 "from the evidence I actually have and named what's unknown "
-                "rather than faking it. Next: ask me to search or Follow a "
-                "source and I'll infer from what it says.")
+                "rather than faking it.")
     if not ok:
         return ("I infer you want this moving, and something plain blocked "
-                "it — named above, nothing faked. Next: take the one step "
-                "named, then ask me again and I'll carry it from there.")
+                "it — named above, nothing faked.")
     return ("I infer you want this carried forward, so I took the plain "
-            "next step above. Next: tell me the follow-up and I'll fork it.")
+            "next step above.")
+
+def next_step_for(text, ok=True, reply=""):
+    """One specific next step per turn (Denise 2026-12-25) — never
+    the same boilerplate after every reply."""
+    low = str(text or "").lower().strip(" ?.!")
+    body = str(reply or "")
+    if "searched the internet" in body or low.startswith(("search ", "google ")):
+        return "ask a follow-up, or search a new target"
+    if low in ("where am i", "what was i doing", "continue", "next",
+               "keep going", "resume", "what's next", "whats next",
+               "next step", "i'm lost", "im lost", "lost"):
+        return "say continue to carry on, or tell me a new goal"
+    if low.startswith(("park:", "note:")) or low in ("parked", "parked thoughts"):
+        return "say parked to see it, or keep going on the current step"
+    if low in ("confirm", "yes", "yes please", "do it", "go ahead"):
+        return "tell me one goal" if "Nothing is waiting" in body else "check the result above"
+    if not ok:
+        routed = route_app(text)
+        if routed and routed != "PocketProRoot":
+            return f"start {routed}, then ask me again"
+        return "take the one step named above, then ask me again"
+    if smalltalk_reply(text):
+        return "point me at a PocketPro, or keep talking"
+    if "?" in str(text):
+        return "ask me to search or Follow a source"
+    return "tell me the follow-up"
 
 
 def _http_json(url, payload=None, timeout=4, headers=None):
@@ -196,6 +236,7 @@ class Orchestrator:
         self.tasks = {}
         self.pending_confirm = None
         self.history = []
+        self.last_topic = ""
 
     # --- timeline -------------------------------------------------
     def new_task(self, title):
@@ -288,11 +329,18 @@ class Orchestrator:
             [e for e in task.get("steps", []) if e.get("reclaimed")] +
             [e for e in task.get("steps", []) if not e.get("reclaimed")])
         task["resources_reclaimed"] = sum(1 for e in task.get("steps", []) if e.get("reclaimed"))
-        inference = infer_next(task.get("title", ""), app=app, ok=ok)
-        if "I infer" not in reply:
-            reply = reply.rstrip() + "\n\n" + inference
-        nxt = ("tell me the follow-up" if ok else
-               "take the one step named above, then ask me again")
+        inference = infer_next(task.get("title", ""), app=app, ok=ok,
+                               reply=reply)
+        # One answer, said once (Denise 2026-12-25): inference lives
+        # in its field and the face prints it once — never appended
+        # into the reply AND repeated as its own line. A search reply
+        # already opens with its inference; field mirrors that line
+        # so the face dedupes instead of restating it.
+        if reply.startswith("I infer"):
+            inference = reply.split("\n")[0].strip()
+        elif inference in reply:
+            reply = reply.replace(inference, "").strip()
+        nxt = next_step_for(task.get("title", ""), ok=ok, reply=reply)
         # Dee OS: Dee is the only identity/face. Whoever reported
         # (app, clone, provider) is internal attribution only.
         reply = strip_identity(reply)
@@ -304,8 +352,11 @@ class Orchestrator:
                     always_infers=True, inference=inference, next_step=nxt)
         try:
             from app.services.focus import record
-            record(task.get("title", ""), reply.split("\n")[0][:160], nxt,
-                   completed=bool(ok))
+            # Conversation is not a goal: smalltalk/meta turns never
+            # become the thing "continue" resumes (Denise 2026-12-25).
+            if not smalltalk_reply(task.get("title", "")):
+                record(task.get("title", ""), reply.split("\n")[0][:160],
+                       nxt, completed=bool(ok))
         except Exception:
             pass
         self.history = (self.history + [
@@ -461,6 +512,7 @@ class Orchestrator:
         app/services/resource_search.py travels to any PocketPro.
         """
         from app.services.resource_search import OPENING_LINE, render, resource_search
+        self.last_topic = str(text or "").strip()
         self.step(task, "DeoistHost (Dee)",
                   f"{OPENING_LINE}: {text}", "running", 55)
         result = resource_search(text, fetcher=self.fetcher)
@@ -478,10 +530,10 @@ class Orchestrator:
     # Windows system, plan shown first, confirm before any change,
     # backup snapshot + pillars ledger + undo on every change.
     def _await_confirm(self, task, reply, confirm):
-        inf = infer_next(task.get("title", ""), ok=False)
+        inf = infer_next(task.get("title", ""), ok=False, reply=reply)
         self.pending_confirm = confirm
         task.update(status="awaiting-confirm", confirm=confirm,
-                    reply=reply + "\n\n" + inf,
+                    reply=reply,
                     always_infers=True, inference=inf,
                     next_step="say confirm, or tap Confirm — just that one thing")
         try:
@@ -681,15 +733,36 @@ class Orchestrator:
                                 confirmed=True)
         if low.strip(" ?.!") in ("where am i", "what was i doing", "i'm lost",
                                  "im lost", "lost", "resume", "what's next",
-                                 "whats next", "next step"):
-            from app.services.focus import where_am_i
+                                 "whats next", "next step", "continue",
+                                 "next", "keep going", "go on", "carry on"):
+            # Typed continue/next = tapped Next, same handler: resume
+            # the thread, never search the internet for the word.
+            from app.services.focus import load as _focus_load, where_am_i
+            state = _focus_load()
+            if low.strip(" ?.!") in ("continue", "next", "keep going",
+                                     "go on", "carry on") and state.get("goal"):
+                return self.finish(
+                    task, f"Continuing, Deo — you were on: {state['goal']}. "
+                    f"Next, just this: {state.get('next_step') or 'tell me the follow-up'}.")
             return self.finish(task, where_am_i())
         m = re.match(r"(?:park|note)[: ]\s*(.+)$", text, re.I)
         if m:
-            from app.services.focus import park, where_am_i
+            from app.services.focus import park
             park(m.group(1))
             return self.finish(task, f"Parked: {m.group(1).strip()} — saved, "
-                               f"not lost. {where_am_i()}")
+                               "not lost. Say 'parked' to see it anytime.")
+        # Follow-up fragment carries the topic (Denise 2026-12-25):
+        # "and in Brooklyn?" after a Queens rent search searches the
+        # rent topic in Brooklyn, not the literal fragment.
+        m = re.match(r"(?:and\s+|what about\s+|how about\s+)(.+?)\??$",
+                     text, re.I)
+        if m and self.last_topic and len(text.split()) <= 6:
+            frag = m.group(1).strip(" ?.")
+            query = f"{self.last_topic} {frag}"
+            return self.resource_fallback(
+                task, query,
+                f"I carried the topic forward from '{self.last_topic}' "
+                f"into '{frag}' instead of searching the fragment alone.")
         if low.strip(" ?.!") in ("parked", "parked thoughts", "parking lot"):
             from app.services.focus import load
             items = load().get("parked") or []
