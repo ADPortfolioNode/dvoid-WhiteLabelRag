@@ -324,3 +324,28 @@ to, shouldn't begin each answer with i dont know..."
 - [ ] Live proof on Deo machine
 - [ ] Reclaim dojo last
 Checklist: 5/8 = 63% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot one clean chat batch — checklist
+Base: main a6e4286b (PR #59, verified live 2026-12-25)
+Deo: why Dee board vs talk to Dee, why multiple interfaces — simplify
+and integrate into one clean chat, subnav decision choices/input,
+industry-standard composer, heavy items prominent, response screen
+useful to dialogue, avatar speaks replies.
+- [x] One interface: Chat default; Dee board/Apps/Timeline/More are
+      subnav views of the same Dee, board summary lands in thread
+- [x] Dialogue is the screen: flex thread, you-right/Dee-left bubbles,
+      inference + decision choice row (Next/Where/Confirm) in thread
+- [x] Heavy items prominent: Where/What/Search/Snapshot/Confirm/Park chips
+- [x] Industry composer: pill textarea, Enter send, Shift+Enter newline,
+      auto-grow, Mic + Voice toggle + Send
+- [x] Avatar speaks replies: speechSynthesis, Voice on/off toggle
+      persisted, speaking glow syncs start/end, mute cancels
+- [x] Tests: new 4; full suite 215 passed / 1 known avatar fetch-gap
+- [x] Denise rendered mobile 390 + desktop 1280: 14 visible controls,
+      0 overflow, 0 page errors, chip/board/tabs/toggle/Enter all worked
+      (flags fixed+re-walked: squeezed mobile bubbles, clipped composer
+      placeholder/icons, avatar HUD tags, wrapping chips)
+- [ ] Single merge on Deo go
+- [ ] Live proof on Deo machine
+- [ ] Reclaim dojo last
+Checklist: 7/10 = 70% — Denise not HAPPY until 100%, dojo kept.
