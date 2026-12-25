@@ -49,6 +49,11 @@ SOURCES = [
      "topics": (), "access": "keyless", "env_key": None,
      "quota": "free, no key",
      "plain": "Keyless web results Dee can actually read and cite."},
+    {"key": "wikipedia", "name": "Wikipedia (keyless knowledge)",
+     "topics": (), "access": "keyless", "env_key": None,
+     "quota": "free, no key",
+     "plain": "Keyless general-knowledge answers Dee can cite no-key "
+              "(Denise: capital of France must not dead-end)."},
     {"key": "cellect-fmr", "name": "Cellect HUD Fair Market Rents",
      "topics": ("fmr", "fair market rent", "hud", "bedroom", "multifamily",
                 "rent benchmark", "lihtc"),
@@ -166,6 +171,26 @@ def _parse_ddg(page):
     return [r for r in out if r["title"]]
 
 
+def _parse_wikipedia(page):
+    """Wikipedia search API -> cited title/snippet/url rows."""
+    try:
+        data = json.loads(page)
+        rows = ((data.get("query") or {}).get("search") or [])
+    except Exception:
+        return []
+    out = []
+    for row in rows[:5]:
+        title = _clean(row.get("title", ""))
+        snippet = _clean(row.get("snippet", ""))
+        if not title:
+            continue
+        out.append({"title": title,
+                    "url": "https://en.wikipedia.org/wiki/" +
+                           urllib.parse.quote(title.replace(" ", "_")),
+                    "snippet": snippet})
+    return out
+
+
 def _parse_json_rows(page, src):
     try:
         data = json.loads(page)
@@ -218,12 +243,19 @@ def resource_search(query, fetcher=None, env=None):
             entry.update(status="open-by-hand",
                          detail="Open by hand; direction/results never faked.")
         else:
-            url = ("https://html.duckduckgo.com/html/?q=" +
-                   urllib.parse.quote_plus(query) if src["key"] == "duckduckgo"
-                   else src["endpoint"].format(q=urllib.parse.quote_plus(query)))
+            if src["key"] == "duckduckgo":
+                url = ("https://html.duckduckgo.com/html/?q=" +
+                       urllib.parse.quote_plus(query))
+            elif src["key"] == "wikipedia":
+                url = ("https://en.wikipedia.org/w/api.php?action=query"
+                       "&list=search&format=json&srlimit=5&srsearch=" +
+                       urllib.parse.quote_plus(query))
+            else:
+                url = src["endpoint"].format(q=urllib.parse.quote_plus(query))
             try:
                 page = fetcher(url)
                 found = (_parse_ddg(page) if src["key"] == "duckduckgo"
+                         else _parse_wikipedia(page) if src["key"] == "wikipedia"
                          else _parse_json_rows(page, src))
             except Exception as exc:
                 entry.update(status="unavailable",
@@ -246,8 +278,12 @@ def resource_search(query, fetcher=None, env=None):
     # Relevant = covers at least a third of the topic terms (a single
     # strong term on a short topic still counts); the rest is noise
     # that is counted, named, and kept out of the summary.
+    # Wikipedia is general knowledge: demand stronger coverage so a
+    # Queens World's Fair snippet never answers a fair-market-rent
+    # ask (Denise rewalk flag). Other sources keep the 1/3 bar.
     relevant = [r for r in results
-                if r["relevance_hits"] and r["relevance"] >= 1 / 3]
+                if r["relevance_hits"] and r["relevance"] >= (
+                    2 / 3 if r["source_key"] == "wikipedia" else 1 / 3)]
     consumed = relevant[:5]
     citations = [{"n": i + 1, "title": r["title"], "url": r["url"],
                   "source": r["source"], "relevance": r["relevance"]}

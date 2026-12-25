@@ -1,9 +1,10 @@
 """
 Multi-provider LLM fallback chain for WhiteLabelRAG.
 
-Ports the PocketPro / funkStudio ChainLLM (standard chain): Gemini
-first, then Groq, then local Ollama (only when OLLAMA_ENABLED is
-set), then retrieved text. Every rung after Gemini is stdlib-only
+Free inference preferred (Deo 2026-12-25): local Ollama first
+(free, only when OLLAMA_ENABLED is set), then Groq free tier,
+then Gemini as the paid-capable fallback — honest cost labels in
+status, never a silent paid call ahead of a free rung. Every rung after Gemini is stdlib-only
 (urllib) — no new dependencies. A rung with no key configured is
 skipped.
 
@@ -32,7 +33,11 @@ OLLAMA_MODEL_DEFAULT = "llama3.1"
 REQUEST_TIMEOUT = 30
 
 # Chain order, matching the PocketPro standard chain.
-CHAIN_ORDER = ["gemini", "groq", "ollama"]
+CHAIN_ORDER = ["ollama", "groq", "gemini"]
+# Honest cost class per rung: free rungs run first; gemini may
+# bill beyond its free tier, so it is the named paid fallback.
+COST_CLASS = {"ollama": "free (local)", "groq": "free tier",
+              "gemini": "paid-capable fallback"}
 
 
 def _clean(value):
@@ -131,30 +136,31 @@ class ChainLLM:
 
     @classmethod
     def providers(cls):
-        """Ordered provider descriptors for /api/llm/status."""
-        return [
+        """Ordered provider descriptors for /api/llm/status,
+        free rungs first, paid-capable fallback last."""
+        return sorted([
             {
-                "name": "gemini",
+                "name": "gemini", "cost": COST_CLASS["gemini"],
                 "available": bool(gemini_key()),
                 "configured": bool(gemini_key()),
                 "key_source": gemini_key_source(),
                 "model": os.environ.get("GEMINI_MODEL", "") or "gemini-2.5-flash",
             },
             {
-                "name": "groq",
+                "name": "groq", "cost": COST_CLASS["groq"],
                 "available": bool(groq_key()),
                 "configured": bool(groq_key()),
                 "key_source": groq_key_source(),
                 "model": os.environ.get("GROQ_MODEL", GROQ_MODEL_DEFAULT),
             },
             {
-                "name": "ollama",
+                "name": "ollama", "cost": COST_CLASS["ollama"],
                 "available": _env_flag("OLLAMA_ENABLED"),
                 "configured": _env_flag("OLLAMA_ENABLED"),
                 "key_source": "OLLAMA_ENABLED" if _env_flag("OLLAMA_ENABLED") else None,
                 "model": os.environ.get("OLLAMA_MODEL", OLLAMA_MODEL_DEFAULT),
             },
-        ]
+        ], key=lambda p: CHAIN_ORDER.index(p["name"]))
 
     @classmethod
     def status(cls):
@@ -172,10 +178,11 @@ class ChainLLM:
                                                      else "configured" if p["configured"]
                                                      else "not configured"))
                               for p in cls.providers())))
-                     if configured else "No LLM key configured. Add GEMINI_API_KEY (or GOOGLE_API_KEY) or GROQ_API_KEY to whitelabel-rag/.env (placeholder values do not count), or set OLLAMA_ENABLED=1, then restart.",
+                     if configured else "No LLM key configured. Free first: set OLLAMA_ENABLED=1 (local, free) or add GROQ_API_KEY (free tier) to whitelabel-rag/.env; GEMINI_API_KEY (or GOOGLE_API_KEY) is the paid-capable fallback. Placeholder values do not count. Then restart.",
             "attempts": cls.attempts, "successes": cls.successes, "failures": cls.failures,
             "providers": cls.providers(),
             "chain": list(CHAIN_ORDER),
+            "cost_policy": "free inference preferred: ollama (local) -> groq (free tier) -> gemini (paid-capable fallback, honest label)",
             "last_error": cls.last_error,
             "provider_errors": dict(cls.provider_errors),
             "last_trace": list(cls.last_trace),
@@ -221,16 +228,12 @@ class ChainLLM:
         # Deferred import: llm_factory imports this module.
         from app.services.llm_factory import LLMFactory
 
-        import google.generativeai as genai
-
         llm = LLMFactory.get_llm(task)
         full_prompt = prompt
         if system_prompt:
             full_prompt = "System: %s\n\nUser: %s" % (system_prompt, prompt)
-        generation_config = genai.types.GenerationConfig(
-            temperature=temperature,
-            max_output_tokens=max_tokens,
-        )
+        generation_config = {"temperature": temperature,
+                             "max_output_tokens": max_tokens}
         # Bound the call twice. request_options bounds the RPC itself,
         # but a hung Gemini request can stall before the RPC starts
         # (TLS/proxy handshake retries), which that timeout does not

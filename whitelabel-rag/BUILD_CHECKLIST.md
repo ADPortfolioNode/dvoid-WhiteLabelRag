@@ -423,3 +423,74 @@ Deo: fix Denise dialogue + chat flags, dojo batch, single merge present.
 - [ ] Live proof on Deo's machine (pull, ./start.sh --build, talk to Dee)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 13/16 = 81% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Denise 10-question + free-LLM batch — checklist
+Base: main d1d5e183 (PR #63, verified live 2026-12-25, pull first;
+dojo blobs 9/9 matched Denise-dialogue manifest before building)
+Deo: fix Denise 10-question flags + golden test, dojo batch;
+free LLM inference preferred, honest paid fallback.
+- [x] Golden 10-question contract test (tests/test_denise_golden_10.py):
+      identity, always_infers, intent per question, inference matches
+      intent + never duplicated in reply, next_step specific and
+      consistent with reply body, goal count unchanged by talking,
+      isolated state
+- [x] Intent precedence: capabilities/where/park/confirm/continue
+      before search fallback, compound phrasing ("what can you do,
+      and which apps can you reach?", "where am i and what's next")
+- [x] Goal minting only on explicit goal/task creation or
+      confirm-awaiting plan; search/routed/dialogue never inflate
+- [x] Where-state sanitizer: sub-3-char/meta/stale-dump goals and
+      last-things dropped, word-boundary caps, last topic named
+- [x] API validation: talk/ask/task 400 "text required" on
+      missing/empty/wrong-key text; report 400 "reports required"
+- [x] One inference contract: in reply OR field, never both verbatim
+- [x] Free LLM preferred: chain ollama (free local) -> groq (free
+      tier) -> gemini (paid-capable fallback); cost labels +
+      cost_policy in /api/llm/status; paid rung never tried ahead
+      of a free answer
+- [x] Tests: targeted 63 passed; full suite 236 passed / 1 known
+      avatar video-loop asset fetch-gap environmental, zero
+      regression; bash -n + compileall -f clean
+- [x] Denise rewalk same 10 questions (isolated state, dirty
+      where-state seeded 668 goals/"s"/Trends dump): identity
+      10/10, Q3 capabilities from registry, Q6 topic carried,
+      Q7 continue resumed, goals stayed 668, wrong-key 400,
+      inference duplicated 0/10, next_step == reply body
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build, ask
+      Dee the 10, check /api/llm/status free-first chain)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 9/12 = 75% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Denise no-key flags batch — checklist
+Base: main 3bd36a89 (PR #64 golden-10 + free LLM, verified live
+2026-12-25, pull first; dojo blobs 9/9 matched golden10 manifest)
+Deo: fix Denise no-key flags, dojo batch, single merge present.
+- [x] Boot warning free-first: Ollama free local -> Groq free tier
+      -> Gemini paid-capable fallback named last, honest no-key boot
+- [x] No-key general knowledge: Wikipedia keyless source cited
+      (capital of France -> Paris [1]); 2/3 relevance bar so wiki
+      noise never answers fair-market-rent (Denise rewalk flag)
+- [x] Report endpoint: specific next_step (act/verify), inference
+      matches report turn, from/name/sender attribution kept internal
+- [x] Where useful: parked thought + last topic named, no
+      "nothing half-finished" contradiction, next = say continue
+- [x] Capabilities honesty: routes named + "no PocketPro app is
+      registered right now" when registered empty; endpoint plain
+      + registered_count; edit-allowlisted substring hijack fixed
+- [x] Deprecated SDK gone: google.genai lazy import only with key,
+      requirements google-genai, no warning at no-key boot;
+      comms unclosed-file ResourceWarning fixed
+- [x] Tests: new 7 passed; targeted 37 passed; full suite 243
+      passed / 1 known avatar video-loop asset fetch-gap
+      environmental, zero regression; bash -n + compileall -f clean
+- [x] Denise rewalk no-key real app: boot free-first line, health/
+      home/llm/capabilities 200, 13 turns identity Dee, compound
+      capabilities + none-registered, topic carry, continue, park,
+      where useful, capital Paris cited, FMR honest-none, report
+      sources kept, wrong-key 400, no generativeai warning
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build, no-key
+      golden 10 + capital of France, /api/llm/status verify line)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 8/11 = 73% — Denise not HAPPY until 100%, dojo kept.

@@ -185,8 +185,10 @@ def concierge_message():
 def concierge_report():
     """Dee OS: agents/apps/users report TO Dee. Redundancy boils
     down to one answer in Dee's identity only; attribution internal."""
-    d = request.get_json(force=True)
+    d = request.get_json(force=True, silent=True) or {}
     reports = d.get('reports') or []
+    if not reports:
+        return jsonify({'ok': False, 'error': 'reports required'}), 400
     task = _orch().report_to_dee(reports, title=str(d.get('title', 'reports')))
     return jsonify({'reply': task['reply'], 'app': task['app'],
                     'identity': task.get('identity'),
@@ -199,8 +201,12 @@ def concierge_report():
 @main_bp.route('/api/concierge/talk', methods=['POST'])
 def concierge_talk():
     """Talk commands route plainly; every step returned for the thread."""
-    d = request.get_json(force=True)
+    d = request.get_json(force=True, silent=True) or {}
     text = str(d.get('text', '')).strip()
+    if not text:
+        # Silent wrong-key acceptance hides regressions (Denise
+        # 10-question): a mis-wired client gets a plain 400.
+        return jsonify({'ok': False, 'error': 'text required'}), 400
     comms = _comms()
     thread = comms.open_thread(text[:60] or 'Talk')
     steps = [comms.step(thread['thread_id'], 'DeoistHost (Dee)', f'heard: {text}', 'done')]
@@ -249,10 +255,17 @@ def concierge_talk():
 @main_bp.route('/api/concierge/capabilities', methods=['GET'])
 def concierge_capabilities():
     from app.services.concierge_orchestrator import ROOT_CAPABILITIES, CAPABILITY_ROUTES
+    registered = _comms().board()['concierges']
     return jsonify({'app': 'PocketProRoot', 'host': 'DeoistHost', 'host_short': 'Dee',
                     'host_label': 'DeoistHost (Dee)', 'capabilities': ROOT_CAPABILITIES,
                     'routes': {a: list(w) for a, w in CAPABILITY_ROUTES},
-                    'registered': _comms().board()['concierges']})
+                    'registered': registered,
+                    'registered_count': len(registered),
+                    'plain': (f"{len(registered)} PocketPro app(s) registered "
+                              "with Dee right now." if registered else
+                              "No PocketPro app is registered with Dee "
+                              "right now — routes are named, none answering "
+                              "this minute.")})
 
 @main_bp.route('/api/concierge/pillars', methods=['GET'])
 def concierge_pillars():
@@ -314,6 +327,8 @@ def single_auth_rotate():
 def concierge_ask():
     """Adapter contract endpoint (Root is the reference adapter) + routing entry."""
     d = request.get_json(force=True, silent=True) or {}
+    if not str(d.get('text', '')).strip():
+        return jsonify({'ok': False, 'error': 'text required'}), 400
     try:
         task = _orch().ask(d.get('text', ''))
     except Exception as exc:  # Dee never answers with silence/500 HTML
@@ -329,6 +344,8 @@ def concierge_ask():
 @main_bp.route('/api/concierge/task', methods=['POST'])
 def concierge_task():
     d = request.get_json(force=True, silent=True) or {}
+    if not str(d.get('text', '')).strip():
+        return jsonify({'ok': False, 'error': 'text required'}), 400
     return jsonify(_orch().ask(d.get('text', '')))
 
 @main_bp.route('/api/concierge/task/<task_id>', methods=['GET'])

@@ -72,28 +72,56 @@ def goal_completion(state=None, data_dir=None):
             "plain": (f"{done} of {started} goals completed ({round(100*done/started)}%)."
                       if started else "No goals started yet — completion unknown, not faked.")}
 
+STALE_DUMP_MARKERS = ("trends", "cardinal", "google catch-all",
+                      "quantified", "sources checked", "checklist ")
+
 def _clean_last(text):
     t = str(text or "").strip()
     for _ in range(3):  # un-nest yesterday's welcome-back quoting itself
         for pre in ("Welcome back. ", "Welcome back ", "Last thing: "):
             if t.startswith(pre):
                 t = t[len(pre):].strip()
+    # Raw dumps are not a last thing (Denise Q2 stale Trends dump).
+    if len(t) < 3 or any(m in t.lower() for m in STALE_DUMP_MARKERS):
+        return ""
     if len(t) > 140:
         t = t[:140].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
     return t
 
-def where_am_i(data_dir=None):
+def _clean_goal(goal):
+    """Where-state sanitizer: drop sub-3-char/meta/dump goals —
+    "You were on: s." is never his place (Denise Q2)."""
+    g = str(goal or "").strip()
+    if len(g) < 3 or _is_meta(g) or \
+            any(m in g.lower() for m in STALE_DUMP_MARKERS):
+        return ""
+    if len(g) > 80:
+        g = g[:80].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+    return g
+
+def where_am_i(data_dir=None, last_topic=""):
     s = load(data_dir)
     parked = s.get("parked") or []
     place = "You're in Chat with Dee, PocketProRoot main thread"
-    if not s.get("goal"):
-        tail = (f" {len(parked)} thought(s) parked, not lost."
-                if parked else "")
-        return (f"{place}, Deo. Nothing is half-finished.{tail} "
+    goal = _clean_goal(s.get("goal"))
+    if not goal:
+        topic = _clean_goal(last_topic)
+        if parked or topic:
+            bits = []
+            if topic:
+                bits.append(f"Last topic: {topic}.")
+            if parked:
+                bits.append(f"{len(parked)} thought(s) parked, not lost: "
+                            + "; ".join(str(p) for p in parked[-3:]) + ".")
+            nxt = ("say continue to carry on with the last topic"
+                   if topic else "say parked to see them, or tell me one goal")
+            return (f"{place}, Deo. No goal is half-finished. "
+                    + " ".join(bits) + f" Next, just this: {nxt}.")
+        return (f"{place}, Deo. Nothing is half-finished. "
                 "Next, just this: tell me one goal.")
     last = _clean_last(s.get("last_action"))
     last = f" Last thing: {last}." if last else ""
-    nxt = s.get("next_step") or "tell me the follow-up"
-    return (f"Welcome back. {place}. You were on: {s['goal']}."
+    nxt = s.get("next_step") or "say continue to carry on, or tell me a new goal"
+    return (f"Welcome back. {place}. You were on: {goal}."
             f"{last} Next, just this: {nxt}. "
             f"{goal_completion(s)['plain']}")
