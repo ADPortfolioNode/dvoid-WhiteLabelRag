@@ -823,6 +823,9 @@ class Orchestrator:
                     f"— Dee via {provider} didn't know, so I searched the "
                     "internet instead of stopping there.")
             self.step(task, provider or "LLM", "answered via LLM chain", "done", 90)
+            task["provider"] = provider
+            from app.services.chain_llm import ChainLLM as _C
+            task["llm_trace"] = list(_C.last_trace)
             return self.finish(task, text_out + f"\n\n— Dee via {provider}", app="DeoistHost (Dee)")
         from app.services.chain_llm import ChainLLM
         setup = ChainLLM.status().get("setup") or "LLM chain did not answer; check /api/llm/status."

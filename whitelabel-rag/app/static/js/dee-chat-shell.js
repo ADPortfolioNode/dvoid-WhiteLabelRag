@@ -16,7 +16,11 @@
     'border-bottom:3px solid #2ee0c4;font-family:inherit}' +
     '#deeShell h2{margin:0 0 2px;font-size:1.25rem;color:#bffcf0}' +
     '#deeShell .deeSub{color:#f0c46c;font-size:.9rem;margin-bottom:8px}' +
-    '#deeShellThread{max-height:220px;overflow:auto;margin:8px 0}' +
+    '#deeShellThread{height:min(46vh,520px);min-height:180px;overflow:auto;margin:8px 0;padding:4px;display:flex;flex-direction:column;gap:8px}' +
+    '#deeShellThread .deeMsg{max-width:88%;padding:10px 14px;border-radius:16px;line-height:1.45}' +
+    '#deeShellThread .deeYou{align-self:flex-end;background:#0f766e;color:#fff}' +
+    '#deeShellThread .deeHer{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(46,224,196,.35)}' +
+    '#deeShellThread .deeChip{align-self:flex-start;font-size:.78rem;color:#f0c46c;border:1px solid rgba(240,196,108,.5);border-radius:999px;padding:2px 10px}' +
     '#deeShellThread .deeMsg{margin:6px 0;white-space:pre-wrap}' +
     '#deeShellThread .deeInference{color:#2ee0c4;border-left:3px solid #e8c15a;' +
     'padding:4px 10px;margin:4px 0 10px;font-size:.92rem}' +
@@ -36,7 +40,7 @@
     '<div class="deeSub">DeoistHost (Dee) — face of PocketProRoot, main IO on every page. ' +
     'Talk to me here; I add the function (documents, search, PocketPro routing) inside our chat.</div>' +
     '<div id="deeShellThread" aria-live="polite">' +
-    '<div class="deeMsg"><b>Dee:</b> Hey Deo — I\'m right here on this page too, main thread running. ' +
+    '<div class="deeMsg deeHer"><b>Dee:</b> Hey Deo — I\'m right here on this page too, main thread running. ' +
     'Ask me anything; the tools below are mine to run for you.</div></div>' +
     '<div id="deeShellRow">' +
     '<label for="deeShellInput" style="position:absolute;left:-9999px">Talk to Dee</label>' +
@@ -60,8 +64,8 @@
   async function send(text) {
     text = (text || '').trim();
     if (!text) return;
-    add('You: ' + text);
-    var pending = add('Dee is thinking…');
+    add('You: ' + text, 'deeMsg deeYou');
+    var pending = add('Dee is thinking…', 'deeMsg deeHer');
     btn.disabled = true;
     var ctl = ('AbortController' in window) ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 90000) : null;
@@ -76,7 +80,8 @@
       var reply = data.reply || 'I heard you, Deo — say a little more and I will carry it.';
       if (data.inference && reply.indexOf(data.inference) !== -1)
         reply = reply.replace(data.inference, '').trim();
-      add('DeoistHost (Dee): ' + reply);
+      add('Dee: ' + reply, 'deeMsg deeHer');
+      if (data.provider) add('answered via ' + data.provider + ((data.llm_trace||[]).length ? ' · ' + data.llm_trace.map(function(t){return t.provider+': '+t.outcome;}).join(' → ') : ''), 'deeChip');
       if (data.inference) add(data.inference, 'deeInference');
     } catch (e) {
       pending.remove();

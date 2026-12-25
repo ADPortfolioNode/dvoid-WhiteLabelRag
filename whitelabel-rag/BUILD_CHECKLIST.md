@@ -298,3 +298,11 @@ answer hear-me / edit-own-code / search-MD (Jarvis RAG-only).
       Dee hear/edit/search MD; Groq key in .env if Gemini invalid
 - [ ] Reclaim dojo + cleanup (last, only at 100%)
 Checklist: 7/9 = 78% — Denise not HAPPY until 100%, dojo kept.
+
+## LLM verify + chat UI (2026-12-25, dojo, merge go needed)
+- [x] Chain trace per rung in /api/llm/status verify line
+- [x] Talk reply carries provider + llm_trace; chat chip attribution
+- [x] Chat bubbles, dedicated 46vh thread space
+- [ ] Single merge on Deo go
+- [ ] Live proof on Deo machine
+- [ ] Reclaim dojo last
