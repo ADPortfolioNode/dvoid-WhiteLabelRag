@@ -104,7 +104,17 @@
       return;
     }
     var rec = new SR();
-    rec.onresult = function (ev) { send(ev.results[0][0].transcript); };
+    rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = false;
+    var voiceSent = false;
+    rec.onresult = function (ev) {
+      var interim = '', finalText = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript;
+        else interim += ev.results[i][0].transcript;
+      }
+      if (interim && !finalText) input.value = interim.trim();  // partials display, never send
+      if (finalText.trim() && !voiceSent) { voiceSent = true; input.value = ''; send(finalText.trim()); }
+    };
     rec.onerror = function () { add('DeoistHost (Dee): I could not hear that cleanly — type it and I will carry it.'); };
     rec.start();
     add('Dee listening…');

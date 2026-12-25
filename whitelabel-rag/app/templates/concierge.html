@@ -412,7 +412,11 @@ function speak(t){try{speechSynthesis.speak(new SpeechSynthesisUtterance(t))}cat
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)document.getElementById('voiceNote').textContent='Voice not in this browser — type instead, same commands.';
 document.getElementById('micBtn').onclick=()=>{if(!SR){add('Voice recognition not available here — typed fallback, same commands.','step');return}
- const r=new SR();r.lang='en-US';r.onresult=e=>{const v=e.results[0][0].transcript;
+ const r=new SR();r.lang='en-US';r.interimResults=true;r.continuous=false;let voiceSent=false;
+ r.onresult=e=>{let interim='',finalText='';
+  for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript}
+  if(interim&&!finalText){document.getElementById('talk').value=interim.trim();return} // partials display, never send
+  if(!finalText.trim()||voiceSent)return;voiceSent=true;const v=finalText.trim();
   document.getElementById('talk').value=v;add('Heard: '+v,'step');
   if(/confirm start/i.test(v)&&pendingStart){document.getElementById('confirmStartBtn').click()}
   else document.getElementById('send').click()};

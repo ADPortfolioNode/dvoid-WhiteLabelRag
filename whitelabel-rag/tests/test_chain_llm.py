@@ -222,7 +222,7 @@ def test_google_api_key_alias_and_error_surfaced(monkeypatch):
     assert status["configured_provider"] == "gemini"
     assert status["providers"][0]["key_source"] == "GOOGLE_API_KEY"
     assert "429" in status["provider_errors"]["gemini"]
-    assert "configured but" in status["setup"]
+    assert "Provider call failed" in status["setup"] and "groq not configured" in status["setup"]
     out = LLMFactory.generate_response("plain question")
     assert "key is configured" in out and "429" in out
 
