@@ -47,6 +47,13 @@ def is_placeholder(value):
 def real_key(name):
     v = _clean(os.environ.get(name, ""))
     return "" if is_placeholder(v) else v
+def groq_key():
+    """GROQ_API_KEY, with GROQ_KEY alias (copied .env files vary)."""
+    return real_key("GROQ_API_KEY") or real_key("GROQ_KEY")
+def groq_key_source():
+    if real_key("GROQ_API_KEY"): return "GROQ_API_KEY"
+    if real_key("GROQ_KEY"): return "GROQ_KEY"
+    return None
 def gemini_key():
     """GEMINI_API_KEY, with GOOGLE_API_KEY as documented alias."""
     return real_key("GEMINI_API_KEY") or real_key("GOOGLE_API_KEY")
@@ -59,7 +66,8 @@ def _redact(text):
     for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY"):
         v = _clean(os.environ.get(name, ""))
         if v: out = out.replace(v, "[redacted]")
-    return out[:400]
+    out = out.splitlines()[0] if out.splitlines() else out
+    return out[:200]
 def _env_flag(name):
     return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
 
@@ -126,9 +134,9 @@ class ChainLLM:
             },
             {
                 "name": "groq",
-                "available": bool(real_key("GROQ_API_KEY")),
-                "configured": bool(real_key("GROQ_API_KEY")),
-                "key_source": "GROQ_API_KEY" if real_key("GROQ_API_KEY") else None,
+                "available": bool(groq_key()),
+                "configured": bool(groq_key()),
+                "key_source": groq_key_source(),
                 "model": os.environ.get("GROQ_MODEL", GROQ_MODEL_DEFAULT),
             },
             {
@@ -149,7 +157,13 @@ class ChainLLM:
             "last_provider": cls.last_provider,
             "configured_provider": configured,
             "setup": (None if not cls.last_error else
-                      "Provider key(s) are configured but the provider call failed: %s. Check the key is valid, the model exists, and quota/network, then restart." % cls.last_error)
+                      "Provider call failed: %s. Rungs: %s. Check the key is valid, the model exists, and quota/network, then restart." % (
+                          cls.last_error,
+                          "; ".join(
+                              "%s %s" % (p["name"], ("failed" if p["name"] in cls.provider_errors
+                                                     else "configured" if p["configured"]
+                                                     else "not configured"))
+                              for p in cls.providers())))
                      if configured else "No LLM key configured. Add GEMINI_API_KEY (or GOOGLE_API_KEY) or GROQ_API_KEY to whitelabel-rag/.env (placeholder values do not count), or set OLLAMA_ENABLED=1, then restart.",
             "attempts": cls.attempts, "successes": cls.successes, "failures": cls.failures,
             "providers": cls.providers(),
@@ -166,7 +180,7 @@ class ChainLLM:
         if name == "gemini":
             return bool(gemini_key())
         if name == "groq":
-            return bool(real_key("GROQ_API_KEY"))
+            return bool(groq_key())
         if name == "ollama":
             return _env_flag("OLLAMA_ENABLED")
         return False
@@ -179,7 +193,7 @@ class ChainLLM:
                                     max_tokens, task)
         if name == "groq":
             return cls._call_openai_compatible(
-                GROQ_BASE_URL, real_key("GROQ_API_KEY"),
+                GROQ_BASE_URL, groq_key(),
                 os.environ.get("GROQ_MODEL", GROQ_MODEL_DEFAULT),
                 prompt, system_prompt, temperature, max_tokens)
         if name == "ollama":

@@ -116,6 +116,21 @@ def smalltalk_reply(text):
     if re.fullmatch(r"(bye|goodbye|see you|later|good night)( dee)?", low):
         return ("Later, Deo. I'll hold the main thread — come back and "
                 "pick up right where we left off.")
+    if re.search(r"\bcan you hear me\b|\bdo you hear me\b|\bhear me\b|\binterpret via mic\b|\bvia mic\b", low):
+        return ("Yes, Deo — I hear you: your words reached me as text "
+                "through the mic, same handler as typing. Talk to me; "
+                "I only send when you finish the sentence now, not on "
+                "every partial word.")
+    if re.search(r"\bcan you edit\b|\bedit your own code\b|\bedit yourself\b|\bchange your own code\b", low):
+        return ("Yes — with your confirm, never silently. I can edit "
+                "allowlisted D: project files, Root included, backup "
+                "first with ledger + undo. Say: edit file <path> in "
+                "PocketProRoot: <the change>, check my plan, then say "
+                "confirm. I do not rewrite myself behind your back.")
+    if re.fullmatch(r"(search|search your|search for|google)( uh| um| er)?", low):
+        return ("Search what, Deo? Finish the sentence — say search "
+                "<topic>, or search MD for my instruction files, and "
+                "I'll carry it.")
     if re.search(r"\btell me a joke\b|\bmake me laugh\b", low):
         return ("I would tell you a UDP joke, but you might not get it — "
                 "and I wouldn't know. TCP humor, though? I keep sending "
@@ -655,6 +670,10 @@ class Orchestrator:
             items = load().get("parked") or []
             return self.finish(task, ("Parked thoughts: " + "; ".join(items))
                                if items else "Nothing parked, Deo. Clear head, main thread.")
+        _chat = smalltalk_reply(text)
+        if _chat and ("I hear you" in _chat or "edit allowlisted" in _chat
+                      or _chat.startswith("Search what")):
+            return self.finish(task, _chat, app="DeoistHost (Dee)")
         # Dee reaches her own functions from chat (typed=voice=tap).
         m = re.match(r"list files(?: in (\w+))?$", low.strip(" ."))
         if m:
@@ -726,6 +745,20 @@ class Orchestrator:
             app = names.get(m.group(1).lower())
             if app:
                 return self.ask_app(task, app, m.group(2))
+        if re.search(r"\b(search|find|look for|show)\b.*\b(md|markdown|instructions?|readme)\b", low) or \
+           re.fullmatch(r"(md|markdown|instructions?)", low.strip(" ?.!" )):
+            known = ["INSTRUCTIONS.md", "README.md", "BUILD_CHECKLIST.md",
+                     "CHANGELOG.md", "SECURITY.md"]
+            try:
+                names = self.list_files("PocketProRoot", ".")["files"]
+                mds = [n for n in names if n.lower().endswith(".md")] or known
+            except Exception:
+                mds = known
+            self.step(task, "DeoistHost (Dee)", "search MD instruction files", "done", 90)
+            return self.finish(task, "My instruction MD files, Deo: " +
+                               ", ".join(mds) + ". Say read file " + mds[0] +
+                               " and I'll read it back here — no internet "
+                               "search needed for my own instructions.")
         if low.startswith(("search ", "search internet", "google ")):
             return self.search(task, re.sub(r"^(search internet( for)?|search|google)\s*", "", text, flags=re.I))
         if "dashboard" in low or "single auth" in low or "auth status" in low or low.strip() in ("apps", "builds", "list apps", "init"):

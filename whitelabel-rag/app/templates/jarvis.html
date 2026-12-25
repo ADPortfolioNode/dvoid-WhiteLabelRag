@@ -447,6 +447,18 @@
     if (hubCommand(question)) return;
     addMsg(question, "user", "You");
     setState("thinking");
+    if (/can you hear|do you hear|via mic|can you edit|edit your own code|search.*\b(md|markdown|instructions?)\b|^\s*(hi|hello|hey|dee)\b|what can you do|who are you/i.test(question)){
+      fetch("/api/concierge/talk", {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({text: question, page: "/jarvis"})})
+      .then(function(res){ return res.json(); })
+      .then(function(data){
+        var text = data.reply || "I heard you, Deo — say a little more and I will carry it.";
+        addMsg(text, "jarvis", "Dee");
+        if (data.inference) addMsg(data.inference, "jarvis", "Dee inference");
+        speak(text);
+      }).catch(function(){ setState("error", "Could not reach Dee. Check the server, then tap Talk again."); });
+      return;
+    }
     fetch("/api/query", {
       method: "POST",
       headers: {"Content-Type": "application/json"},

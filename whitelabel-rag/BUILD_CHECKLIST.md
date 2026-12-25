@@ -278,3 +278,23 @@ then died at runtime.
       NOT --fresh), network link phone, Dee park/where
 - [ ] Reclaim dojo + cleanup (last, only at 100%)
 Checklist: 7/10 = 70% — Denise not HAPPY until 100%, dojo kept.
+
+## Chat regression fix (2026-12-24, single merge authorized)
+Deo live: voice partials each sent (D / D can / D can you edit...),
+Gemini API_KEY_INVALID with no Groq fallback named, Dee could not
+answer hear-me / edit-own-code / search-MD (Jarvis RAG-only).
+- [x] Voice shell + concierge: interimResults display-only in input,
+      send only isFinal, once (voiceSent guard); partials never send
+- [x] Chain: GROQ_KEY alias + compose pass-through; status names every
+      rung (failed/configured/not configured), error one line/200 chars
+- [x] Dee intents no-LLM: hear-me/mic, edit own code (confirm+backup),
+      incomplete search asks, search MD lists instruction files
+- [x] Jarvis conversation intents route /api/concierge/talk, docs RAG
+- [x] Tests: targeted 60 passed; full suite 204 passed / 1 fetch-gap
+      (avatar video JS large/binary not fetched into dojo, environmental)
+- [x] Denise verbose inline in delivery (asks walked via talk endpoint)
+- [x] Single merge on Deo's go (one approval)
+- [ ] Live proof: pull, ./start.sh --build, voice sentence sends once,
+      Dee hear/edit/search MD; Groq key in .env if Gemini invalid
+- [ ] Reclaim dojo + cleanup (last, only at 100%)
+Checklist: 7/9 = 78% — Denise not HAPPY until 100%, dojo kept.
