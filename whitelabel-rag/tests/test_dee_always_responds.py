@@ -26,7 +26,7 @@ def test_dee_answers_friendly_and_always_infers(tmp_path):
         t = o.ask(text)
         assert t["reply"] and len(t["reply"]) > 60, text
         assert t["always_infers"] is True and "I infer" in t["inference"]
-        assert "I infer" in t["reply"]
+        assert t["inference"] not in t["reply"]  # said once, Denise 2026-12-25
 
 
 def test_blocked_route_still_infers_never_dead_end(tmp_path):
@@ -41,7 +41,8 @@ def test_internal_failure_still_gets_friendly_reply(tmp_path, monkeypatch):
                         lambda text: (_ for _ in ()).throw(RuntimeError("boom")))
     t = o.ask("hello dee, carry this")
     assert "I'm here, Deo" in t["reply"] and "nothing was faked" in t["reply"]
-    assert t["always_infers"] is True and "I infer" in t["reply"]
+    assert t["always_infers"] is True and "I infer" in t["inference"]
+    assert t["inference"] not in t["reply"]
 
 
 def test_infer_next_covers_question_and_blocked():

@@ -213,7 +213,7 @@ def concierge_talk():
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status'],
                         'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'next_step': task.get('next_step', 'tell me the follow-up')})
+                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'next_step': task.get('next_step', 'tell me one goal')})
     if 'init' in low and 'scan' in low:
         ask = _init_scan().prompt()
         reply = ask['plain']
@@ -234,17 +234,16 @@ def concierge_talk():
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status'],
                         'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'next_step': task.get('next_step', 'tell me the follow-up')})
-    from app.services.concierge_orchestrator import infer_next
-    inference = infer_next(text)
-    if 'I infer' not in reply:
-        reply = reply.rstrip() + NL + NL + inference
+                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'next_step': task.get('next_step', 'tell me one goal')})
+    from app.services.concierge_orchestrator import infer_next, next_step_for
+    inference = infer_next(text, reply=reply)
     comms.message(thread['thread_id'], 'DeoistHost (Dee)', reply)
     reply, emo = _emotion().adapt(text, reply)
     return jsonify({'emotion': emo, 'thread_id': thread['thread_id'], 'steps': steps,
                     'reply': reply, 'app': 'DeoistHost (Dee)',
                     'page': d.get('page', '/'),
-                    'always_infers': True, 'inference': inference, 'next_step': 'tell me the follow-up'})
+                    'always_infers': True, 'inference': inference,
+                    'next_step': next_step_for(text, reply=reply)})
 
 # --- DeoistHost (Dee) orchestrator: routing, timeline, files, run, search ---
 @main_bp.route('/api/concierge/capabilities', methods=['GET'])
@@ -355,7 +354,7 @@ def concierge_task_events(task_id):
                 'progress': task['progress'], 'status': task['status'],
                 'always_infers': task.get('always_infers', True),
                 'inference': task.get('inference', ''),
-                'next_step': task.get('next_step', 'tell me the follow-up')})
+                'next_step': task.get('next_step', 'tell me one goal')})
             if task['status'] in ('done', 'blocked'):
                 yield _sse('done', task); return
             _time.sleep(0.5)

@@ -71,10 +71,16 @@ class ConciergeComms:
     def thread(self, thread_id):
         return self.state["threads"].get(thread_id)
 
-    def board(self):
+    def board(self, limit=12):
+        # REDUCTION (Denise 2026-12-25): latest threads only, total
+        # counted plainly — 126 thread rows is clutter, not a board.
+        threads = sorted(self.state["threads"].values(),
+                         key=lambda t: t.get("created", 0), reverse=True)
         return {"host": HOST_NAME, "host_short": HOST_SHORT, "host_label": HOST_LABEL,
                 "app": "PocketProRoot", "concierges": list(self.state["concierges"].values()),
+                "thread_count": len(threads),
+                "threads_shown": min(limit, len(threads)),
                 "threads": [{"thread_id": t["thread_id"], "title": t["title"], "owner": t["owner"],
                              "steps": len(t["steps"]),
                              "last_step": t["steps"][-1]["plain"] if t["steps"] else "no steps yet"}
-                            for t in self.state["threads"].values()]}
+                            for t in threads[:limit]]}

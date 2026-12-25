@@ -400,3 +400,26 @@ dee os only identity - others report to her"
 - [ ] Live proof on Deo machine
 - [ ] Reclaim dojo last
 Checklist: 5/7 = 71% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Denise dialogue+chat flags batch — checklist
+Base: main 31f7bb09 (PR #62 Dee OS, verified live 2026-12-25, pull first)
+Deo: fix Denise dialogue + chat flags, dojo batch, single merge present.
+- [x] Inference said once: field only, face dedupes, search inference matches search
+- [x] continue/next resume typed=tapped, never search the word
+- [x] Follow-up fragment carries last topic ("and in Brooklyn?")
+- [x] Where am I names place/step; park confirms only; no welcome nesting
+- [x] Talking/smalltalk never inflates goal count or becomes resume goal
+- [x] Emotion opener only frustrated/tired; curious gets the answer
+- [x] Voice speaks boiled-down text (no URLs/counts/checklist/inference)
+- [x] next_step specific per turn, no boilerplate
+- [x] Mobile composer fully visible (stacked), chips wrap, Search prominent
+- [x] Park chip prompts plainly; Confirm plain when nothing waiting
+- [x] Board latest 12 threads + total counted, no 126-row clutter
+- [x] Tests: new 7 passed; full suite 232 passed / 1 known avatar
+      video-loop asset fetch-gap environmental, zero regression
+- [x] Denise rewalk: 15-turn dialogue + mobile 390/desktop 1280 rendered,
+      flags fixed and re-walked (mobile composer squeezed twice, fixed)
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build, talk to Dee)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 13/16 = 81% — Denise not HAPPY until 100%, dojo kept.

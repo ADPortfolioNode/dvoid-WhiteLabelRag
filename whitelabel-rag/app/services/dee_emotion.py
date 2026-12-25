@@ -61,6 +61,9 @@ class DeeEmotion:
 
     def adapt(self, text, reply):
         a = self.analyze(text)
-        if a["enabled"] and a["emotion"] != "neutral":
+        # Opener only when it helps (Denise 2026-12-25): curious/calm
+        # questions get the answer, not the same flirt line every turn.
+        # Face/tone still adapt via the returned analysis.
+        if a["enabled"] and a["emotion"] in ("frustrated", "tired"):
             return a["tone"] + " " + reply, a
         return reply, a
