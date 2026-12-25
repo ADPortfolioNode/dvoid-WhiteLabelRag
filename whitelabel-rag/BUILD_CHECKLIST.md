@@ -374,3 +374,29 @@ composer, typed/voice same, inference cited.
 - [ ] Live proof on Deo machine
 - [ ] Reclaim dojo last
 Checklist: 6/9 = 67% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Dee OS one-answer batch — checklist
+Base: main 5690e783 (PR #61 search target merged, verified in tracker 2026-12-25)
+Deo: "multiple user answer is one answer boil down redundancy -
+dee os only identity - others report to her"
+- [x] Dee OS boil-down (app/services/dee_os.py): many reports in,
+      one answer out; redundant units collapse to richest version,
+      unique facts survive, number conflicts named not merged,
+      speaker labels/signatures stripped, attribution internal only
+- [x] Others report to Dee: POST /api/concierge/report +
+      Orchestrator.report_to_dee; routed app replies boil down
+      through Dee; finish() sole identity DeoistHost (Dee),
+      internal_attribution carries app/provider; LLM reply no
+      longer signed "Dee via <provider>" (provider internal/chip)
+- [x] Tests: new 6; targeted 37; full suite 225 passed / 1 known
+      avatar video-loop fetch-gap environmental; bash -n +
+      compileall -f clean; stale attribution assertions updated
+- [x] Denise walk (real app test client): 3 redundant reports ->
+      one Dee answer, labels gone, unique live-proof fact kept,
+      internal counts dynamic; talk identity DeoistHost (Dee).
+      Flag fixed: short prose not sentence-split, unique facts
+      could drop with poorer report — split always, re-walked
+- [x] Single merge on Deo go (authorized 2026-12-25)
+- [ ] Live proof on Deo machine
+- [ ] Reclaim dojo last
+Checklist: 5/7 = 71% — Denise not HAPPY until 100%, dojo kept.

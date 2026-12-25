@@ -35,7 +35,8 @@ def test_app_answer_attributed_identity_checked(tmp_path):
     o.comms.register("DeoShop", port=5009, base_url="http://127.0.0.1:5009",
                      capabilities=["flip"])
     t = o.ask("ask DeoShop: flip status")
-    assert t["status"] == "done" and t["app"] == "DeoShop"
+    assert t["status"] == "done" and t["app"] == "DeoistHost (Dee)"  # Dee OS sole identity
+    assert t["internal_attribution"] == "DeoShop"
     assert "53 products" in t["reply"] and t["progress"] == 100
 
 def test_wrong_identity_refused(tmp_path):
