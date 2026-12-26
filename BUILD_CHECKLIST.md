@@ -461,3 +461,107 @@ free LLM inference preferred, honest paid fallback.
       Dee the 10, check /api/llm/status free-first chain)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 9/12 = 75% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Denise no-key flags batch — checklist
+Base: main 3bd36a89 (PR #64 golden-10 + free LLM, verified live
+2026-12-25, pull first; dojo blobs 9/9 matched golden10 manifest)
+Deo: fix Denise no-key flags, dojo batch, single merge present.
+- [x] Boot warning free-first: Ollama free local -> Groq free tier
+      -> Gemini paid-capable fallback named last, honest no-key boot
+- [x] No-key general knowledge: Wikipedia keyless source cited
+      (capital of France -> Paris [1]); 2/3 relevance bar so wiki
+      noise never answers fair-market-rent (Denise rewalk flag)
+- [x] Report endpoint: specific next_step (act/verify), inference
+      matches report turn, from/name/sender attribution kept internal
+- [x] Where useful: parked thought + last topic named, no
+      "nothing half-finished" contradiction, next = say continue
+- [x] Capabilities honesty: routes named + "no PocketPro app is
+      registered right now" when registered empty; endpoint plain
+      + registered_count; edit-allowlisted substring hijack fixed
+- [x] Deprecated SDK gone: google.genai lazy import only with key,
+      requirements google-genai, no warning at no-key boot;
+      comms unclosed-file ResourceWarning fixed
+- [x] Tests: new 7 passed; targeted 37 passed; full suite 243
+      passed / 1 known avatar video-loop asset fetch-gap
+      environmental, zero regression; bash -n + compileall -f clean
+- [x] Denise rewalk no-key real app: boot free-first line, health/
+      home/llm/capabilities 200, 13 turns identity Dee, compound
+      capabilities + none-registered, topic carry, continue, park,
+      where useful, capital Paris cited, FMR honest-none, report
+      sources kept, wrong-key 400, no generativeai warning
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build, no-key
+      golden 10 + capital of France, /api/llm/status verify line)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 8/11 = 73% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Denise LLM conversation flags batch — checklist
+Base: main 4f888bf5 (PR #65 no-key flags, verified live
+2026-12-25, pull first; dojo blobs 13/13 matched no-key manifest)
+Deo: fix Denise LLM conversation flags, dojo batch, single
+merge present.
+- [x] Search turns carry provider + llm_trace: LLM-unknown keeps
+      answering rung (groq) + trace, no-LLM carries chain trace,
+      explicit search trace says not attempted; chip renders on
+      trace alone; /api/query local-miss search carries trace —
+      talk and /api/llm/status agree
+- [x] No-key knowledge clean: Wikipedia extracts API (whole intro
+      sentences), instruction phrasing stripped (explain X in one
+      sentence -> X), question-echo junk evidence rejected,
+      unmatched-quote fragments cut, top-3 cited evidence only
+- [x] Inference specific per turn: topic named on search and LLM
+      answers (provider named), no generic status-dump line, no
+      search label
+- [x] Search reply boiled down: one quantified line + Google
+      catch-all, no checklist/setup/route-list wall in the reply;
+      full counts/checklist stay in the result dict for API
+- [x] Tests: new 8 passed; targeted 57 passed; full suite 251
+      passed / 1 known avatar video-loop asset fetch-gap
+      environmental, zero regression; bash -n + compileall -f clean
+- [x] Denise rewalk real app no-key 14 turns: identity Dee 14/14,
+      capital Paris cited, photosynthesis answered cited, FMR
+      honest-none slim, topic carry, continue/park/confirm plain,
+      search traces present, status verify agrees; stubbed
+      groq-unknown search kept provider groq + 3-rung trace
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build, ask
+      Dee general + search, check chip + /api/llm/status trace)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 6/9 = 67% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot cards in chat batch — checklist
+Base: main f283fbc8 (PR #66 Denise LLM flags, verified live
+2026-12-25, dojo blobs 7/7 = LLM manifest before building)
+Deo: add functionality of cards to chat window as discussed
+(REDUCTION: card actions/results in thread, subnav views,
+choices same handlers).
+- [x] Cards chip in chat opens in-thread deck: Goals, Apps,
+      Timeline, Pillars, Search/files/run, Admin write,
+      Snapshot, Dee board, Dee settings
+- [x] Card actions/results render in thread (cardMsg): goals
+      send same talk text, apps dashboard rows + View links,
+      timeline steps, pillars, snapshot rows, board summary
+- [x] Search/files/run + admin write mini-cards in thread with
+      own inputs wired to the same handlers/endpoints as the
+      card views (planWrite/confirmWrite/undoWrite/listFiles/
+      readFile/taskCall shared, confirm-before-write kept)
+- [x] Dee settings in thread: LLM status + verify, emotion
+      toggle, profile save, init scan — same handlers
+- [x] Subnav card views kept, nothing removed; choices run
+      sayInChat = typed = tapped = voice one send path
+- [x] Tests: new 4 passed; targeted 14 passed; full suite 255
+      passed / 1 known avatar video-loop asset fetch-gap
+      environmental, zero regression; bash -n + compileall
+      clean; JS parse clean
+- [x] Denise walk real app no-key mobile 390 + desktop 1280:
+      identity PocketProRoot, Cards chip opened deck (9
+      actions), Goals/Apps/Search-files/Admin cards opened
+      in-thread (5 card messages after Apps checking-card
+      redundancy flag fixed + re-walked), 7 thread inputs,
+      66 controls, 0 overflow, composer visible both sizes;
+      screenshots your_files/root-cards-in-chat/
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      tap Cards, open Goals/Apps/Admin in chat)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 7/10 = 70% — Denise not HAPPY until 100%, dojo kept.
