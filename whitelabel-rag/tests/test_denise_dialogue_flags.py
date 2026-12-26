@@ -22,8 +22,8 @@ def test_inference_said_once_and_matches_search(tmp_path, monkeypatch):
     o = orch(tmp_path, monkeypatch, fetcher=lambda u: (_ for _ in ()).throw(OSError("off")))
     t = o.ask("search queens fair market rent")
     assert t["reply"].startswith("I infer")
-    assert t["inference"] == t["reply"].split("\n")[0]  # face dedupes
-    assert "searched the internet" in infer_next("search x", reply=t["reply"])
+    assert t["inference"] not in t["reply"]  # one contract, never both
+    assert "cited search" in infer_next("search x", reply=t["reply"])  # topic-specific inference (Denise LLM)
     assert "carried forward" not in t["inference"]
     t2 = o.ask("hi")
     assert t2["inference"] not in t2["reply"]

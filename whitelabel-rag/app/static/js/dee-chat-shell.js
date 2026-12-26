@@ -81,7 +81,7 @@
       if (data.inference && reply.indexOf(data.inference) !== -1)
         reply = reply.replace(data.inference, '').trim();
       add('Dee: ' + reply, 'deeMsg deeHer');
-      if (data.provider) add('answered via ' + data.provider + ((data.llm_trace||[]).length ? ' · ' + data.llm_trace.map(function(t){return t.provider+': '+t.outcome;}).join(' → ') : ''), 'deeChip');
+      if (data.provider || (data.llm_trace||[]).length) add((data.provider ? 'answered via ' + data.provider : 'llm trace') + ((data.llm_trace||[]).length ? ' · ' + data.llm_trace.map(function(t){return t.provider+': '+t.outcome;}).join(' → ') : ''), 'deeChip');
       if (data.inference) add(data.inference, 'deeInference');
     } catch (e) {
       pending.remove();
