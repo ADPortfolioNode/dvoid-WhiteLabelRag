@@ -494,3 +494,37 @@ Deo: fix Denise no-key flags, dojo batch, single merge present.
       golden 10 + capital of France, /api/llm/status verify line)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 8/11 = 73% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Denise LLM conversation flags batch — checklist
+Base: main 4f888bf5 (PR #65 no-key flags, verified live
+2026-12-25, pull first; dojo blobs 13/13 matched no-key manifest)
+Deo: fix Denise LLM conversation flags, dojo batch, single
+merge present.
+- [x] Search turns carry provider + llm_trace: LLM-unknown keeps
+      answering rung (groq) + trace, no-LLM carries chain trace,
+      explicit search trace says not attempted; chip renders on
+      trace alone; /api/query local-miss search carries trace —
+      talk and /api/llm/status agree
+- [x] No-key knowledge clean: Wikipedia extracts API (whole intro
+      sentences), instruction phrasing stripped (explain X in one
+      sentence -> X), question-echo junk evidence rejected,
+      unmatched-quote fragments cut, top-3 cited evidence only
+- [x] Inference specific per turn: topic named on search and LLM
+      answers (provider named), no generic status-dump line, no
+      search label
+- [x] Search reply boiled down: one quantified line + Google
+      catch-all, no checklist/setup/route-list wall in the reply;
+      full counts/checklist stay in the result dict for API
+- [x] Tests: new 8 passed; targeted 57 passed; full suite 251
+      passed / 1 known avatar video-loop asset fetch-gap
+      environmental, zero regression; bash -n + compileall -f clean
+- [x] Denise rewalk real app no-key 14 turns: identity Dee 14/14,
+      capital Paris cited, photosynthesis answered cited, FMR
+      honest-none slim, topic carry, continue/park/confirm plain,
+      search traces present, status verify agrees; stubbed
+      groq-unknown search kept provider groq + 3-rung trace
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build, ask
+      Dee general + search, check chip + /api/llm/status trace)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 6/9 = 67% — Denise not HAPPY until 100%, dojo kept.

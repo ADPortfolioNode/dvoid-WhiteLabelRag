@@ -524,6 +524,12 @@ def query_documents():
                          "nothing faked. Next: ask a follow-up, or "
                          "upload/scan the document and I will answer "
                          "from it directly.")
+            # Search turn carries LLM trace: talk/status agree.
+            from app.services.chain_llm import ChainLLM as _Chain
+            rag['provider'] = _Chain.last_provider
+            rag['llm_trace'] = list(_Chain.last_trace) or [
+                {'provider': 'llm chain',
+                 'outcome': 'not attempted — documents searched first'}]
         elif local_miss:
             rag['text'] = ("I infer your documents did not settle this — "
                            "unknown, not a no, and internet search is off "

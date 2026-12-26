@@ -35,7 +35,13 @@ CHECKLIST_INSTRUCTION = (
 
 _STOP = {"the", "a", "an", "and", "or", "of", "to", "in", "on", "for",
          "is", "are", "what", "how", "why", "when", "where", "who",
-         "tell", "me", "please", "about", "with", "that", "this"}
+         "tell", "me", "please", "about", "with", "that", "this",
+         # Instruction phrasing is not topic (Denise LLM flag):
+         # "explain photosynthesis in one sentence" is about
+         # photosynthesis, not about explaining or sentences.
+         "explain", "describe", "define", "sentence", "briefly",
+         "summary", "summarize", "one", "two", "single", "give",
+         "does", "do", "can", "could", "would"}
 
 # Free resource catalog. access: open-by-hand (link only, never
 # scraped) / keyless (called live) / free-key (called only with the
@@ -126,6 +132,36 @@ def topic_terms(query):
             if len(w) > 2 and w not in _STOP]
 
 
+def knowledge_query(query):
+    """Strip instruction phrasing so keyless knowledge search asks
+    about the topic itself, not the way Deo phrased the ask."""
+    q = str(query or "").strip().strip("?.!")
+    q = re.sub(r"^(please\s+)?(explain|describe|define|tell me about|"
+               r"what is|what are|who is|who was|how does|how do)\s+",
+               "", q, flags=re.I)
+    q = re.sub(r"\s+(in\s+(one|a single|two)\s+sentences?|briefly|"
+               r"in short|simply)$", "", q, flags=re.I)
+    return q.strip("?.! ") or str(query or "").strip()
+
+
+def _clean_snippet(text, cap=240):
+    """Evidence snippet: whole sentences only, never a truncated
+    mid-quote fragment presented as proof (Denise LLM flag)."""
+    out = re.sub(r"\s+", " ", _clean(text)).strip()
+    if len(out) > cap:
+        cut = out[:cap]
+        end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+        out = cut[:end + 1] if end > 80 else cut.rstrip() + "…"
+    # Odd quote count = cut inside a quote; back up to last sentence.
+    if out.count('"') % 2 == 1:
+        end = max(out.rfind(". "), out.rfind("! "), out.rfind("? "))
+        if end > 40:
+            out = out[:end + 1]
+        else:  # cut the unmatched-quote fragment entirely
+            out = out[:out.rfind('"')].rstrip(" ,;:")
+    return out
+
+
 def google_search_url(query):
     return "https://www.google.com/search?q=" + urllib.parse.quote_plus(str(query))
 
@@ -172,16 +208,35 @@ def _parse_ddg(page):
 
 
 def _parse_wikipedia(page):
-    """Wikipedia search API -> cited title/snippet/url rows."""
+    """Wikipedia extracts API -> cited title/snippet/url rows.
+
+    Extracts give clean intro sentences; the old search-snippet
+    shape is still parsed so stubs/older payloads keep working.
+    Junk evidence (truncated mid-quote snippets) is cleaned to
+    whole sentences before it can be cited."""
     try:
         data = json.loads(page)
-        rows = ((data.get("query") or {}).get("search") or [])
+        query = data.get("query") or {}
     except Exception:
         return []
     out = []
-    for row in rows[:5]:
+    pages = query.get("pages") or {}
+    if isinstance(pages, dict) and pages:
+        rows = sorted(pages.values(), key=lambda r: r.get("index", 99))
+        for row in rows[:5]:
+            title = _clean(row.get("title", ""))
+            snippet = _clean_snippet(row.get("extract", ""))
+            if not title or not snippet:
+                continue
+            out.append({"title": title,
+                        "url": row.get("fullurl") or
+                        "https://en.wikipedia.org/wiki/" +
+                        urllib.parse.quote(title.replace(" ", "_")),
+                        "snippet": snippet})
+        return out
+    for row in (query.get("search") or [])[:5]:
         title = _clean(row.get("title", ""))
-        snippet = _clean(row.get("snippet", ""))
+        snippet = _clean_snippet(row.get("snippet", ""))
         if not title:
             continue
         out.append({"title": title,
@@ -248,8 +303,10 @@ def resource_search(query, fetcher=None, env=None):
                        urllib.parse.quote_plus(query))
             elif src["key"] == "wikipedia":
                 url = ("https://en.wikipedia.org/w/api.php?action=query"
-                       "&list=search&format=json&srlimit=5&srsearch=" +
-                       urllib.parse.quote_plus(query))
+                       "&generator=search&gsrlimit=5&prop=extracts|info"
+                       "&exintro=1&explaintext=1&exsentences=3&inprop=url"
+                       "&format=json&gsrsearch=" +
+                       urllib.parse.quote_plus(knowledge_query(query)))
             else:
                 url = src["endpoint"].format(q=urllib.parse.quote_plus(query))
             try:
@@ -281,10 +338,22 @@ def resource_search(query, fetcher=None, env=None):
     # Wikipedia is general knowledge: demand stronger coverage so a
     # Queens World's Fair snippet never answers a fair-market-rent
     # ask (Denise rewalk flag). Other sources keep the 1/3 bar.
+    def _junk_evidence(r):
+        # A snippet that merely echoes the question back ("capital
+        # of France? ...") under an unrelated title is not evidence
+        # (Denise LLM flag: Paris via "Closed-ended question").
+        if r["source_key"] != "wikipedia":
+            return False
+        title_hits = relevance(query, r["title"])["hits"]
+        snip = r["snippet"].lower()
+        return not title_hits and ("?" in snip.split(".")[0]
+                                   or snip.startswith(
+                                       knowledge_query(query).lower()))
     relevant = [r for r in results
-                if r["relevance_hits"] and r["relevance"] >= (
+                if r["relevance_hits"] and not _junk_evidence(r)
+                and r["relevance"] >= (
                     2 / 3 if r["source_key"] == "wikipedia" else 1 / 3)]
-    consumed = relevant[:5]
+    consumed = relevant[:3]  # read mercy: top cited evidence only
     citations = [{"n": i + 1, "title": r["title"], "url": r["url"],
                   "source": r["source"], "relevance": r["relevance"]}
                  for i, r in enumerate(consumed)]
@@ -350,7 +419,10 @@ def resource_search(query, fetcher=None, env=None):
 
 
 def render(result):
-    """Plain-words reply: inference first, cited summary, quantified, honest."""
+    """Plain-words reply, boiled down for reading (Denise LLM flag):
+    inference first, cited summary, ONE quantified line, Google
+    catch-all. Full counts/checklist/setup stay in the result dict
+    for API consumers — not a wall in Dee's reply every turn."""
     q = result["quantified"]
     lines = [result["opening_line"] + f" for: {result['query']}."]
     if result["honest_none"]:
@@ -360,27 +432,18 @@ def render(result):
     else:
         lines.append("I infer from the relevant evidence: " + result["summary"])
         lines.append("Sources: " + "; ".join(
-            f"[{c['n']}] {c['title']} — {c['url']} ({c['source']}, "
-            f"relevance {round(100 * c['relevance'])}%)"
+            f"[{c['n']}] {c['title']} — {c['url']}"
             for c in result["citations"]))
-    acc = (f"search accuracy {q['accuracy_percent']}% relevant"
-           if q["accuracy_percent"] is not None
-           else "search accuracy not claimed — nothing came back")
+    acc = (f", {q['accuracy_percent']}% relevant"
+           if q["accuracy_percent"] is not None else "")
     lines.append(
         f"Quantified: {q['sources_checked']} sources checked "
-        f"({q['sources_searched']} searched live, "
-        f"{q['sources_needs_key']} needs-key, Google catch-all open by hand), "
-        f"{q['results_found']} result(s) found, {q['results_relevant']} "
-        f"relevant to the topic, {q['results_consumed']} consumed; {acc}"
-        + (f", average relevance {q['avg_relevance_percent']}%"
-           if q["avg_relevance_percent"] is not None else "") + ".")
+        f"({q['sources_searched']} live, {q['sources_needs_key']} needs-key), "
+        f"{q['results_found']} found, {q['results_relevant']} relevant{acc}. "
+        f"Google catch-all (open by hand): {result['google_url']}")
     needs = [c for c in result["sources_checked"] if c["status"] == "needs-key"]
     if needs:
-        lines.append("Free sources waiting on a key: " + "; ".join(
-            f"{c['name']} ({c['detail']})" for c in needs))
-    lines.append("Google catch-all (open by hand): " + result["google_url"])
-    lines.append(f"Checklist: {sum(1 for c in result['checklist'] if c['done'])}/"
-                 f"{len(result['checklist'])} = {result['checklist_percent']}%"
-                 + (" — completed." if result["checklist_complete"]
-                    else " — NOT complete."))
+        lines.append("Free key waiting: " + "; ".join(
+            f"{c['name']} — put its key in the local .env" for c in needs)
+            + ".")
     return "\n".join(lines)

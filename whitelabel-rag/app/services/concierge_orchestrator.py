@@ -174,6 +174,17 @@ def intent_of(text):
         return "routed"
     return "general"
 
+def _topic_of(text):
+    """The subject of this turn, for a specific inference — never
+    a generic line that fits every question (Denise LLM flag)."""
+    from app.services.resource_search import knowledge_query, topic_terms
+    q = knowledge_query(re.sub(
+        r"^(search internet( for)?|search( for)?|google)\s+", "",
+        str(text or ""), flags=re.I))
+    terms = topic_terms(q)
+    return " ".join(terms[:6]) or q[:60] or "that"
+
+
 def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
     """Concierge always infers (Deo 2026-12-22), and the inference
     must match THIS turn's intent (Denise 2026-12-25): a where
@@ -194,9 +205,10 @@ def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
                 "nothing was waiting, said plainly above. No silent "
                 "writes either way.")
     if intent == "search" or "searched the internet" in body:
-        return ("I infer this needed current evidence, so I searched "
-                "the internet and inferred only from what came back "
-                "cited above.")
+        return (f"I infer '{_topic_of(text)}' needed evidence beyond "
+                "what I hold locally, so the cited search above is "
+                "the basis — relevant results only, honest where "
+                "nothing relevant came back.")
     if intent == "capabilities":
         return ("I infer you want the map, not a search — so I named "
                 "what I can do and which PocketPro apps I can reach, "
@@ -209,10 +221,10 @@ def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
         return (f"I infer this needs a {routed} specialist check, so it was "
                 "reported to me and I boiled it down to the one answer "
                 "above — I am the only identity you hear from.")
-    if "?" in str(text) or low.startswith(("what","why","how","when","where","who","can ","is ","are ","do ")):
-        return ("I infer you want an answer, not a status dump — I answered "
-                "from the evidence I actually have and named what's unknown "
-                "rather than faking it.")
+    if "?" in str(text) or low.startswith(("what","why","how","when","where","who","can ","is ","are ","do ","explain","describe")):
+        return (f"I infer you're asking about {_topic_of(text)}, so I "
+                "answered that directly from the evidence I actually "
+                "have — what's unknown stays named, not faked.")
     if not ok:
         return ("I infer you want this moving, and something plain blocked "
                 "it — named above, nothing faked.")
@@ -373,16 +385,22 @@ class Orchestrator:
             [e for e in task.get("steps", []) if e.get("reclaimed")] +
             [e for e in task.get("steps", []) if not e.get("reclaimed")])
         task["resources_reclaimed"] = sum(1 for e in task.get("steps", []) if e.get("reclaimed"))
+        explicit_inference = inference
         inference = inference or infer_next(task.get("title", ""), app=app,
                                             ok=ok, reply=reply)
         # One inference contract (Denise 10-question): inference is
         # in the reply OR the field, never both verbatim — any API
         # consumer (voice, adapters) must not hear it twice. A
         # search reply opens with its inference; the field then
-        # carries a short distinct label, not the same line.
-        if reply.startswith("I infer"):
-            inference = ("Inference: current-evidence search, cited "
-                         "sources in the reply above.")
+        # carries a topic-specific distinct inference, not a label
+        # (Denise LLM flag), unless the caller supplied one.
+        if reply.startswith("I infer") and not explicit_inference:
+            inference = infer_next(task.get("title", ""), app=app,
+                                   ok=ok, reply=reply)
+            if inference in reply:
+                inference = (f"I infer '{_topic_of(task.get('title',''))}' "
+                             "is settled only as far as the cited "
+                             "evidence above goes.")
         elif inference in reply:
             reply = reply.replace(inference, "").strip()
         nxt = next_step or next_step_for(task.get("title", ""), ok=ok, reply=reply)
@@ -554,7 +572,8 @@ class Orchestrator:
         return self.finish(task, reply)
 
     # --- resource search: inference first, then internet -----------
-    def resource_fallback(self, task, text, why):
+    def resource_fallback(self, task, text, why, provider=None,
+                          llm_trace=None):
         """Deo 2026-12-25: local miss or asked -> search the internet.
 
         Inference first, never an answer beginning "I don't know";
@@ -568,6 +587,15 @@ class Orchestrator:
                   f"{OPENING_LINE}: {text}", "running", 55)
         result = resource_search(text, fetcher=self.fetcher)
         task["resource_search"] = result
+        # Search turns carry the LLM trace too (Denise LLM flag):
+        # the chip and /api/llm/status must agree. Provider is who
+        # answered before search (unknown/no-answer), else honest
+        # None with a trace naming that search was asked directly.
+        task["provider"] = provider
+        task["llm_trace"] = list(llm_trace) if llm_trace else [
+            {"provider": "llm chain",
+             "outcome": "not attempted — search asked directly"}]
+        task["internal_attribution"] = provider or "resource search"
         q = result["quantified"]
         self.step(task, "Resource Search",
                   f"{q['sources_checked']} sources checked, "
@@ -998,25 +1026,33 @@ class Orchestrator:
             if looks_like_unknown(text_out):
                 # Local/LLM evidence did not settle it: search instead,
                 # inference first, never an "I don't know" opening.
+                # Provider + trace ride along so talk and status agree.
+                from app.services.chain_llm import ChainLLM as _C2
                 return self.resource_fallback(
                     task, text,
                     f"Local evidence via {provider} did not settle this, "
                     "so I searched current sources and inferred from "
-                    "the cited results above.")
+                    "the cited results above.",
+                    provider=provider, llm_trace=list(_C2.last_trace))
             self.step(task, provider or "LLM", "answered via LLM chain", "done", 90)
             task["provider"] = provider
             from app.services.chain_llm import ChainLLM as _C
             task["llm_trace"] = list(_C.last_trace)
             task["internal_attribution"] = provider
-            return self.finish(task, text_out, app="DeoistHost (Dee)")
+            return self.finish(
+                task, text_out, app="DeoistHost (Dee)",
+                inference=(f"I infer you're asking about {_topic_of(text)}, "
+                           f"and {provider} settled it — the answer above "
+                           "is that evidence, in my voice."))
         from app.services.chain_llm import ChainLLM
-        setup = ChainLLM.status().get("setup") or "LLM chain did not answer; check /api/llm/status."
+        # Boiled-down why (Denise LLM flag): one honest line, trace
+        # on the chip + /api/llm/status — not the full setup wall
+        # and route list on every search turn.
         return self.resource_fallback(
             task, text,
-            "No LLM answered, so I won't fake one. " + setup +
-            " I still route by capability: products/flip → DeoShop, homes → PocketProRE, "
-            "lottery → PocketProNYGames, media/rss → PocketProMedia, jobs → PocketProWS, "
-            "grants → PocketProSBA. Or: search <topic>, snapshot, read/list/run/write below.")
+            "No LLM answered, so I won't fake one — free-first chain "
+            "trace is on the chip and /api/llm/status.",
+            provider=None, llm_trace=list(ChainLLM.last_trace))
 
     # --- voice: start apps + scan into RAG (confirm-gated) ----------
     def _app_name(self, raw):
