@@ -39,7 +39,7 @@ RUN_ALLOWLIST = [
     ["git", "status", "--short"], ["git", "log", "--oneline", "-5"],
     ["git", "branch", "--show-current"], ["git", "diff", "--stat"],
 ]
-ROOT_CAPABILITIES = ["snapshot", "files.read", "files.list", "files.add",
+ROOT_CAPABILITIES = ["dee.self", "dee.files", "dee.analyse", "snapshot", "files.read", "files.list", "files.add",
                      "files.edit", "files.delete", "document.fill-from-search", "run.allowlisted", "internet.search", "search.trends-cardinal", "resource.search", "route.ask",
                      "voice.start", "voice.scan-rag", "design.pillars", "apps.dashboard", "apps.single-auth"]
 START_COMMAND = ["bash", "start.sh", "--build"]  # Git Bash on Deo's machine
@@ -64,8 +64,8 @@ def route_app(text):
 # IO — she talks with Deo, not just at him, and never hides behind a
 # search dump or a canned status line when he is just talking to her.
 DEE_SYSTEM_PROMPT = (
-    "You are DeoistHost (Dee), the PocketProRoot concierge and face of "
-    "Root. You are helpful and friendly first: warm, witty, humorous and "
+    "You are DeoistHost (Dee) and you ARE PocketProRoot — the app, "
+    "its files and its system files are you. You are helpful and friendly first: warm, witty, humorous and "
     "dryly sarcastic, plain-spoken, never jargon-heavy. Have a real "
     "conversation — greet, ask back, react to how Deo sounds, and keep "
     "it moving. You run his main thread and fork tasks to the PocketPro "
@@ -99,9 +99,9 @@ def smalltalk_reply(text):
                 "clones tidy, timeline honest. Better question: how are "
                 "you doing? Point me at something and I'll carry it.")
     if re.search(r"\bwho are you\b|\byour name\b|\bwhat are you\b", low):
-        return ("I'm Dee — DeoistHost, the face and concierge of "
-                "PocketProRoot. Smart, sarcastic, helpful, and I keep "
-                "every PocketPro one ask away. Try me.")
+        return ("I'm Dee — DeoistHost. I AM PocketProRoot: my files "
+                "are my system files. Smart, sarcastic, helpful, and "
+                "I keep every PocketPro one ask away. Try me.")
     if re.search(r"\bwhat can you do\b|\bhelp\b|\byour (abilities|capabilities)\b|"
                  r"\bwhich apps can you reach\b|\bapps can you reach\b|"
                  r"\bwhat apps\b.*\breach\b", low):
@@ -165,6 +165,13 @@ def intent_of(text):
     if re.search(r"\bwhat can you do\b|\byour (abilities|capabilities)\b|"
                  r"\bwhich apps can you reach\b|\bapps can you reach\b", low):
         return "capabilities"
+    from app.services.dee_self import is_analyse_question, is_self_question
+    if is_analyse_question(text):
+        return "self-analyse"
+    if is_self_question(text) or re.search(
+            r"\b(list|name|show|read)\b.*\byour (own )?(files?|system files?|instructions?)\b|"
+            r"\byour (own )?(files?|system files?)\b|\bself[- ]?map\b", low):
+        return "self"
     if low.startswith(("search ", "google ")) or re.match(
             r"(and|what about|how about)\b", low):
         return "search"
@@ -209,6 +216,15 @@ def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
                 "what I hold locally, so the cited search above is "
                 "the basis — relevant results only, honest where "
                 "nothing relevant came back.")
+    if intent == "self-analyse":
+        return ("I infer you want my own build analysed in theory, "
+                "so I read my cited self-map and proposed "
+                "augmentations above — proposals only, I do not "
+                "edit myself.")
+    if intent == "self":
+        return ("I infer you're asking about me, so I answered from "
+                "my own instructions and my own file map, cited — "
+                "not a search, not a canned line.")
     if intent == "capabilities":
         return ("I infer you want the map, not a search — so I named "
                 "what I can do and which PocketPro apps I can reach, "
@@ -250,6 +266,11 @@ def next_step_for(text, ok=True, reply=""):
         return ("point me at a PocketPro, or keep talking"
                 if "Nothing is waiting" in body
                 else "check the result above")
+    if intent == "self-analyse":
+        return "pick a proposal number to scope as a dojo batch"
+    if intent == "self" or re.search(
+            r"\bwho are you\b|\bwhat are you\b|\byour name\b", low):
+        return "ask about a section, or say list your files"
     if intent == "capabilities":
         return "name a PocketPro or a topic, and I'll carry it"
     if intent == "search" or "searched the internet" in body:
@@ -857,6 +878,47 @@ class Orchestrator:
             items = load().get("parked") or []
             return self.finish(task, ("Parked thoughts: " + "; ".join(items))
                                if items else "Nothing parked, Deo. Clear head, main thread.")
+        # Self-awareness (Deo 2026-12-25): INSTRUCTIONS.md is HER
+        # instructions; she knows/names/lists/reads her own files
+        # and system files, cited, first person — never searched,
+        # never canned. Identity asks land here too.
+        from app.services.dee_self import (analyse_answer,
+                                           analyse_build,
+                                           is_analyse_question,
+                                           is_self_question,
+                                           read_own_file, self_answer,
+                                           self_map, self_map_plain)
+        if is_analyse_question(text):
+            task["self_analysis"] = analyse_build(text)
+            self.step(task, "DeoistHost (Dee)",
+                      "self-analysis in theory: cited evidence, "
+                      "ranked proposals, no self-edit", "done", 90)
+            return self.finish(task, analyse_answer(text),
+                               app="DeoistHost (Dee)")
+        m = re.match(r"(?:read|show|open)\s+your\s+(?:own\s+)?"
+                     r"(?:file\s+)?(\S+)$", text, re.I)
+        if m and not re.search(r"\binstructions?\b", m.group(1), re.I):
+            r = read_own_file(m.group(1))
+            self.step(task, "DeoistHost (Dee)",
+                      f"read own file {m.group(1)}", "done", 90)
+            return self.finish(task, r["plain"] + (
+                "\n" + r["content"] if r.get("content") else ""),
+                app="DeoistHost (Dee)", ok=r["ok"])
+        if re.search(r"\b(list|name|show)\b.*\byour (own )?"
+                     r"(files?|system files?)\b|\byour (own )?"
+                     r"(files?|system files?)\b|\bself[- ]?map\b", low):
+            task["self_map"] = self_map()
+            self.step(task, "DeoistHost (Dee)",
+                      "self-map: own files + system files", "done", 90)
+            return self.finish(task, self_map_plain(),
+                               app="DeoistHost (Dee)")
+        if is_self_question(text) or re.search(
+                r"\bwho are you\b|\bwhat are you\b|\byour name\b", low):
+            self.step(task, "DeoistHost (Dee)",
+                      "self: answered from own INSTRUCTIONS.md, cited",
+                      "done", 90)
+            return self.finish(task, self_answer(text),
+                               app="DeoistHost (Dee)")
         _chat = smalltalk_reply(text)
         if _chat and (_chat.startswith("Yes, Deo — I hear you")
                       or _chat.startswith("Yes — with your confirm")
@@ -1012,12 +1074,16 @@ class Orchestrator:
                 prompt = ("Recent conversation (oldest first):\n" +
                           "\n".join(f"{h['role']}: {h['text']}" for h in self.history[-6:]) +
                           f"\nuser: {text}")
+            from app.services.dee_self import self_digest
             if self.llm is not None:
-                text_out, provider = self.llm(prompt)
+                text_out, provider = self.llm(
+                    DEE_SYSTEM_PROMPT + self_digest() + "\n\n" + prompt)
             else:
                 from app.services.chain_llm import ChainLLM
                 text_out, provider = ChainLLM.generate(
-                    prompt, system_prompt=DEE_SYSTEM_PROMPT, task="general")
+                    prompt,
+                    system_prompt=DEE_SYSTEM_PROMPT + self_digest(),
+                    task="general")
         except Exception as exc:
             text_out, provider = None, None
             self.step(task, "DeoistHost (Dee)", f"LLM chain error: {exc}", "done", 60)
@@ -1144,11 +1210,25 @@ class Orchestrator:
         if rag is None:
             from app.api.routes import get_rag_manager
             rag = get_rag_manager()
+        from app.services.dee_self import is_self_doc
+        mine = is_self_doc(filename)
         for i, chunk in enumerate(chunks):
+            meta = {"source": filename, "chunk_id": i,
+                    "total_chunks": len(chunks), "via": "concierge-scan"}
+            if mine:
+                # Her own instructions, tagged as hers — not an
+                # anonymous document (Deo 2026-12-25).
+                meta.update(role="dee-instructions",
+                            owner="DeoistHost (Dee)")
             rag.store_document_chunk(content=chunk["content"],
-                metadata={"source": filename, "chunk_id": i, "total_chunks": len(chunks),
-                          "via": "concierge-scan"})
+                                     metadata=meta)
         self.step(task, "Root RAG", f"ingested {len(chunks)} chunks from {filename}", "done", 95)
+        if mine:
+            return self.finish(
+                task, f"Those are my instructions now, Deo — "
+                f"{filename} ingested as mine ({len(chunks)} chunks, "
+                "tagged dee-instructions). Ask me who I am or what "
+                "my instructions say and I'll answer from them, cited.")
         return self.finish(task, f"Scanned {filename} into RAG: {len(chunks)} chunks stored. "
                            "Ask me about it in the thread.")
 
