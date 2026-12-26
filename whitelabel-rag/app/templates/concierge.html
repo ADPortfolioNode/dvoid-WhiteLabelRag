@@ -134,14 +134,91 @@ main{max-width:920px;margin:0 auto;padding:10px 12px 0;display:flex;flex-directi
 #micBtn,#speakToggle{background:#1b2342;color:#f5eeda}
 #speakToggle[aria-pressed="true"]{background:#2e7d6b;color:#fff}
 .choiceRow{display:flex;gap:6px;flex-wrap:wrap;align-self:flex-start}
+/* Cards in chat (REDUCTION): card actions + results live in the thread */
+.msg.cardMsg{align-self:stretch;max-width:100%;background:#141a30;border:1px solid rgba(240,196,108,.55);border-radius:16px}
+.cardMsg h3{margin:0 0 6px;font-size:15px;color:#f0c46c}
+.cardMsg .cardLine{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.cardActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cardActions button{border-radius:999px;padding:8px 12px;font-size:14px}
+.cardActions button.alt{background:#1b2342;color:#f5eeda}
+.cardMsg input,.cardMsg select,.cardMsg textarea{margin:4px 0}
+.cardMsg label{display:block;margin:4px 0}
 .choiceRow button{border-radius:999px}
 [hidden]{display:none!important}
 @media(max-width:640px){
 #deeChatGrid{flex-direction:row}#deeFace{flex:0 0 44px;width:44px}#deeChatCol{width:100%}.msg{max-width:96%}#thread{min-height:0}main{padding:8px 8px 0}
 .sub{margin-bottom:4px}#subnav{margin:4px 0}#subnav button{padding:7px 8px}
 #composer{flex-wrap:wrap}#talk{flex:1 1 100%}#composer button{flex:1;padding:10px 7px;font-size:13px;white-space:nowrap}#talk{padding:10px 4px;font-size:15px}#chips button{padding:6px 6px;font-size:14px}}
+
+/* Magazine conversation (Deo 2026-12-25: "streamline this to a conversation,
+   style like magazine"): one editorial column, not bubbles-and-cards.
+   Masthead + dateline, contents-line subnav, serif article measure,
+   Dee turns = body copy with byline kicker, Deo turns = interview
+   questions, inference = pull-quote, chips = contents links, cards
+   folded as magazine sidebars. Dark Afrocentric gold/teal kept. */
+:root{--serif:Georgia,'Iowan Old Style','Times New Roman',serif;
+ --sans:system-ui,-apple-system,'Segoe UI',sans-serif;--gold:#f0c46c;--teal:#2ee0c4;--rule:#3a4266}
+main{max-width:820px;padding:18px 20px 0}
+.lcars{height:0;background:none;border-top:3px solid var(--gold);border-bottom:1px solid var(--gold);padding-top:3px;margin-bottom:14px;border-radius:0}
+#mastKicker{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--teal);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--serif);font-size:52px;font-weight:700;letter-spacing:-.01em;line-height:1.02;display:block;margin:6px 0 2px;color:#fbf4df}
+main>.sub{font-family:var(--serif);font-style:italic;font-size:16px;line-height:1.5;opacity:.88;max-width:62ch;margin-bottom:12px}
+#subnav{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0;margin:0 0 6px;gap:4px 18px}
+#subnav button{flex:0 1 auto;background:none;border:0;border-radius:0;padding:4px 2px;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#cbbfa5}
+#subnav button[aria-selected="true"]{background:none;color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold)}
+#deeChat{background:none;border:0;border-radius:0;padding:10px 0 0}
+#deeChat h2{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+#deeChat>.sub{font-family:var(--serif);font-style:italic;font-size:15px;margin:4px 0 10px}
+#deeChatGrid{gap:18px}
+#deeFace{flex:0 0 64px;width:64px}
+#thread{gap:0;padding:0 2px;max-width:72ch}
+.msg{max-width:100%;background:none;border:0;border-radius:0;padding:14px 0 12px;margin:0;border-top:1px solid var(--rule);white-space:pre-wrap}
+.msg.her{align-self:stretch;background:none;border:0;border-top:1px solid var(--rule);font-family:var(--serif);font-size:18px;line-height:1.68;color:#f7efdb}
+.msg.her::before{content:"Dee — DeoistHost";display:block;font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--teal);margin-bottom:6px}
+.msg.you{align-self:flex-end;width:88%;background:none;color:#fff;border:0;border-top:1px solid var(--rule);border-left:3px solid var(--gold);padding-left:16px;font-family:var(--sans);font-size:16px;font-weight:600;line-height:1.55}
+.msg.you::before{content:"Deo asks";display:block;font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.msg.step{align-self:stretch;background:none;border:0;border-top:1px dotted var(--rule);font-family:var(--sans);font-size:13px;font-style:italic;opacity:.85;padding:8px 0}
+.msg.inference{align-self:stretch;background:none;border:0;border-left:3px solid var(--teal);font-family:var(--serif);font-style:italic;font-size:20px;line-height:1.5;color:#eafff8;padding:6px 0 6px 18px;margin:10px 0 10px 24px}
+.msg.inference::before{content:"Inference";display:block;font-family:var(--sans);font-style:normal;font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--teal);margin-bottom:6px}
+.choiceRow{align-self:stretch;align-items:baseline;gap:6px 16px;padding:10px 0 4px}
+.choiceRow .contLbl{font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:#cbbfa5}
+.choiceRow button{background:none;border:0;border-radius:0;padding:2px 0;color:var(--gold);font-family:var(--sans);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#chips{border-top:1px solid var(--rule);padding-top:10px;margin:10px 0 2px;gap:6px 18px}
+#chips button{flex:0 1 auto;background:none;border:0;border-radius:0;padding:4px 2px;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+#chips button:hover{text-decoration:underline;text-underline-offset:4px}
+#chips #searchChip{color:var(--teal);box-shadow:inset 0 -2px 0 var(--teal)}
+#chips button[aria-expanded="true"]{background:none;color:#fff;box-shadow:inset 0 -2px 0 #fff}
+#composer{background:none;border:0;border-top:3px double var(--gold);border-radius:0;padding:10px 0 12px;margin-top:4px}
+#composer:focus-within{outline:none;border-top-color:var(--teal)}
+#talk{font-family:var(--serif);font-size:18px}
+#talk::placeholder{font-style:italic;color:#cbbfa5}
+#composer button{background:none;border-radius:0;padding:8px 6px;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+#composer #send{color:#14100a;background:var(--gold);padding:10px 18px}
+#micBtn,#speakToggle{background:none;color:#cbbfa5}
+#speakToggle[aria-pressed="true"]{background:none;color:var(--teal);box-shadow:inset 0 -2px 0 var(--teal)}
+#searchTargetRow{background:none;border:0;border-top:1px solid var(--teal);border-bottom:1px solid var(--rule);border-radius:0;padding:8px 0}
+#searchTarget{font-family:var(--serif);font-size:17px}
+#searchTargetRow button{border-radius:0;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+#searchTargetRow #searchTargetGo{background:var(--teal);color:#06231c}
+#searchTargetClear{background:none;color:#cbbfa5}
+.msg.cardMsg{align-self:stretch;background:rgba(20,26,48,.55);border:0;border-top:3px double var(--gold);border-bottom:1px solid var(--rule);border-radius:0;padding:16px 18px;margin:12px 0}
+.cardMsg h3{font-family:var(--serif);font-size:21px;color:#fbf4df;margin-bottom:4px}
+.cardMsg .cardLine{font-family:var(--serif);font-size:16px;line-height:1.6}
+.cardActions{gap:6px 18px}
+.cardActions button{background:none;border:0;border-radius:0;padding:4px 2px;color:var(--gold);font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px}
+.cardActions button.alt{background:none;color:#cbbfa5}
+#deeChatCol>.sub{font-family:var(--sans);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+#deeChatCol>.sub a{color:#cbbfa5}
+@media(max-width:640px){
+ main{padding:12px 14px 0}h1{font-size:32px}main>.sub{display:none}#deeChat>.sub{display:none} #subnav{gap:4px 12px;padding:6px 0}#chips{gap:4px 12px;padding-top:8px}
+ #deeFace{flex:0 0 44px;width:44px}#deeChatGrid{gap:12px}
+ .msg.her{font-size:17px}.msg.you{width:94%}.msg.inference{font-size:18px;margin-left:8px}
+ #composer{flex-wrap:wrap}#talk{flex:1 1 100%;font-size:16px}
+ #composer button{flex:1;padding:10px 4px}
+ #chips button{font-size:11px;padding:4px 2px}}
 </style></head><body>
 <a class="skip" href="#deeChat">Skip to Chat with Dee</a><main><div class="lcars"></div>
+<div id="mastKicker"><span>PocketProRoot · The Main Thread</span><span>DeoistHost · Est. for Deo</span></div>
 <h1>DeoistHost (Dee)</h1>
 <div class="sub">PocketProRoot concierge, main IO. Every step, agent and tool action shows here plain — no hidden actions. Writes need your confirm.</div>
 <nav id="subnav" role="tablist" aria-label="Dee views">
@@ -172,14 +249,15 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <div style="text-align:center;font-weight:800;letter-spacing:2px;color:#f0c46c">DEE · DEOISTHOST</div>
 <div style="text-align:center;opacity:.85;font-size:13px">Smart, sarcastic, running your main thread.</div>
 </div>
-<div id="deeChatCol"><div id="thread" aria-live="polite"><div class="msg"><b>Dee:</b> Hey Deo — I'm right here, face on, main thread running. Talk to me, or point me at a PocketPro and I'll fork the task.</div></div>
+<div id="deeChatCol"><div id="thread" aria-live="polite"><div class="msg her">Hey Deo — I'm right here, face on, main thread running. Talk to me, or point me at a PocketPro and I'll fork the task.</div></div>
 <div id="chips" aria-label="Quick choices">
 <button class="chip" data-say="where am i">Where am I?</button>
 <button class="chip" data-say="What can you do?">What can you do?</button>
 <button class="chip" id="searchChip" aria-expanded="false" aria-controls="searchTargetRow">🔎 Search</button>
 <button class="chip" id="snapshotBtn">📸 Snapshot</button>
 <button class="chip" data-say="confirm">✓ Confirm</button>
-<button class="chip" data-fill="park: ">Park a thought</button></div>
+<button class="chip" data-fill="park: ">Park a thought</button>
+<button class="chip" id="cardsChip" aria-label="Open cards in chat">▦ Cards</button></div>
 <div id="searchTargetRow" hidden><span class="tgt">🔎 Target</span><label for="searchTarget" style="position:absolute;left:-9999px">Search target</label><input id="searchTarget" type="search" placeholder="Search for…" aria-label="Search target" autocomplete="off"><button id="searchTargetGo">Search</button><button id="searchTargetClear" aria-label="Close search target">✕</button></div>
 <label for="talk" style="position:absolute;left:-9999px">Talk to Dee</label>
 <div id="composer"><textarea id="talk" autofocus rows="1" placeholder="Talk to Dee…" aria-label="Talk to Dee"></textarea>
@@ -234,25 +312,129 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <div class="card secondary"><h2>Dojo builds PM snapshot</h2><div id="snap">Tap snapshot.</div></div>
 <script>
 const thread=document.getElementById('thread');let lastBackup=null,lastProject=null,lastRel=null;
-function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||(/^(You:|You →)/.test(text)?'you':'her'));d.textContent=text;thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
+function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||(/^(You:|You →)/.test(text)?'you':'her'));d.textContent=String(text).replace(/^(DeoistHost \(Dee\)|Dee|You|Inference):\s*/,'').replace(/^You →\s*/,'');thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
 function addNext(r){const rep=(r&&r.reply)||'';
  if(r&&r.inference&&rep.indexOf(r.inference)===-1)add('Inference: '+r.inference,'inference');
- const row=document.createElement('div');row.className='choiceRow';
+ const row=document.createElement('div');row.className='choiceRow';const cl=document.createElement('span');cl.className='contLbl';cl.textContent='Continue —';row.appendChild(cl);
  const mk=(label,say)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('talk').value=say;document.getElementById('send').click()};row.appendChild(b)};
  if(r&&r.next_step)mk('▶ Next: '+r.next_step,r.next_step.includes('confirm')?'confirm':'next');
  mk('Where am I?','where am i');mk('✓ Confirm','confirm');thread.appendChild(row);thread.scrollTop=thread.scrollHeight}
 async function j(url,opts){const r=await fetch(url,opts);return r.json()}
-async function snapshot(){add('Step: DeoistHost (Dee) — fetching dojo builds snapshot (running)','step');
+// Cards in chat (REDUCTION, Deo 2026-12-25): every card's functionality
+// lives in the chat window too — actions and results render in-thread,
+// choices run the same handlers as taps/typing/voice. Subnav card views
+// stay as the folded full views; nothing removed.
+function sayInChat(t){const el=document.getElementById('talk');el.value=t;document.getElementById('send').click()}
+function switchView(v){const b=document.querySelector('#subnav [data-view="'+v+'"]');if(b)b.click()}
+function addCard(title,lines,actions){const d=document.createElement('div');d.className='msg cardMsg';
+ const h=document.createElement('h3');h.textContent=title;d.appendChild(h);
+ (lines||[]).forEach(t=>{const div=document.createElement('div');div.className='cardLine';div.textContent=t;d.appendChild(div)});
+ if(actions&&actions.length){const row=document.createElement('div');row.className='cardActions';
+  actions.forEach(a=>{const b=document.createElement('button');b.textContent=a.label;if(a.alt)b.className='alt';
+   b.onclick=()=>{if(a.say)sayInChat(a.say);else if(a.view)switchView(a.view);else if(a.fn)a.fn()};row.appendChild(b)});
+  d.appendChild(row)}
+ thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
+function goalsCard(){addCard('🎯 Goal cards — pick one, Dee forks it from here',
+ ['Same goals as the Goal cards view, right in the thread.'],[
+ {label:'💬 Ask Dee anything',say:'What can you do?'},
+ {label:'🔎 Search — pick a target',fn:()=>openSearchTarget()},
+ {label:'📸 Dojo builds snapshot',fn:()=>snapshot(true)},
+ {label:'📄 Scan document into RAG',say:'scan document into RAG'},
+ {label:'🛒 DeoShop flip status',say:'flip products status'}])}
+async function appsCard(){const checking=addCard('▤ PocketPro apps',['Checking builds…'],[]);
+ try{const d=await j('/api/concierge/dashboard');checking.remove();
+  addCard('▤ PocketPro apps — init dashboard',
+   [d.docker_prompt+' '+d.docker.plain].concat(d.apps.map(a=>a.name+' · ports '+a.ports.join('/')+' · '+a.status+' · single-auth '+a.auth_status)),
+   d.apps.map(a=>({label:'View '+a.name,alt:true,fn:()=>window.open(a.view_url,'_blank','noopener')}))
+    .concat([{label:'Ask Dee: dashboard',say:'dashboard'},{label:'Open Apps view',view:'apps'}]));
+ }catch(e){checking.remove();addCard('▤ PocketPro apps',['Dashboard unavailable plainly — ask Dee “dashboard”.'],
+  [{label:'Ask Dee: dashboard',say:'dashboard'}])}}
+function timelineCard(){const steps=(typeof forkSteps!=='undefined'?forkSteps:[]);
+ addCard('◉ Task timeline',
+  steps.length?steps.map((s,i)=>'Step '+(i+1)+': '+(s.agent||s.app||'')+' — '+(s.plain||s.action||'')+' ('+Math.round(s.progress||0)+'%)')
+   :['No task running yet — point Dee at a goal and steps land here.'],
+  [{label:'▶ Replay fork demo',fn:()=>{switchView('timeline');forkDemo()}},
+   {label:'Open Timeline view',view:'timeline'},{label:'Where am I?',say:'where am i'}])}
+async function pillarsCard(){try{const d=await j('/api/concierge/pillars');
+  addCard('🏛 Design pillars — how Dee is built',
+   [d.count+' pillars · '+d.architecture].concat(d.pillars.slice(0,6).map(p=>p.name+' ('+p.family+') — '+p.where)),
+   [{label:'Ask Dee: pillars',say:'pillars'},{label:'Open More view',view:'more'}]);
+ }catch(e){addCard('🏛 Design pillars',['Pillars unavailable plainly — ask Dee “pillars”.'],
+  [{label:'Ask Dee: pillars',say:'pillars'}])}}
+function projectOptions(sel){const src=document.getElementById('project');
+ sel.innerHTML=src?src.innerHTML:'';if(src)sel.value=src.value}
+function miniField(card,labelText,el){const lab=document.createElement('label');lab.textContent=labelText+' ';
+ lab.appendChild(el);card.appendChild(lab);return el}
+function searchFilesCard(){const card=addCard('🔎 Search, files, run',
+ ['Same handlers as the Search/files card — results land in this thread.'],[]);
+ const q=miniField(card,'Internet search',document.createElement('input'));q.placeholder='search topic';
+ const ask=miniField(card,'Ask an app concierge',document.createElement('input'));ask.placeholder='ask DeoShop: flip status';
+ const proj=miniField(card,'Project',document.createElement('select'));projectOptions(proj);
+ const file=miniField(card,'Scan document into RAG',document.createElement('input'));
+ file.type='file';file.accept='image/*,.pdf,.txt,.md,.docx';
+ const row=document.createElement('div');row.className='cardActions';card.appendChild(row);
+ const mk=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;row.appendChild(b)};
+ mk('Search internet',()=>taskCall('/api/concierge/search',{query:q.value,
+   region:document.getElementById('trendRegion').value,timeframe:document.getElementById('trendTime').value}));
+ mk('List files',()=>listFiles({project:proj.value,path:'.',content:''}));
+ mk('Read file',()=>readFile({project:proj.value,path:document.getElementById('rel').value||'README.md',content:''}));
+ mk('Run git status',()=>taskCall('/api/root/run',{project:proj.value,command:['git','status','--short']}));
+ mk('Ask app',()=>taskCall('/api/concierge/ask',{text:ask.value}));
+ mk('Confirm start',()=>document.getElementById('confirmStartBtn').click());
+ mk('Confirm scan into RAG',async()=>{const f=file.files[0];if(!f){add('No document picked yet.','step');return}
+   const fd=new FormData();fd.append('file',f);fd.append('confirmed','true');
+   const r=await j('/api/concierge/scan',{method:'POST',body:fd});renderTask(r);speak(r.reply||'')});
+ thread.scrollTop=thread.scrollHeight}
+function adminCard(){const card=addCard('✎ Admin write (allowlist only)',
+ ['Plan first, confirm second — same allowlist, backup and undo.'],[]);
+ const proj=miniField(card,'Project',document.createElement('select'));projectOptions(proj);
+ const rel=miniField(card,'File path inside project',document.createElement('input'));rel.placeholder='README.md';
+ const content=miniField(card,'New content',document.createElement('textarea'));content.rows=4;
+ const p=()=>({project:proj.value,path:rel.value,content:content.value});
+ const row=document.createElement('div');row.className='cardActions';card.appendChild(row);
+ const mk=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>fn(p());row.appendChild(b)};
+ mk('Plan write',planWrite);mk('Confirm write',confirmWrite);mk('Undo last write',undoWrite);
+ thread.scrollTop=thread.scrollHeight}
+async function profileCard(){let llm='LLM chain: checking…';
+ try{const l=await j('/api/llm/status');llm='LLM provider: '+(l.provider||l.configured_provider||'none configured')+' · chain '+(l.chain||[]).join(' → ')+(l.verify?' · verify: '+l.verify:'')}catch(e){llm='LLM status unavailable'}
+ const card=addCard('◉ Dee settings — profile, emotion, init, LLM',[llm],[]);
+ const emo=miniField(card,'Emotion-aware tone',document.createElement('input'));emo.type='checkbox';
+ emo.checked=document.getElementById('emotionToggle').checked;emo.style.width='auto';
+ emo.onchange=()=>{const t=document.getElementById('emotionToggle');t.checked=emo.checked;t.dispatchEvent(new Event('change'))};
+ const bday=miniField(card,'Birthday',document.createElement('input'));bday.type='date';
+ bday.value=document.getElementById('birthday').value;
+ const row=document.createElement('div');row.className='cardActions';card.appendChild(row);
+ const mk=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;row.appendChild(b)};
+ mk('Save profile locally',()=>{document.getElementById('birthday').value=bday.value;
+   document.getElementById('profileSave').click();add('Profile saved locally (same handler as the card).','step')});
+ mk('Run init Dee scan',()=>document.getElementById('initScanBtn').click());
+ mk('LLM status',()=>profileCard());
+ thread.scrollTop=thread.scrollHeight}
+function openCardDeck(){addCard('▦ Cards — everything, right in chat',
+ ['Pick a card: its actions and results happen in this thread. Full views stay under the subnav.'],[
+ {label:'🎯 Goals',fn:goalsCard},{label:'▤ Apps',fn:appsCard},
+ {label:'◉ Timeline',fn:timelineCard},{label:'🏛 Pillars',fn:pillarsCard},
+ {label:'🔎 Search, files, run',fn:searchFilesCard},
+ {label:'✎ Admin write',fn:adminCard},
+ {label:'📸 Snapshot',fn:()=>snapshot(true)},
+ {label:'▦ Dee board',fn:()=>{switchView('board')}},
+ {label:'◉ Dee settings',fn:profileCard}])}
+
+async function snapshot(inThread){add('Step: DeoistHost (Dee) — fetching dojo builds snapshot (running)','step');
  const s=await j('/api/root/snapshot');add(s.plain,'step');
  document.getElementById('snap').innerHTML='<table><tr><th>Project</th><th>Repo</th><th>Main</th><th>Branch</th><th>Tests</th><th>Denise</th><th>Status</th></tr>'+
  s.projects.map(p=>`<tr><td>${p.name}</td><td>${p.repo}</td><td>${p.main}</td><td>${p.branch}</td><td>${p.tests}</td><td>${p.denise}</td><td>${p.status}</td></tr>`).join('')+'</table>';
- const sel=document.getElementById('project');sel.innerHTML=s.projects.map(p=>`<option>${p.name}</option>`).join('')}
+ const sel=document.getElementById('project');sel.innerHTML=s.projects.map(p=>`<option>${p.name}</option>`).join('');
+ if(inThread)addCard('📸 Dojo builds PM snapshot',
+  s.projects.map(p=>p.name+' · main '+p.main+' · '+p.tests+' · Denise '+p.denise+' · '+p.status),
+  [{label:'Where am I?',say:'where am i'},{label:'▦ Cards',fn:openCardDeck}])}
 const talkEl=document.getElementById('talk');
 talkEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('send').click()}});
 talkEl.addEventListener('input',()=>{talkEl.style.height='auto';talkEl.style.height=Math.min(140,talkEl.scrollHeight)+'px'});
 document.querySelectorAll('.chip[data-fill]').forEach(b=>b.onclick=()=>{talkEl.value=b.getAttribute('data-fill');talkEl.focus();add('Dee: type the thought after park: and tap Send — I save it, not lost.','step')});
 document.querySelectorAll('.chip[data-say]').forEach(b=>b.onclick=()=>{talkEl.value=b.getAttribute('data-say');document.getElementById('send').click()});
-document.getElementById('snapshotBtn').onclick=snapshot;
+document.getElementById('snapshotBtn').onclick=()=>snapshot(true);
+document.getElementById('cardsChip').onclick=openCardDeck;
 // Search target input (Deo 2026-12-25): dedicated field in the composer.
 // Typed, tapped and voice all run the same sendSearchTarget handler,
 // which goes through the normal talk send -> inference-first cited search.
@@ -274,7 +456,11 @@ async function loadBoard(){const out=document.getElementById('boardOut');
   h.textContent='Concierges: '+(b.concierges.map(c=>c.name+' ('+c.status+')').join(', ')||'none yet');out.appendChild(h);
   b.threads.forEach(t=>{const d=document.createElement('div');d.className='msg step';
    d.textContent='Thread '+t.thread_id+' '+t.title+' — '+t.last_step;out.appendChild(d)});
-  add('Dee board: '+b.concierges.length+' concierges, '+(b.thread_count!=null?b.thread_count:b.threads.length)+' threads total, showing latest '+b.threads.length+' — opened above; ask me about any of it here.','step');
+  addCard('▦ Dee board',
+   ['Concierges: '+(b.concierges.map(c=>c.name+' ('+c.status+')').join(', ')||'none yet'),
+    (b.thread_count!=null?b.thread_count:b.threads.length)+' threads total, showing latest '+b.threads.length]
+   .concat(b.threads.slice(0,5).map(t=>'Thread '+t.thread_id+' '+t.title+' — '+t.last_step)),
+   [{label:'💬 Back to chat',view:'chat'},{label:'Where am I?',say:'where am i'}]);
  }catch(e){out.textContent='Board unavailable plainly — ask Dee in chat.'}}
 document.getElementById('send').onclick=async()=>{const inp=document.getElementById('talk'),btn=document.getElementById('send');
  const v=inp.value.trim();if(!v)return;inp.value='';add('You: '+v);
@@ -286,13 +472,19 @@ document.getElementById('send').onclick=async()=>{const inp=document.getElementB
  }catch(e){add('DeoistHost (Dee): I am here, Deo — that ask did not reach me cleanly ('+(e&&e.name==='AbortError'?'timed out waiting':'connection snag')+'), so nothing ran and nothing was faked. I infer you still want it carried: tap Send again, or say what can you do and I will route it plainly.')}
  finally{thinking.remove();if(timer)clearTimeout(timer);btn.disabled=false;inp.focus()}};
 function payload(){return{project:document.getElementById('project').value,path:document.getElementById('rel').value,content:document.getElementById('content').value}}
-document.getElementById('planBtn').onclick=async()=>{const r=await j('/api/root/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});
- add('Step: Root admin — plan write (done). '+(r.plain||r.error),'step')};
-document.getElementById('writeBtn').onclick=async()=>{const p=payload();const r=await j('/api/root/write',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,confirmed:true})});
- if(r.ok){lastBackup=r.backup_id;lastProject=p.project;lastRel=p.path}add('Step: Root admin — write ('+(r.ok?'done':'refused')+'). '+(r.plain||r.error),'step')};
-document.getElementById('undoBtn').onclick=async()=>{if(!lastBackup){add('Nothing to undo yet.','step');return}
+async function planWrite(p){const r=await j('/api/root/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p||payload())});
+ addCard('✎ Plan write',['Root admin — plan write (done). '+(r.plain||r.error)],
+  [{label:'✓ Confirm write',fn:()=>confirmWrite(p||payload())}]);return r}
+async function confirmWrite(p){p=p||payload();const r=await j('/api/root/write',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,confirmed:true})});
+ if(r.ok){lastBackup=r.backup_id;lastProject=p.project;lastRel=p.path}
+ addCard('✎ Write '+(r.ok?'done':'refused'),['Root admin — write ('+(r.ok?'done':'refused')+'). '+(r.plain||r.error)],
+  r.ok?[{label:'Undo last write',fn:()=>undoWrite()}]:[]);return r}
+async function undoWrite(){if(!lastBackup){add('Nothing to undo yet.','step');return}
  const r=await j('/api/root/undo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({backup_id:lastBackup,project:lastProject,path:lastRel})});
- add('Step: Root admin — undo ('+(r.ok?'done':'refused')+'). '+(r.plain||r.error),'step')};
+ add('Step: Root admin — undo ('+(r.ok?'done':'refused')+'). '+(r.plain||r.error),'step');return r}
+document.getElementById('planBtn').onclick=()=>planWrite();
+document.getElementById('writeBtn').onclick=()=>confirmWrite();
+document.getElementById('undoBtn').onclick=()=>undoWrite();
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 // Chronological icon timeline: labels relative to Dee thread (T+0s = Dee),
 // ordered left->right by start time; each label is an icon button for detail.
@@ -489,10 +681,13 @@ async function taskCall(url,body){try{const r=await j(url,{method:'POST',headers
 document.getElementById('searchBtn').onclick=()=>taskCall('/api/concierge/search',{query:document.getElementById('q').value,region:document.getElementById('trendRegion').value,timeframe:document.getElementById('trendTime').value});
 document.getElementById('askBtn').onclick=()=>taskCall('/api/concierge/ask',{text:document.getElementById('askApp').value});
 document.getElementById('runBtn').onclick=()=>taskCall('/api/root/run',{project:document.getElementById('project').value,command:['git','status','--short']});
-document.getElementById('listBtn').onclick=async()=>{const p=payload();const r=await j('/api/root/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:p.project,path:p.path||'.'})});
- add('Step: Root admin — list files (done). '+(r.plain||r.error)+' '+(r.files||[]).join(', '),'step')};
-document.getElementById('readBtn').onclick=async()=>{const p=payload();const r=await j('/api/root/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:p.project,path:p.path})});
- add('Step: Root admin — read file (done). '+(r.plain||r.error),'step');if(r.content)document.getElementById('content').value=r.content};
+async function listFiles(p){p=p||payload();const r=await j('/api/root/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:p.project,path:p.path||'.'})});
+ addCard('📁 List files — '+p.project,[(r.plain||r.error)].concat((r.files||[]).slice(0,20)));return r}
+async function readFile(p){p=p||payload();const r=await j('/api/root/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:p.project,path:p.path})});
+ addCard('📄 Read file — '+p.path,[(r.plain||r.error)].concat(r.content?[String(r.content).slice(0,500)]:[]));
+ if(r.content)document.getElementById('content').value=r.content;return r}
+document.getElementById('listBtn').onclick=()=>listFiles();
+document.getElementById('readBtn').onclick=()=>readFile();
 let pendingStart=null;
 let speakOn=localStorage.getItem('deeSpeakReplies')!=='off';
 const speakBtn=document.getElementById('speakToggle');
