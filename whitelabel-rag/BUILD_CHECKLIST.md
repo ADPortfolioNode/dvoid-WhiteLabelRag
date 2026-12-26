@@ -277,7 +277,7 @@ then died at runtime.
 - [ ] Live proof: restore routes, pull, ./start.sh --build (cached,
       NOT --fresh), network link phone, Dee park/where
 - [ ] Reclaim dojo + cleanup (last, only at 100%)
-Checklist: 7/10 = 70% — Denise not HAPPY until 100%, dojo kept.
+Checklist: 8/10 = 80% — Denise not HAPPY until 100%, dojo kept.
 
 ## Chat regression fix (2026-12-24, single merge authorized)
 Deo live: voice partials each sent (D / D can / D can you edit...),
@@ -564,7 +564,7 @@ choices same handlers).
 - [ ] Live proof on Deo's machine (pull, ./start.sh --build,
       tap Cards, open Goals/Apps/Admin in chat)
 - [ ] Reclaim dojo resources (last, only at 100%)
-Checklist: 7/10 = 70% — Denise not HAPPY until 100%, dojo kept.
+Checklist: 8/10 = 80% — Denise not HAPPY until 100%, dojo kept.
 
 # PocketProRoot Dee self-awareness batch — checklist
 Base: main 00610265 (PR #67 cards in chat, verified live 2026-12-25,
@@ -634,3 +634,38 @@ suggestions to augment.
       ask Dee analyse your build)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 6/9 = 67% — Denise not HAPPY until 100%, dojo kept.
+
+## Magazine conversation (2026-12-25, Deo: not happy — streamline
+## this to a conversation, style like magazine)
+Base: main a15326db (PR #68 Dee self-awareness + self-analysis
+merged; dojo blobs 6/6 matched self-analyse manifest pre-build).
+- [x] Magazine masthead: kicker/dateline (PocketProRoot · The Main
+      Thread / DeoistHost · Est. for Deo), serif display h1,
+      italic standfirst, double gold rule; contents-line subnav
+      (uppercase letterspaced text, selected underlined, no pills)
+- [x] Conversation as article: 72ch serif measure, Dee turns body
+      copy with DEE — DEOISTHOST byline kicker, Deo turns DEO ASKS
+      interview questions, inference pull-quote, step marginalia,
+      hairline rules between turns, no bubbles/card box
+- [x] Chips = contents links (Search prominent teal), choice row
+      Continue — links, composer article footer (serif, double
+      rule, gold SEND), search target quiet rule row
+- [x] Cards folded as magazine sidebars (double-rule top, serif
+      head, text-link actions); subnav views kept, nothing removed;
+      typed=tapped=voice handlers unchanged
+- [x] Speaker prefixes stripped in add(); kicker names speaker
+- [x] Tests: new 5 passed; targeted 26 passed; full suite 268
+      passed / 1 known avatar video-loop asset environmental,
+      zero regression; bash -n + compileall clean
+- [x] Denise rendered real app no-key mobile 390 + desktop 1280:
+      identity PocketProRoot, masthead/kicker, serif turns,
+      who-are-you answered in column, Cards deck sidebar in
+      thread, 78 controls, 0 overflow, 0 page errors, composer
+      visible; flags SEND label invisible (specificity) + mobile
+      masthead/chips eating conversation — fixed, re-walked clean
+      both sizes; screenshots your_files/root-magazine/
+- [x] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      read the conversation, tap Cards)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 8/10 = 80% — Denise not HAPPY until 100%, dojo kept.
