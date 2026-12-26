@@ -1,0 +1,686 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PocketProRoot — DeoistHost (Dee)</title>
+<style>
+body{background:#0b0e1a;color:#f5eeda;font-family:system-ui,sans-serif;margin:0;padding:16px}
+h1{font-size:26px;margin:0 0 4px}.sub{opacity:.8;margin-bottom:14px}
+.card{background:#141a30;border:1px solid #2a3358;border-radius:0 14px 0 14px;padding:14px;margin:10px 0}
+#thread{min-height:220px;max-height:52vh;overflow:auto}
+.msg{margin:8px 0;padding:8px 10px;background:#1b2342;border-radius:0 10px 0 10px}
+.step{opacity:.9;font-size:14px;border-left:4px solid #e8a33d}
+input,textarea,select,button{font-size:16px;padding:10px;border-radius:0 10px 0 10px;border:1px solid #2a3358}
+input,textarea,select{background:#0b0e1a;color:#f5eeda;width:100%;box-sizing:border-box;margin:4px 0}
+button{background:#e8a33d;color:#14100a;font-weight:700;cursor:pointer;margin:4px 4px 4px 0}
+:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
+details.secondary{margin:10px 0}details.secondary>summary{cursor:pointer;font-weight:700;padding:10px;background:#141a30;border:1px solid #2a3358;border-radius:0 14px 0 14px}
+.inference{border-left:4px solid #2ee0c4;background:#10251f}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:#e8a33d;color:#14100a;padding:8px;z-index:9}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;text-align:left;border-bottom:1px solid #2a3358}
+label{font-size:14px;opacity:.9}
+.bar{height:10px;background:#0b0e1a;border:1px solid #2a3358;border-radius:0 6px 0 6px;overflow:hidden;margin:4px 0 8px}
+.bar>i{display:block;height:100%;background:#e8a33d;transition:width .4s}
+.tl{border-left:3px solid #2a3358;padding-left:12px;margin:6px 0}
+.lcars{height:14px;border-radius:0 12px 0 12px;background:linear-gradient(90deg,#e8a33d 0 18%,#b03a2e 18% 34%,#2e7d6b 34% 58%,#d4af37 58% 78%,#5b4a8a 78%);margin-bottom:12px}
+#forkChart{width:100%;height:auto;display:block}.fnode{fill:#1b2342;stroke:#e8a33d;stroke-width:2}.fnode.done{stroke:#39d98a}
+.flbl{fill:#f5eeda;font-size:14px;font-weight:700}.fsmall{fill:#cbbfa5;font-size:11px}
+.branch{fill:none;stroke:#5b4a8a;stroke-width:3;stroke-dasharray:6 6}.barbg{fill:#0b0e1a}.fbar{fill:#39d98a;transition:width .5s}
+.mainline{stroke:#e8a33d;stroke-width:6;stroke-linecap:round}
+.seg{fill:none;stroke:#2a3358;stroke-width:5;stroke-linecap:round}.segfill{fill:none;stroke:#39d98a;stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .5s}.segfill.done{stroke:#39d98a}.segfill.run{stroke:#e8a33d}
+.mainflow{stroke:#f5eeda;stroke-width:2;stroke-dasharray:4 14;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.pulse{animation:fp 1.1s infinite alternate}@keyframes fp{from{opacity:.55}to{opacity:1}}
+/* Marvel HUD: Jarvis rings, arc-reactor nodes, holographic glass, LCARS + Afrocentric gold/red/teal/purple */
+.hud{background:radial-gradient(ellipse at 50% 55%,rgba(46,125,107,.28),rgba(11,14,26,.2) 55%),repeating-linear-gradient(0deg,rgba(245,238,218,.045) 0 1px,transparent 1px 5px),linear-gradient(160deg,#101736,#0b0e1a 60%,#1a1030);border:1px solid #e8a33d;border-radius:0 18px 0 18px;padding:8px;box-shadow:0 0 24px rgba(232,163,61,.25),inset 0 0 40px rgba(91,74,138,.35)}
+.iconNode{cursor:pointer;outline:none}.iconNode:focus .halo,.iconNode:hover .halo{stroke:#fff;stroke-width:3}
+.iconNode:focus .fnode{stroke:#fff}
+.halo{fill:none;stroke:#d4af37;stroke-width:1.5;stroke-dasharray:5 7;opacity:.85}
+.ring{fill:none;stroke:#2e7d6b;stroke-width:2;stroke-dasharray:14 9;transform-origin:center;transform-box:fill-box;animation:spin 14s linear infinite}
+.ring2{stroke:#b03a2e;stroke-dasharray:4 10;animation:spinR 20s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes spinR{to{transform:rotate(-360deg)}}
+.reactor{fill:url(#reactorGrad);stroke:#f5eeda;stroke-width:2;filter:drop-shadow(0 0 9px #e8a33d)}
+.glyph{font-size:24px;text-anchor:middle;dominant-baseline:central}
+.tchip{fill:#0b0e1a;stroke:#d4af37}
+#forkDetail{background:linear-gradient(150deg,#1b2342,#141a30);border:1px solid #d4af37;border-radius:0 14px 0 14px;padding:12px;margin-top:10px;min-height:64px}
+#appList .appRow a{color:#7dd3fc;font-weight:600}#appList summary{cursor:pointer;padding:6px 0}#forkDetail h3{margin:0 0 6px;color:#f0c46c}#forkDetail .meta{opacity:.92;font-size:14px;line-height:1.55}
+/* Arc branch graph (own code): colored lanes draw in, focus dims other branches */
+.lane{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:drawin 1.2s ease forwards}
+@keyframes drawin{to{stroke-dashoffset:0}}
+.lane0{stroke:#e8a33d}.lane1{stroke:#2e7d6b}.lane2{stroke:#b03a2e}.lane3{stroke:#8f7bd8}
+.laneRow{stroke:#2a3358;stroke-width:1.5;stroke-dasharray:3 7}
+.branchGroup{transition:opacity .3s}.branchGroup.dim,.iconNode.dim{opacity:.18}
+.iconNode.focus .halo{stroke:#fff;stroke-width:3}
+.rootlbl{fill:#f0c46c;font-size:20px;font-weight:800;letter-spacing:2px}
+.tasklbl{fill:#f5eeda;font-size:19px;font-weight:800;letter-spacing:2px}
+.steplbl{fill:#f5eeda;font-size:15px;font-weight:700}
+.collapsedNode{cursor:pointer}.badge{fill:#b03a2e;stroke:#f5eeda;stroke-width:2}
+@media (max-width:560px){.hud{padding:4px}}
+@media (prefers-reduced-motion:reduce){.ring,.ring2,.mainflow,.pulse,.lane{animation:none;stroke-dashoffset:0}}
+/* Dee avatar: hyperreal game-grade portrait asset + animated holographic HUD overlays.
+   Blink/glow/scanline/speaking/emotion are overlays; the face itself is the portrait. */
+#deeChatGrid{display:grid;grid-template-columns:minmax(170px,240px) 1fr;gap:14px;align-items:start}
+#deeFace{width:100%;max-width:240px;margin:0;display:block}
+#deeChatCol{min-width:0}@media (max-width:640px){ #deeChatGrid{grid-template-columns:1fr} #deeFace{max-width:180px;margin:0 auto}}
+#deeAvatar{position:relative;width:100%;aspect-ratio:1;border-radius:0 22px 0 22px;overflow:hidden;background:#050914;
+ box-shadow:0 0 34px rgba(46,224,196,.35),0 22px 44px rgba(0,0,0,.6),inset 0 0 0 1px rgba(232,193,90,.65)}
+#deePortrait,#deeVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+ animation:deeBreath 7s ease-in-out infinite;transition:filter .45s}
+@keyframes deeBreath{0%,100%{transform:scale(1.015)}50%{transform:scale(1.045) translateY(-.6%)}}
+#deeVideo{opacity:0;transition:opacity .8s}
+#deeAvatar.video-ready #deeVideo{opacity:1}
+#deeAvatar[data-emotion="excited"] #deePortrait,#deeAvatar[data-emotion="excited"] #deeVideo{filter:saturate(1.22) brightness(1.08)}
+#deeAvatar[data-emotion="calm"] #deePortrait,#deeAvatar[data-emotion="calm"] #deeVideo{filter:saturate(1.05) brightness(1.03)}
+#deeAvatar[data-emotion="curious"] #deePortrait,#deeAvatar[data-emotion="curious"] #deeVideo{filter:saturate(1.12) hue-rotate(-6deg)}
+#deeAvatar[data-emotion="frustrated"] #deePortrait,#deeAvatar[data-emotion="frustrated"] #deeVideo{filter:saturate(1.18) contrast(1.08) hue-rotate(8deg)}
+#deeAvatar[data-emotion="tired"] #deePortrait,#deeAvatar[data-emotion="tired"] #deeVideo{filter:saturate(.82) brightness(.92)}
+#deeAvatar .hudSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#deeAvatar .ringA{fill:none;stroke:#2ee0c4;stroke-width:3;stroke-dasharray:80 22 14 22;opacity:.85;transform-origin:320px 320px;animation:spin 18s linear infinite}
+#deeAvatar .ringB{fill:none;stroke:#e8c15a;stroke-width:2.4;stroke-dasharray:6 15;opacity:.9;transform-origin:320px 320px;animation:spinR 26s linear infinite}
+#deeAvatar .ringC{fill:none;stroke:#8f7bd8;stroke-width:1.8;stroke-dasharray:2 10;opacity:.75;transform-origin:320px 320px;animation:spin 36s linear infinite}
+#deeAvatar .scanlines{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.16;
+ background:repeating-linear-gradient(0deg,rgba(191,252,240,.5) 0 1px,transparent 1px 5px)}
+#deeAvatar .holoBand{position:absolute;left:0;right:0;top:0;height:12%;pointer-events:none;mix-blend-mode:screen;
+ background:linear-gradient(180deg,transparent,rgba(46,224,196,.34),transparent);animation:holoSweep 5.5s ease-in-out infinite}
+@keyframes holoSweep{0%,100%{transform:translateY(-30%);opacity:.25}50%{transform:translateY(760%);opacity:.8}}
+#deeAvatar .vignette{position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(3,6,16,.55) 100%)}
+#deeAvatar .lid{position:absolute;width:11%;height:3.4%;border-radius:50%;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse,#8a5834 55%,rgba(90,52,26,0) 78%);filter:blur(1.5px);animation:blink 4.8s infinite}
+#deeAvatar .lidL{left:39.5%;top:38.6%}#deeAvatar .lidR{left:56%;top:40.4%}
+@keyframes blink{0%,92%,100%{opacity:0;transform:scaleY(.2)}95%{opacity:.92;transform:scaleY(1)}}
+#deeAvatar[data-emotion="tired"] .lid{animation:none;opacity:.55;transform:scaleY(.7)}
+#deeAvatar .speakGlow{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
+ box-shadow:inset 0 0 60px rgba(46,224,196,.55),inset 0 0 18px rgba(232,193,90,.7)}
+#deeAvatar.speaking .speakGlow{opacity:1;animation:speakPulse .55s ease-in-out infinite alternate}
+@keyframes speakPulse{from{opacity:.45}to{opacity:1}}
+#deeAvatar.speaking #deePortrait,#deeAvatar.speaking #deeVideo{animation-duration:2.2s}
+#deeAvatar .hudTag{position:absolute;left:12px;bottom:10px;color:#bffcf0;font-size:12px;letter-spacing:3px;
+ text-shadow:0 0 10px #2ee0c4;pointer-events:none}
+#deeAvatar .hudTagR{left:auto;right:12px;color:#f0c46c;text-shadow:0 0 10px #e8a33d}
+@media (prefers-reduced-motion:reduce){ #deePortrait,#deeVideo,#deeAvatar .ringA,#deeAvatar .ringB,#deeAvatar .ringC,#deeAvatar .holoBand,#deeAvatar .lid,#deeAvatar.speaking .speakGlow{animation:none}}
+
+
+/* One clean chat interface (Deo 2026-12-25): board+talk integrated, dialogue is the screen */
+*{box-sizing:border-box}body{padding:0;min-height:100dvh}
+main{max-width:920px;margin:0 auto;padding:10px 12px 0;display:flex;flex-direction:column;height:100dvh;overflow:auto}
+.lcars{height:8px;margin-bottom:8px}h1{font-size:20px;display:inline}.sub{font-size:13px;margin-bottom:8px}
+#deeChat{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;margin:0;padding:12px;border-radius:18px}
+#deeChat h2{font-size:17px;margin:0}#deeChat>.sub{margin:2px 0 8px}
+#deeChatGrid{display:flex;gap:12px;flex:1;min-height:0;align-items:stretch}
+#deeFace{flex:0 0 84px;width:84px}#deeAvatar .hudTag{display:none}#deeAvatar{border-radius:50%}
+#deeFace>div:last-child,#deeFace>div:nth-last-child(2){display:none}
+#deeChatCol{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#thread{flex:1;min-height:0;max-height:none;display:flex;flex-direction:column;gap:8px;padding:4px;overflow:auto}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.you{align-self:flex-end;background:#0f766e;color:#fff;border-bottom-right-radius:4px}
+.msg.her{align-self:flex-start;background:#1b2342;border:1px solid rgba(46,224,196,.35);border-bottom-left-radius:4px}
+.msg.step{align-self:flex-start;font-size:13px;opacity:.92}
+.inference{align-self:flex-start}
+#subnav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#subnav button{flex:1 1 auto;background:#141a30;color:#f5eeda;border:1px solid #2a3358;border-radius:999px;padding:9px 12px}
+#subnav button[aria-selected="true"]{background:#e8a33d;color:#14100a}
+#chips{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:2px;margin:8px 0 4px}
+#chips button{flex:1 1 30%;background:transparent;color:#f0c46c;border:1px solid rgba(240,196,108,.55);border-radius:999px;padding:7px 12px;font-weight:600}
+#composer{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;align-items:flex-end;background:#0b0e1a;border:1px solid #2a3358;border-radius:24px;padding:6px;margin-top:6px}
+#talk{flex:1;min-width:0;border:0;background:transparent;resize:none;max-height:140px;margin:0;padding:10px 8px}
+#talk:focus{outline:none}#composer:focus-within{outline:3px solid #7dd3fc;outline-offset:2px}
+#composer button{border-radius:999px;margin:0;padding:10px 14px}
+#searchTargetRow{display:flex;gap:8px;align-items:center;background:#10251f;border:1px solid rgba(46,224,196,.55);border-radius:24px;padding:6px;margin-top:6px}
+#searchTargetRow .tgt{flex:0 0 auto;padding-left:8px;font-weight:700;color:#2ee0c4}
+#searchTarget{flex:1;border:0;background:transparent;margin:0;padding:10px 4px;min-width:0}
+#searchTarget:focus{outline:none}#searchTargetRow:focus-within{outline:3px solid #7dd3fc;outline-offset:2px}
+#searchTargetRow button{border-radius:999px;margin:0;padding:10px 14px}
+#searchTargetClear{background:#1b2342;color:#f5eeda}
+#chips button[aria-expanded="true"]{background:#2e7d6b;color:#fff}
+#micBtn,#speakToggle{background:#1b2342;color:#f5eeda}
+#speakToggle[aria-pressed="true"]{background:#2e7d6b;color:#fff}
+.choiceRow{display:flex;gap:6px;flex-wrap:wrap;align-self:flex-start}
+/* Cards in chat (REDUCTION): card actions + results live in the thread */
+.msg.cardMsg{align-self:stretch;max-width:100%;background:#141a30;border:1px solid rgba(240,196,108,.55);border-radius:16px}
+.cardMsg h3{margin:0 0 6px;font-size:15px;color:#f0c46c}
+.cardMsg .cardLine{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.cardActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cardActions button{border-radius:999px;padding:8px 12px;font-size:14px}
+.cardActions button.alt{background:#1b2342;color:#f5eeda}
+.cardMsg input,.cardMsg select,.cardMsg textarea{margin:4px 0}
+.cardMsg label{display:block;margin:4px 0}
+.choiceRow button{border-radius:999px}
+[hidden]{display:none!important}
+@media(max-width:640px){
+#deeChatGrid{flex-direction:row}#deeFace{flex:0 0 44px;width:44px}#deeChatCol{width:100%}.msg{max-width:96%}#thread{min-height:0}main{padding:8px 8px 0}
+.sub{margin-bottom:4px}#subnav{margin:4px 0}#subnav button{padding:7px 8px}
+#composer{flex-wrap:wrap}#talk{flex:1 1 100%}#composer button{flex:1;padding:10px 7px;font-size:13px;white-space:nowrap}#talk{padding:10px 4px;font-size:15px}#chips button{padding:6px 6px;font-size:14px}}
+</style></head><body>
+<a class="skip" href="#deeChat">Skip to Chat with Dee</a><main><div class="lcars"></div>
+<h1>DeoistHost (Dee)</h1>
+<div class="sub">PocketProRoot concierge, main IO. Every step, agent and tool action shows here plain — no hidden actions. Writes need your confirm.</div>
+<nav id="subnav" role="tablist" aria-label="Dee views">
+<button role="tab" aria-selected="true" data-view="chat">💬 Chat</button>
+<button role="tab" aria-selected="false" data-view="board" id="boardBtn">▦ Dee board</button>
+<button role="tab" aria-selected="false" data-view="apps">▤ Apps</button>
+<button role="tab" aria-selected="false" data-view="timeline">◉ Timeline</button>
+<button role="tab" aria-selected="false" data-view="more">••• More</button></nav>
+<div class="card" id="boardPanel" data-panel="board" hidden><h2>Dee board</h2><div class="sub">Concierges and threads — same Dee, same conversation. Tap Chat to talk about anything here.</div><div id="boardOut" aria-live="polite">Loading board…</div></div>
+<div class="card" id="deeChat" data-panel="chat"><h2>Chat with Dee</h2><div class="sub">DeoistHost (Dee) thread — ask anything, right here first.</div><div id="deeChatGrid"><div id="deeFace" role="img" aria-label="Dee — DeoistHost holographic avatar, smart and sarcastic, face of PocketProRoot">
+<div id="deeAvatar" data-emotion="neutral">
+<img id="deePortrait" alt="Dee — DeoistHost hyperreal holographic avatar, smart and sarcastic, face of PocketProRoot">
+<video id="deeVideo" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+<svg class="hudSvg" viewBox="0 0 640 640" aria-hidden="true"><line x1="616" y1="320" x2="628" y2="320" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="615" y1="346" x2="621" y2="346" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="612" y1="371" x2="617" y2="372" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="606" y1="397" x2="612" y2="398" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="598" y1="421" x2="604" y2="423" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="588" y1="445" x2="594" y2="448" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="576" y1="468" x2="587" y2="474" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="562" y1="490" x2="567" y2="493" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="547" y1="510" x2="551" y2="514" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="529" y1="529" x2="534" y2="534" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="510" y1="547" x2="514" y2="551" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="490" y1="562" x2="493" y2="567" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="468" y1="576" x2="474" y2="587" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="445" y1="588" x2="448" y2="594" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="421" y1="598" x2="423" y2="604" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="397" y1="606" x2="398" y2="612" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="371" y1="612" x2="372" y2="617" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="346" y1="615" x2="346" y2="621" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="320" y1="616" x2="320" y2="628" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="294" y1="615" x2="294" y2="621" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="269" y1="612" x2="268" y2="617" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="243" y1="606" x2="242" y2="612" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="219" y1="598" x2="217" y2="604" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="195" y1="588" x2="192" y2="594" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="172" y1="576" x2="166" y2="587" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="150" y1="562" x2="147" y2="567" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="130" y1="547" x2="126" y2="551" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="111" y1="529" x2="106" y2="534" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="93" y1="510" x2="89" y2="514" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="78" y1="490" x2="73" y2="493" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="64" y1="468" x2="53" y2="474" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="52" y1="445" x2="46" y2="448" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="42" y1="421" x2="36" y2="423" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="34" y1="397" x2="28" y2="398" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="28" y1="371" x2="23" y2="372" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="25" y1="346" x2="19" y2="346" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="24" y1="320" x2="12" y2="320" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="25" y1="294" x2="19" y2="294" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="28" y1="269" x2="23" y2="268" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="34" y1="243" x2="28" y2="242" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="42" y1="219" x2="36" y2="217" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="52" y1="195" x2="46" y2="192" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="64" y1="172" x2="53" y2="166" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="78" y1="150" x2="73" y2="147" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="93" y1="130" x2="89" y2="126" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="111" y1="111" x2="106" y2="106" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="130" y1="93" x2="126" y2="89" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="150" y1="78" x2="147" y2="73" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="172" y1="64" x2="166" y2="53" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="195" y1="52" x2="192" y2="46" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="219" y1="42" x2="217" y2="36" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="243" y1="34" x2="242" y2="28" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="269" y1="28" x2="268" y2="23" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="294" y1="25" x2="294" y2="19" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="320" y1="24" x2="320" y2="12" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="346" y1="25" x2="346" y2="19" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="371" y1="28" x2="372" y2="23" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="397" y1="34" x2="398" y2="28" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="421" y1="42" x2="423" y2="36" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="445" y1="52" x2="448" y2="46" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="468" y1="64" x2="474" y2="53" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="490" y1="78" x2="493" y2="73" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="510" y1="93" x2="514" y2="89" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="529" y1="111" x2="534" y2="106" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="547" y1="130" x2="551" y2="126" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="562" y1="150" x2="567" y2="147" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="576" y1="172" x2="587" y2="166" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="588" y1="195" x2="594" y2="192" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="598" y1="219" x2="604" y2="217" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="606" y1="243" x2="612" y2="242" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="612" y1="269" x2="617" y2="268" stroke="#2ee0c4" stroke-width="2" opacity=".5"/><line x1="615" y1="294" x2="621" y2="294" stroke="#2ee0c4" stroke-width="2" opacity=".5"/>
+<circle class="ringA" cx="320" cy="320" r="312"/><circle class="ringB" cx="320" cy="320" r="292"/><circle class="ringC" cx="320" cy="320" r="274"/>
+<path d="M40 140 V64 Q40 40 64 40 H140 M500 40 H576 Q600 40 600 64 V140 M600 500 V576 Q600 600 576 600 H500 M140 600 H64 Q40 600 40 576 V500" fill="none" stroke="#e8c15a" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+</svg>
+<div class="scanlines"></div><div class="holoBand"></div><div class="vignette"></div>
+<div class="lid lidL"></div><div class="lid lidR"></div><div class="speakGlow"></div>
+<div class="hudTag">HOLOGRAPHIC</div><div class="hudTag hudTagR">DEOISTHOST</div>
+</div>
+<script src="/static/js/dee-portrait.js"></script>
+<script src="/static/js/dee-video.js"></script>
+<script>(function(){var img=document.getElementById('deePortrait');if(window.DEE_PORTRAIT)img.src=window.DEE_PORTRAIT;
+var v=document.getElementById('deeVideo'),a=document.getElementById('deeAvatar');
+if(window.DEE_VIDEO){v.src=window.DEE_VIDEO;v.addEventListener('canplay',function(){a.classList.add('video-ready');v.play().catch(function(){})})}
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause()}})();</script>
+<div style="text-align:center;font-weight:800;letter-spacing:2px;color:#f0c46c">DEE · DEOISTHOST</div>
+<div style="text-align:center;opacity:.85;font-size:13px">Smart, sarcastic, running your main thread.</div>
+</div>
+<div id="deeChatCol"><div id="thread" aria-live="polite"><div class="msg"><b>Dee:</b> Hey Deo — I'm right here, face on, main thread running. Talk to me, or point me at a PocketPro and I'll fork the task.</div></div>
+<div id="chips" aria-label="Quick choices">
+<button class="chip" data-say="where am i">Where am I?</button>
+<button class="chip" data-say="What can you do?">What can you do?</button>
+<button class="chip" id="searchChip" aria-expanded="false" aria-controls="searchTargetRow">🔎 Search</button>
+<button class="chip" id="snapshotBtn">📸 Snapshot</button>
+<button class="chip" data-say="confirm">✓ Confirm</button>
+<button class="chip" data-fill="park: ">Park a thought</button>
+<button class="chip" id="cardsChip" aria-label="Open cards in chat">▦ Cards</button></div>
+<div id="searchTargetRow" hidden><span class="tgt">🔎 Target</span><label for="searchTarget" style="position:absolute;left:-9999px">Search target</label><input id="searchTarget" type="search" placeholder="Search for…" aria-label="Search target" autocomplete="off"><button id="searchTargetGo">Search</button><button id="searchTargetClear" aria-label="Close search target">✕</button></div>
+<label for="talk" style="position:absolute;left:-9999px">Talk to Dee</label>
+<div id="composer"><textarea id="talk" autofocus rows="1" placeholder="Talk to Dee…" aria-label="Talk to Dee"></textarea>
+<button id="micBtn" aria-label="Talk by voice" title="Voice">🎙 Mic</button>
+<button id="speakToggle" aria-pressed="true" aria-label="Dee speaks replies" title="Dee speaks replies">🔊 Voice on</button>
+<button id="send" aria-label="Send message">Send</button></div>
+<span id="voiceNote"></span><div class="sub"><a href="/jarvis">Jarvis</a> · <a href="/classic">Classic home</a></div></div></div></div>
+<div class="card secondary" id="appDashboard"><h2>PocketPro apps — init dashboard</h2><div class="sub" id="dockerPrompt">Init check: is Docker Desktop running? Docker builds need it started first — Dee prompts, never starts it silently.</div><div id="appList" aria-live="polite">Loading builds…</div></div>
+<div class="card"><h2>Goal cards</h2><div class="sub">Pick a goal — Dee forks the task from her main thread.</div>
+<button class="goalCard" data-goal="What can you do?">💬 Ask Dee anything</button>
+<button class="goalCard" id="goalSearch">🔎 Search — pick a target</button>
+<button class="goalCard" data-goal="snapshot">📸 Dojo builds snapshot</button>
+<button class="goalCard" data-goal="scan document into RAG">📄 Scan document into RAG</button>
+<button class="goalCard" data-goal="flip products status">🛒 DeoShop flip status</button>
+<div id="deeTone" aria-live="polite">Dee — helpful, witty, on your main thread.</div>
+<label style="display:block;margin:6px 0"><input type="checkbox" id="emotionToggle" checked style="width:auto"> Emotion-aware tone (uncheck to opt out)</label>
+<div id="profilePrompt" aria-live="polite">Last startup step loading…</div>
+<label>Birthday <input id="birthday" type="date"></label>
+<label>Blood type <select id="bloodType"><option value="">—</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option><option>unknown</option></select></label>
+<button id="profileSave">Save profile locally</button><button id="profileSkip">Skip</button><div id="profileOut" aria-live="polite"></div>
+<div id="initScan" aria-live="polite">Dee is checking whether she has learned your D: drive…</div>
+<button id="initScanBtn">Run init Dee scan</button><div id="initScanOut" aria-live="polite"></div>
+<div id="llmStatus" aria-live="polite">LLM chain: checking…</div></div>
+<div class="card secondary"><h2>Task timeline</h2><div id="overall" class="bar" role="progressbar" aria-label="Overall progress"><i style="width:0%"></i></div>
+<div id="timeline" class="tl">Steps appear here with a progress bar between each step.</div></div>
+<div class="card secondary"><h2>Forking timeline — horizontal commit graph</h2>
+<div class="sub">Horizontal commit graph matching Deo's sketch: ROOT main line along the bottom left → right, always running; TASK forks up from Root; TASK splits into Step 1 / Step 2 / Step 3 parallel lanes; steps converge at COMPLETE; complete returns down to Root main and main continues. time left → right, lanes are horizontal rows, Dee main lane continuous, merge curves back to main. When space is limited the task and steps minimize to a single node — tap the node to expand detail; Root main stays visible. Left → right, linear, following the main thread. Labels are chronological relative to the Dee thread (T+0s, T+1s…) and each label is an icon button — hover, tap, or arrow-key to it for that task's detail — other branches dim. MAIN is Dee, the Root concierge, always running and never stops. A task starts by forking off main, its branch runs alongside main, and when done it returns to main as complete — main continues left → right.</div>
+<span>Scope:</span><button class="forkScope" data-scope="now">Now</button><button class="forkScope" data-scope="hour">Hour</button><button class="forkScope" data-scope="day">Day</button><button class="forkScope" data-scope="all">All</button><button id="forkToggle">Minimize to node</button><button id="forkReplay">▶ Replay: fork from main → branch works → back to main complete</button><span id="forkStatus" aria-live="polite"></span>
+<div class="hud"><svg id="forkChart" viewBox="0 0 940 500" role="group" aria-label="Dee chronological icon timeline — click an icon for task detail"></svg></div>
+<div id="forkDetail" aria-live="polite"><h3>Tap an icon on Dee's thread</h3><div class="meta">Labels sit in chronological order relative to the Dee thread (T+0s = Dee starts). Every icon is a button — click, tap, or Tab + Enter for that task's detail.</div></div></div>
+<div class="card secondary" id="designPillars"><h2>Design pillars — how Dee is built</h2><div class="sub">Industry-standard agentic + structural patterns, each mapped to Root / Dee / timeline. Concierge brain, server body, frontend face, API nerves. Ask Dee “pillars” any time.</div><div id="pillarsList" aria-live="polite">Loading pillars…</div></div>
+<div class="card secondary"><h2>Search, files, run</h2>
+<label>Internet search <input id="q" placeholder="search topic"></label>
+<label>Trends region <select id="trendRegion"><option>US</option><option>GB</option><option>CA</option><option>AU</option></select></label>
+<label>Trends timeframe <select id="trendTime"><option>today 12-m</option><option>today 3-m</option><option>today 1-m</option><option>now 7-d</option><option>now 1-d</option></select></label>
+<div class="sub">Google Trends cardinal ranking: trend direction, rising queries, region, timeframe shown plain in timeline detail. Trends Explore open-by-hand, RSS trending where available — never faked.</div>
+<button id="searchBtn">Search internet</button>
+<button id="listBtn">List files</button><button id="readBtn">Read file</button>
+<button id="runBtn">Run git status</button>
+<label>Ask an app concierge <input id="askApp" placeholder="ask DeoShop: flip status"></label>
+<button id="askBtn">Ask app</button>
+<label>Start app by voice or type: say “start DeoShop”, then confirm</label>
+<button id="confirmStartBtn">Confirm start</button>
+<label>Scan document into RAG <input id="scanFile" type="file" accept="image/*,.pdf,.txt,.md,.docx" capture="environment"></label>
+<button id="scanBtn">Scan document</button><button id="confirmScanBtn">Confirm scan into RAG</button></div>
+<div class="card secondary"><h2>Admin write (allowlist only)</h2>
+<label>Project <select id="project"></select></label>
+<label>File path inside project <input id="rel" placeholder="README.md"></label>
+<label>New content <textarea id="content" rows="4"></textarea></label>
+<button id="planBtn">Plan write</button><button id="writeBtn">Confirm write</button>
+<button id="undoBtn">Undo last write</button><div id="adminOut"></div></div>
+<div class="card secondary"><h2>Dojo builds PM snapshot</h2><div id="snap">Tap snapshot.</div></div>
+<script>
+const thread=document.getElementById('thread');let lastBackup=null,lastProject=null,lastRel=null;
+function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||(/^(You:|You →)/.test(text)?'you':'her'));d.textContent=text;thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
+function addNext(r){const rep=(r&&r.reply)||'';
+ if(r&&r.inference&&rep.indexOf(r.inference)===-1)add('Inference: '+r.inference,'inference');
+ const row=document.createElement('div');row.className='choiceRow';
+ const mk=(label,say)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('talk').value=say;document.getElementById('send').click()};row.appendChild(b)};
+ if(r&&r.next_step)mk('▶ Next: '+r.next_step,r.next_step.includes('confirm')?'confirm':'next');
+ mk('Where am I?','where am i');mk('✓ Confirm','confirm');thread.appendChild(row);thread.scrollTop=thread.scrollHeight}
+async function j(url,opts){const r=await fetch(url,opts);return r.json()}
+// Cards in chat (REDUCTION, Deo 2026-12-25): every card's functionality
+// lives in the chat window too — actions and results render in-thread,
+// choices run the same handlers as taps/typing/voice. Subnav card views
+// stay as the folded full views; nothing removed.
+function sayInChat(t){const el=document.getElementById('talk');el.value=t;document.getElementById('send').click()}
+function switchView(v){const b=document.querySelector('#subnav [data-view="'+v+'"]');if(b)b.click()}
+function addCard(title,lines,actions){const d=document.createElement('div');d.className='msg cardMsg';
+ const h=document.createElement('h3');h.textContent=title;d.appendChild(h);
+ (lines||[]).forEach(t=>{const div=document.createElement('div');div.className='cardLine';div.textContent=t;d.appendChild(div)});
+ if(actions&&actions.length){const row=document.createElement('div');row.className='cardActions';
+  actions.forEach(a=>{const b=document.createElement('button');b.textContent=a.label;if(a.alt)b.className='alt';
+   b.onclick=()=>{if(a.say)sayInChat(a.say);else if(a.view)switchView(a.view);else if(a.fn)a.fn()};row.appendChild(b)});
+  d.appendChild(row)}
+ thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
+function goalsCard(){addCard('🎯 Goal cards — pick one, Dee forks it from here',
+ ['Same goals as the Goal cards view, right in the thread.'],[
+ {label:'💬 Ask Dee anything',say:'What can you do?'},
+ {label:'🔎 Search — pick a target',fn:()=>openSearchTarget()},
+ {label:'📸 Dojo builds snapshot',fn:()=>snapshot(true)},
+ {label:'📄 Scan document into RAG',say:'scan document into RAG'},
+ {label:'🛒 DeoShop flip status',say:'flip products status'}])}
+async function appsCard(){const checking=addCard('▤ PocketPro apps',['Checking builds…'],[]);
+ try{const d=await j('/api/concierge/dashboard');checking.remove();
+  addCard('▤ PocketPro apps — init dashboard',
+   [d.docker_prompt+' '+d.docker.plain].concat(d.apps.map(a=>a.name+' · ports '+a.ports.join('/')+' · '+a.status+' · single-auth '+a.auth_status)),
+   d.apps.map(a=>({label:'View '+a.name,alt:true,fn:()=>window.open(a.view_url,'_blank','noopener')}))
+    .concat([{label:'Ask Dee: dashboard',say:'dashboard'},{label:'Open Apps view',view:'apps'}]));
+ }catch(e){checking.remove();addCard('▤ PocketPro apps',['Dashboard unavailable plainly — ask Dee “dashboard”.'],
+  [{label:'Ask Dee: dashboard',say:'dashboard'}])}}
+function timelineCard(){const steps=(typeof forkSteps!=='undefined'?forkSteps:[]);
+ addCard('◉ Task timeline',
+  steps.length?steps.map((s,i)=>'Step '+(i+1)+': '+(s.agent||s.app||'')+' — '+(s.plain||s.action||'')+' ('+Math.round(s.progress||0)+'%)')
+   :['No task running yet — point Dee at a goal and steps land here.'],
+  [{label:'▶ Replay fork demo',fn:()=>{switchView('timeline');forkDemo()}},
+   {label:'Open Timeline view',view:'timeline'},{label:'Where am I?',say:'where am i'}])}
+async function pillarsCard(){try{const d=await j('/api/concierge/pillars');
+  addCard('🏛 Design pillars — how Dee is built',
+   [d.count+' pillars · '+d.architecture].concat(d.pillars.slice(0,6).map(p=>p.name+' ('+p.family+') — '+p.where)),
+   [{label:'Ask Dee: pillars',say:'pillars'},{label:'Open More view',view:'more'}]);
+ }catch(e){addCard('🏛 Design pillars',['Pillars unavailable plainly — ask Dee “pillars”.'],
+  [{label:'Ask Dee: pillars',say:'pillars'}])}}
+function projectOptions(sel){const src=document.getElementById('project');
+ sel.innerHTML=src?src.innerHTML:'';if(src)sel.value=src.value}
+function miniField(card,labelText,el){const lab=document.createElement('label');lab.textContent=labelText+' ';
+ lab.appendChild(el);card.appendChild(lab);return el}
+function searchFilesCard(){const card=addCard('🔎 Search, files, run',
+ ['Same handlers as the Search/files card — results land in this thread.'],[]);
+ const q=miniField(card,'Internet search',document.createElement('input'));q.placeholder='search topic';
+ const ask=miniField(card,'Ask an app concierge',document.createElement('input'));ask.placeholder='ask DeoShop: flip status';
+ const proj=miniField(card,'Project',document.createElement('select'));projectOptions(proj);
+ const file=miniField(card,'Scan document into RAG',document.createElement('input'));
+ file.type='file';file.accept='image/*,.pdf,.txt,.md,.docx';
+ const row=document.createElement('div');row.className='cardActions';card.appendChild(row);
+ const mk=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;row.appendChild(b)};
+ mk('Search internet',()=>taskCall('/api/concierge/search',{query:q.value,
+   region:document.getElementById('trendRegion').value,timeframe:document.getElementById('trendTime').value}));
+ mk('List files',()=>listFiles({project:proj.value,path:'.',content:''}));
+ mk('Read file',()=>readFile({project:proj.value,path:document.getElementById('rel').value||'README.md',content:''}));
+ mk('Run git status',()=>taskCall('/api/root/run',{project:proj.value,command:['git','status','--short']}));
+ mk('Ask app',()=>taskCall('/api/concierge/ask',{text:ask.value}));
+ mk('Confirm start',()=>document.getElementById('confirmStartBtn').click());
+ mk('Confirm scan into RAG',async()=>{const f=file.files[0];if(!f){add('No document picked yet.','step');return}
+   const fd=new FormData();fd.append('file',f);fd.append('confirmed','true');
+   const r=await j('/api/concierge/scan',{method:'POST',body:fd});renderTask(r);speak(r.reply||'')});
+ thread.scrollTop=thread.scrollHeight}
+function adminCard(){const card=addCard('✎ Admin write (allowlist only)',
+ ['Plan first, confirm second — same allowlist, backup and undo.'],[]);
+ const proj=miniField(card,'Project',document.createElement('select'));projectOptions(proj);
+ const rel=miniField(card,'File path inside project',document.createElement('input'));rel.placeholder='README.md';
+ const content=miniField(card,'New content',document.createElement('textarea'));content.rows=4;
+ const p=()=>({project:proj.value,path:rel.value,content:content.value});
+ const row=document.createElement('div');row.className='cardActions';card.appendChild(row);
+ const mk=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>fn(p());row.appendChild(b)};
+ mk('Plan write',planWrite);mk('Confirm write',confirmWrite);mk('Undo last write',undoWrite);
+ thread.scrollTop=thread.scrollHeight}
+async function profileCard(){let llm='LLM chain: checking…';
+ try{const l=await j('/api/llm/status');llm='LLM provider: '+(l.provider||l.configured_provider||'none configured')+' · chain '+(l.chain||[]).join(' → ')+(l.verify?' · verify: '+l.verify:'')}catch(e){llm='LLM status unavailable'}
+ const card=addCard('◉ Dee settings — profile, emotion, init, LLM',[llm],[]);
+ const emo=miniField(card,'Emotion-aware tone',document.createElement('input'));emo.type='checkbox';
+ emo.checked=document.getElementById('emotionToggle').checked;emo.style.width='auto';
+ emo.onchange=()=>{const t=document.getElementById('emotionToggle');t.checked=emo.checked;t.dispatchEvent(new Event('change'))};
+ const bday=miniField(card,'Birthday',document.createElement('input'));bday.type='date';
+ bday.value=document.getElementById('birthday').value;
+ const row=document.createElement('div');row.className='cardActions';card.appendChild(row);
+ const mk=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;row.appendChild(b)};
+ mk('Save profile locally',()=>{document.getElementById('birthday').value=bday.value;
+   document.getElementById('profileSave').click();add('Profile saved locally (same handler as the card).','step')});
+ mk('Run init Dee scan',()=>document.getElementById('initScanBtn').click());
+ mk('LLM status',()=>profileCard());
+ thread.scrollTop=thread.scrollHeight}
+function openCardDeck(){addCard('▦ Cards — everything, right in chat',
+ ['Pick a card: its actions and results happen in this thread. Full views stay under the subnav.'],[
+ {label:'🎯 Goals',fn:goalsCard},{label:'▤ Apps',fn:appsCard},
+ {label:'◉ Timeline',fn:timelineCard},{label:'🏛 Pillars',fn:pillarsCard},
+ {label:'🔎 Search, files, run',fn:searchFilesCard},
+ {label:'✎ Admin write',fn:adminCard},
+ {label:'📸 Snapshot',fn:()=>snapshot(true)},
+ {label:'▦ Dee board',fn:()=>{switchView('board')}},
+ {label:'◉ Dee settings',fn:profileCard}])}
+
+async function snapshot(inThread){add('Step: DeoistHost (Dee) — fetching dojo builds snapshot (running)','step');
+ const s=await j('/api/root/snapshot');add(s.plain,'step');
+ document.getElementById('snap').innerHTML='<table><tr><th>Project</th><th>Repo</th><th>Main</th><th>Branch</th><th>Tests</th><th>Denise</th><th>Status</th></tr>'+
+ s.projects.map(p=>`<tr><td>${p.name}</td><td>${p.repo}</td><td>${p.main}</td><td>${p.branch}</td><td>${p.tests}</td><td>${p.denise}</td><td>${p.status}</td></tr>`).join('')+'</table>';
+ const sel=document.getElementById('project');sel.innerHTML=s.projects.map(p=>`<option>${p.name}</option>`).join('');
+ if(inThread)addCard('📸 Dojo builds PM snapshot',
+  s.projects.map(p=>p.name+' · main '+p.main+' · '+p.tests+' · Denise '+p.denise+' · '+p.status),
+  [{label:'Where am I?',say:'where am i'},{label:'▦ Cards',fn:openCardDeck}])}
+const talkEl=document.getElementById('talk');
+talkEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('send').click()}});
+talkEl.addEventListener('input',()=>{talkEl.style.height='auto';talkEl.style.height=Math.min(140,talkEl.scrollHeight)+'px'});
+document.querySelectorAll('.chip[data-fill]').forEach(b=>b.onclick=()=>{talkEl.value=b.getAttribute('data-fill');talkEl.focus();add('Dee: type the thought after park: and tap Send — I save it, not lost.','step')});
+document.querySelectorAll('.chip[data-say]').forEach(b=>b.onclick=()=>{talkEl.value=b.getAttribute('data-say');document.getElementById('send').click()});
+document.getElementById('snapshotBtn').onclick=()=>snapshot(true);
+document.getElementById('cardsChip').onclick=openCardDeck;
+// Search target input (Deo 2026-12-25): dedicated field in the composer.
+// Typed, tapped and voice all run the same sendSearchTarget handler,
+// which goes through the normal talk send -> inference-first cited search.
+const searchRow=document.getElementById('searchTargetRow'),searchInput=document.getElementById('searchTarget'),searchChip=document.getElementById('searchChip');
+function openSearchTarget(){searchRow.hidden=false;searchChip.setAttribute('aria-expanded','true');searchInput.focus()}
+function closeSearchTarget(){searchRow.hidden=true;searchChip.setAttribute('aria-expanded','false')}
+function sendSearchTarget(raw){const target=String(raw==null?searchInput.value:raw).trim().replace(/^(search( internet)?( for)?|google)\s+/i,'');
+ if(!target){add('Dee: search what, Deo? Type the target in the 🔎 Target field, or say it after tapping Mic — I will not guess a topic for you.','step');openSearchTarget();return}
+ searchInput.value='';closeSearchTarget();talkEl.value='search '+target;document.getElementById('send').click()}
+searchChip.onclick=()=>{searchRow.hidden?openSearchTarget():(closeSearchTarget(),talkEl.focus())};
+document.getElementById('goalSearch').onclick=()=>{document.querySelector('#subnav [data-view="chat"]').click();openSearchTarget()};
+document.getElementById('searchTargetGo').onclick=()=>sendSearchTarget();
+document.getElementById('searchTargetClear').onclick=()=>{searchInput.value='';closeSearchTarget();talkEl.focus()};
+searchInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendSearchTarget()}
+ if(e.key==='Escape'){closeSearchTarget();talkEl.focus()}});
+async function loadBoard(){const out=document.getElementById('boardOut');
+ try{const b=await j('/api/concierge/board');
+  out.innerHTML='';const h=document.createElement('div');h.className='msg her';
+  h.textContent='Concierges: '+(b.concierges.map(c=>c.name+' ('+c.status+')').join(', ')||'none yet');out.appendChild(h);
+  b.threads.forEach(t=>{const d=document.createElement('div');d.className='msg step';
+   d.textContent='Thread '+t.thread_id+' '+t.title+' — '+t.last_step;out.appendChild(d)});
+  addCard('▦ Dee board',
+   ['Concierges: '+(b.concierges.map(c=>c.name+' ('+c.status+')').join(', ')||'none yet'),
+    (b.thread_count!=null?b.thread_count:b.threads.length)+' threads total, showing latest '+b.threads.length]
+   .concat(b.threads.slice(0,5).map(t=>'Thread '+t.thread_id+' '+t.title+' — '+t.last_step)),
+   [{label:'💬 Back to chat',view:'chat'},{label:'Where am I?',say:'where am i'}]);
+ }catch(e){out.textContent='Board unavailable plainly — ask Dee in chat.'}}
+document.getElementById('send').onclick=async()=>{const inp=document.getElementById('talk'),btn=document.getElementById('send');
+ const v=inp.value.trim();if(!v)return;inp.value='';add('You: '+v);
+ const thinking=add('Dee is thinking…','step');btn.disabled=true;
+ const ctl=('AbortController' in window)?new AbortController():null;
+ const timer=ctl?setTimeout(()=>ctl.abort(),90000):null;
+ try{const r=await j('/api/concierge/talk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v}),signal:ctl?ctl.signal:undefined});
+  if(r.task_id){renderTask(r)}else{(r.steps||[]).forEach(s=>add(s.plain,'step'));add('DeoistHost (Dee): '+(r.reply||'I heard you, Deo — say a little more and I will carry it.'));addNext(r);speak(r.reply||'');if(r.emotion&&window.deeFaceFor)deeFaceFor(r.emotion)}
+ }catch(e){add('DeoistHost (Dee): I am here, Deo — that ask did not reach me cleanly ('+(e&&e.name==='AbortError'?'timed out waiting':'connection snag')+'), so nothing ran and nothing was faked. I infer you still want it carried: tap Send again, or say what can you do and I will route it plainly.')}
+ finally{thinking.remove();if(timer)clearTimeout(timer);btn.disabled=false;inp.focus()}};
+function payload(){return{project:document.getElementById('project').value,path:document.getElementById('rel').value,content:document.getElementById('content').value}}
+async function planWrite(p){const r=await j('/api/root/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p||payload())});
+ addCard('✎ Plan write',['Root admin — plan write (done). '+(r.plain||r.error)],
+  [{label:'✓ Confirm write',fn:()=>confirmWrite(p||payload())}]);return r}
+async function confirmWrite(p){p=p||payload();const r=await j('/api/root/write',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,confirmed:true})});
+ if(r.ok){lastBackup=r.backup_id;lastProject=p.project;lastRel=p.path}
+ addCard('✎ Write '+(r.ok?'done':'refused'),['Root admin — write ('+(r.ok?'done':'refused')+'). '+(r.plain||r.error)],
+  r.ok?[{label:'Undo last write',fn:()=>undoWrite()}]:[]);return r}
+async function undoWrite(){if(!lastBackup){add('Nothing to undo yet.','step');return}
+ const r=await j('/api/root/undo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({backup_id:lastBackup,project:lastProject,path:lastRel})});
+ add('Step: Root admin — undo ('+(r.ok?'done':'refused')+'). '+(r.plain||r.error),'step');return r}
+document.getElementById('planBtn').onclick=()=>planWrite();
+document.getElementById('writeBtn').onclick=()=>confirmWrite();
+document.getElementById('undoBtn').onclick=()=>undoWrite();
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+// Chronological icon timeline: labels relative to Dee thread (T+0s = Dee),
+// ordered left->right by start time; each label is an icon button for detail.
+const ICONS=[[/dee|deoisthost|root/i,'◉'],[/deoshop|shop|flip/i,'🛒'],[/pocketprore|real estate|home/i,'🏠'],
+[/nygames|lottery|pick/i,'🎲'],[/media|rss|video/i,'🎬'],[/pocketprows|job|recruit/i,'💼'],
+[/sba|grant|business/i,'🏛'],[/fsa|document|rag|scan/i,'📄'],[/search|internet/i,'🔎'],
+[/file|edit|write|admin/i,'✎'],[/run|git|start/i,'▶'],[/voice|talk|mic/i,'🎙'],[/snapshot|board|dojo/i,'▦']];
+function iconFor(s){const t=(s.agent||'')+' '+(s.app||'')+' '+(s.plain||s.action||'');
+ for(const [re,g] of ICONS)if(re.test(t))return g;return '⬢'}
+let forkSteps=[];
+function relTime(s,i){if(typeof s.at==='number')return 'T+'+s.at+'s';
+ if(s.ts&&forkSteps[0]&&forkSteps[0].ts)return 'T+'+Math.max(0,Math.round((s.ts-forkSteps[0].ts)/1000))+'s';
+ return 'T+'+(i+1)+'s'}
+function showDetail(i){const s=forkSteps[i];if(!s)return;const d=document.getElementById('forkDetail');
+ const dn=(s.progress||0)>=100||s.status==='done'||s.status==='complete';
+ d.innerHTML='<h3>'+iconFor(s)+' '+esc(s.agent||s.app||('Task '+(i+1)))+' — '+relTime(s,i)+' on Dee thread</h3>'+
+ '<div class="meta"><b>Task:</b> '+esc(s.plain||s.action||'—')+'<br><b>Agent:</b> '+esc(s.agent||'—')+
+ ' &nbsp;<b>App:</b> '+esc(s.app||s.agent||'PocketProRoot')+' &nbsp;<b>Status:</b> '+esc(s.status||(dn?'done':'running'))+
+ ' &nbsp;<b>Progress:</b> '+Math.round(s.progress||0)+'%'+
+ (s.detail?'<br><b>Detail:</b> '+esc(s.detail):'')+
+ (s.result?'<br><b>Result:</b> '+esc(s.result):'')+
+ '<br><b>Ledger:</b> '+(s.ledger?esc(s.ledger):'recorded on Dee comms board (thread step, transparent)')+
+  (s.clone_id?'<br><b>Dee clone:</b> '+esc(s.clone_id)+' — '+esc(s.clone_specialty||'step-specific assistant')+' · resources <b>'+esc(s.resources||(dn?'reclaimed':'active'))+'</b>':'')+
+ (s.checklist?'<br><b>Clone checklist '+(s.checklist.percent!=null?s.checklist.percent:(s.checklist_percent||0))+'%</b> ('+(s.checklist.checked||0)+'/'+(s.checklist.total||(s.checklist.items||s.checklist).length)+') — instruction: '+esc(s.checklist.instruction||s.checklist_instruction||'')+'<br>'+(s.checklist.items||s.checklist).map(c=>(c.done?'☑ ':'☐ ')+esc(c.action)).join('<br>')+(s.checklist.metadata?'<br><b>Metadata:</b> '+esc(JSON.stringify(s.checklist.metadata)):''):'')+
+ '<br>'+(dn?'✓ Returned to main (Dee) as complete; clone resources reclaimed. Main continues.':'Forked from main; Dee clone running alongside Dee.')+'</div>'+
+ '<div class="discuss"><h4>Discuss with Dee</h4><div class="meta">Ask a question, weigh options, confirm or redirect — discussion stays attached to this timeline node, transparent in the thread.</div>'+
+ '<label for="discussInput">Discuss this node</label><input id="discussInput" placeholder="Discuss this node with Dee…">'+
+ '<button id="discussAsk">Ask Dee</button><button id="discussOptions">Options</button>'+
+ '<button id="discussConfirm">Confirm</button><button id="discussRedirect">Redirect</button>'+
+ '<div id="discussOut" class="meta" aria-live="polite"></div></div>';wireDiscuss(i)}
+let forkCollapsed=null;let forkScope='all';const SCOPE_SECS={now:60,hour:3600,day:86400,all:Infinity};function stepOffset(s,i){return typeof s.at==='number'?s.at:(s.ts&&forkSteps[0]&&forkSteps[0].ts?Math.max(0,(s.ts-forkSteps[0].ts)/1000):i+1)} // null=auto by width, true=minimized to node, false=expanded
+function forkIsCollapsed(){if(forkCollapsed!==null)return forkCollapsed;
+ const hud=document.querySelector('.hud');return !!(hud&&hud.clientWidth&&hud.clientWidth<560)}
+function wireDiscuss(i){const s=forkSteps[i];if(!s)return;
+ const out=document.getElementById('discussOut'),inp=document.getElementById('discussInput');
+ const node='Step '+(i+1)+' '+(s.agent||s.app||'')+' '+relTime(s,i);
+ async function discuss(kind){const q=(inp.value||'').trim();
+  const text=kind==='options'?('Give me options for '+node+': '+(s.plain||s.action||'')):
+   kind==='confirm'?('Confirm '+node):kind==='redirect'?('Redirect '+node+': '+q):(q||('Discuss '+node));
+  add('You → Dee ['+node+']: '+text,'step');
+  try{const r=await j('/api/concierge/talk',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({text:text,node:node,step:i})});
+   const reply=r.reply||(r.steps||[]).map(x=>x.plain).join(' ')||'Dee heard you — say more, or Confirm / Redirect.';
+   out.innerHTML='<b>Dee:</b> '+esc(reply)+'<br>Options: <b>Confirm</b> to proceed · <b>Redirect</b> to change direction · ask another question.';
+   add('Dee ['+node+']: '+reply,'step');if(r.task_id)renderTask(r);
+  }catch(e){out.innerHTML='<b>Dee:</b> I could not reach the thread service — your note is in the thread above, transparent. Options: Confirm, Redirect, or ask again.';
+   add('Dee ['+node+']: discussion noted transparently; service unreachable.','step')}}
+ const b=(id,k)=>{const el=document.getElementById(id);if(el)el.onclick=()=>discuss(k)};
+ b('discussAsk','ask');b('discussOptions','options');b('discussConfirm','confirm');b('discussRedirect','redirect');
+ if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter')discuss('ask')})}
+function renderFork(steps,overallPct){
+ const svg=document.getElementById('forkChart');
+ forkSteps=(steps&&steps.length?steps.slice():[{agent:'DeoistHost (Dee)',plain:'Waiting for a task',progress:0,status:'pending',at:0}])
+  .map((s,i)=>({...s,_i:i})).sort((a,b)=>((a.at??a.ts??a._i)-(b.at??b.ts??b._i))).slice(0,12);
+ const inScope=forkSteps.filter((s,i)=>stepOffset(s,i)<=SCOPE_SECS[forkScope]);
+ const scopedOut=forkSteps.length-inScope.length;
+ const forks=inScope.slice(0,3),op=Math.max(0,Math.min(100,overallPct||0));
+ const doneAll=forks.length&&forks.every(s=>(s.progress||0)>=100||s.status==='done'||s.status==='complete');
+ const seg=(d,pct)=>{const q=Math.max(0,Math.min(100,pct));return `<path class="seg" d="${d}"/><path class="segfill ${q>=100?'done':'run'}" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-q}" d="${d}"/>`};
+ const defs=`<defs><radialGradient id="reactorGrad"><stop offset="0%" stop-color="#fff7e0"/><stop offset="45%" stop-color="#e8a33d"/><stop offset="100%" stop-color="#b03a2e"/></radialGradient></defs>`;
+ const tog=document.getElementById('forkToggle');
+ if(forkIsCollapsed()){
+  // Responsive collapse: minimize task/steps to a single node, Root stays visible
+  svg.setAttribute('viewBox','0 0 420 240');
+  if(tog)tog.textContent='Expand task graph';
+  let h=defs;
+  h+=`<text class="fsmall" x="16" y="26">Space limited — task minimized to a node · tap node to expand</text>`;
+  h+=`<circle class="ring" cx="70" cy="185" r="34"/><path class="mainline" d="M16 185 H404"/><path class="mainflow" d="M16 185 H404"/>`;
+  h+=seg(`M110 185 H300`,op);
+  h+=`<text class="rootlbl" x="16" y="168">ROOT</text><text class="fsmall" x="404" y="168" text-anchor="end">main continues →</text>`;
+  h+=`<g class="iconNode" tabindex="0" role="button" data-detail="dee" aria-label="Dee Root main T+0s always running"><circle class="reactor pulse" cx="70" cy="185" r="24"/><text class="glyph" x="70" y="186">◉</text><rect class="tchip" x="38" y="212" width="64" height="20" rx="6"/><text class="fsmall" x="70" y="226" text-anchor="middle">T+0s MAIN</text></g>`;
+  h+=`<path class="lane lane0" pathLength="100" d="M150 185 C190 185 190 105 215 105"/><path class="lane lane1" pathLength="100" d="M255 105 C285 105 285 185 315 185"/>`;
+  h+=`<g class="iconNode collapsedNode" tabindex="0" role="button" data-detail="collapsed" aria-label="TASK minimized node, ${forks.length} steps — tap to expand detail"><circle class="halo" cx="235" cy="105" r="40"/><circle class="ring" cx="235" cy="105" r="35"/><circle class="fnode ${doneAll?'done':'pulse'}" cx="235" cy="105" r="30"/><text class="glyph" x="235" y="100">⬢</text><text class="flbl" x="235" y="124" text-anchor="middle">TASK</text><circle class="badge" cx="262" cy="80" r="13"/><text class="flbl" x="262" y="85" text-anchor="middle">${forks.length}</text></g>`;
+  h+=`<text class="fsmall" x="235" y="62" text-anchor="middle">${doneAll?'COMPLETE ✓':'Step 1 · Step 2 · Step 3 inside'} — tap to expand</text>`;
+  svg.innerHTML=h;wireForkNodes(svg);return;
+ }
+ svg.setAttribute('viewBox','0 0 940 500');
+ if(tog)tog.textContent='Minimize to node';
+ // Sketch geometry: ROOT bottom, TASK forks up, Step1/2/3 lanes, COMPLETE, return down
+ const RY=425,TX=300,TY=255,CX=715,CY=255,ys=[95,175,255];
+ let h=defs;
+ h+=`<text class="fsmall" x="30" y="30">Chronological, relative to Dee thread · click an icon for task detail</text>`;
+ h+=`<text class="flbl" x="30" y="54">MAIN — Dee (Root concierge), always running →</text>`;
+ h+=`<text class="fsmall" x="910" y="54" text-anchor="end">main continues → never stops</text>`;
+ // step lane rows
+ ys.forEach((y,i)=>{h+=`<path class="laneRow" d="M330 ${y} H700"/><text class="fsmall" x="330" y="${y-42}">branch lane (horizontal row)</text>`});
+ h+=`<text class="fsmall" x="30" y="${RY-52}">main lane — Dee, continuous</text>`;
+ // ROOT main line along bottom
+ h+=`<circle class="ring" cx="90" cy="${RY}" r="52"/><circle class="ring ring2" cx="90" cy="${RY}" r="43"/><circle class="halo" cx="90" cy="${RY}" r="60"/>`;
+ h+=`<path class="mainline" d="M24 ${RY} H912"/><path class="mainflow" d="M24 ${RY} H912"/>`;
+ // main segment progress bars, action node -> action node
+ h+=seg(`M140 ${RY} H215`,op>0?100:0);
+ h+=seg(`M250 ${RY} H770`,op);
+ h+=seg(`M830 ${RY} H884`,op>=100?100:0);
+ h+=`<text class="rootlbl" x="24" y="${RY-66}">ROOT</text>`;
+ h+=`<path d="M884 ${RY-12} L912 ${RY} L884 ${RY+12}" fill="none" stroke="#e8a33d" stroke-width="5"/>`;
+ // TASK forks up from Root
+ h+=`<g class="branchGroup" data-branch="task"><path class="lane lane0" pathLength="100" d="M215 ${RY} C255 ${RY} 255 ${TY} ${TX-34} ${TY}"/>`;
+ h+=seg(`M215 ${RY} C255 ${RY} 255 ${TY} ${TX-38} ${TY}`,op>0?100:0);
+ h+=`<circle class="fnode" cx="215" cy="${RY}" r="7"/></g>`;
+ h+=`<text class="fsmall" x="205" y="${RY+34}">task starts: fork from main</text>`;
+ // TASK node
+ h+=`<g class="iconNode" tabindex="0" role="button" data-detail="task" aria-label="TASK forked up from Root — click for task detail"><circle class="halo" cx="${TX}" cy="${TY}" r="46"/><circle class="ring" cx="${TX}" cy="${TY}" r="40"/><circle class="fnode ${doneAll?'done':'pulse'}" cx="${TX}" cy="${TY}" r="34"/><text class="tasklbl" x="${TX}" y="${TY+7}" text-anchor="middle">TASK</text></g>`;
+ // Step lanes split + converge
+ forks.forEach((s,i)=>{const y=ys[i],bp=Math.max(0,Math.min(100,s.progress||0));
+  h+=`<g class="branchGroup" data-branch="${i}">`;
+  h+=`<path class="lane lane${i}" pathLength="100" d="M${TX+34} ${TY} C400 ${TY} 400 ${y} 455 ${y} L575 ${y} C645 ${y} 645 ${CY} ${CX-40} ${CY}"/>`;
+  h+=seg(`M${TX+38} ${TY} C400 ${TY} 400 ${y} 452 ${y}`,Math.min(100,bp*2));
+  h+=seg(`M578 ${y} C645 ${y} 645 ${CY} ${CX-44} ${CY}`,Math.max(0,bp*2-100));
+  h+=`</g>`});
+ h+=`<text class="fsmall" x="505" y="78" text-anchor="middle">branches run alongside main (parallel)</text>`;
+ // COMPLETE convergence, returns down to Root
+ h+=`<g class="branchGroup" data-branch="complete"><path class="lane lane3" pathLength="100" d="M${CX+38} ${CY} C770 ${CY} 770 ${RY} 800 ${RY}"/>`;
+ h+=seg(`M${CX+42} ${CY} C770 ${CY} 770 ${RY} 796 ${RY}`,doneAll?100:Math.max(0,op*2-100));
+ h+=`<circle class="fnode" cx="800" cy="${RY}" r="7"/></g>`;
+ h+=`<g class="iconNode" tabindex="0" role="button" data-detail="complete" aria-label="COMPLETE steps converge, returns down to Root"><circle class="halo" cx="${CX}" cy="${CY}" r="50"/><circle class="fnode ${doneAll?'done':''}" cx="${CX}" cy="${CY}" r="42"/><text class="flbl" x="${CX}" y="${CY-2}" text-anchor="middle">${doneAll?'✓ COMPLETE':'COMPLETE'}</text><text class="fsmall" x="${CX}" y="${CY+18}" text-anchor="middle">${doneAll?'returns to Root':'converging…'}</text></g>`;
+ h+=`<text class="fsmall" x="800" y="${RY+34}" text-anchor="middle">done: returns to main as complete</text>`;
+ // Dee arc-reactor on Root line
+ h+=`<g class="iconNode" tabindex="0" role="button" data-detail="dee" aria-label="Dee main thread origin T+0s, always running"><circle class="halo" cx="90" cy="${RY}" r="44"/><circle class="reactor pulse" cx="90" cy="${RY}" r="36"/><text class="glyph" x="90" y="${RY-4}">◉</text><text class="flbl" x="90" y="${RY+20}" text-anchor="middle">Dee</text><rect class="tchip" x="58" y="${RY+42}" width="64" height="20" rx="6"/><text class="fsmall" x="90" y="${RY+56}" text-anchor="middle">T+0s MAIN</text></g>`;
+ // Step icon nodes
+ forks.forEach((s,i)=>{const y=ys[i],p=Math.max(0,Math.min(100,s.progress||0)),dn=p>=100||s.status==='done'||s.status==='complete';
+  const name=esc((s.agent||s.app||('Step '+(i+1))).slice(0,20)),sub=esc((s.plain||s.action||'').slice(0,30));
+  const cx=430+Math.min(110,(stepOffset(s,i)/Math.max(1,Math.min(SCOPE_SECS[forkScope],Math.max(...forks.map((x,j)=>stepOffset(x,j)),1))))*110);
+  h+=`<g class="iconNode" tabindex="0" role="button" data-detail="${i}" aria-label="Step ${i+1} ${name} ${relTime(s,i)} ${dn?'done':'running'} — click for task detail">`+
+   `<circle class="halo" cx="${cx}" cy="${y}" r="34"/><circle class="ring" cx="${cx}" cy="${y}" r="30"/>`+
+   `<circle class="fnode ${dn?'done':'pulse'}" cx="${cx}" cy="${y}" r="26"/><text class="glyph" x="${cx}" y="${y+1}">${iconFor(s)}</text>`+
+   `<rect class="tchip" x="${cx-38}" y="${y+30}" width="76" height="20" rx="6"/><text class="fsmall" x="${cx}" y="${y+44}" text-anchor="middle">${relTime(s,i)}</text>`+
+   `<text class="steplbl" x="${cx-110}" y="${y+5}">Step ${i+1}</text>`+
+   `<text class="flbl" x="${cx+42}" y="${y-8}">${name}</text><text class="fsmall" x="${cx+42}" y="${y+10}">${sub}</text>`+
+   `<rect class="barbg" x="${cx+42}" y="${y+18}" width="86" height="7" rx="3"/><rect class="fbar" x="${cx+42}" y="${y+18}" width="${86*p/100}" height="7" rx="3"/></g>`});
+ if(scopedOut>0){h+=`<g class="iconNode collapsedNode" tabindex="0" role="button" data-detail="scopedout" aria-label="${scopedOut} steps outside ${forkScope} scope collapsed to node — tap to expand scope to all"><circle class="halo" cx="845" cy="150" r="38"/><circle class="fnode pulse" cx="845" cy="150" r="30"/><text class="glyph" x="845" y="146">⬢</text><text class="flbl" x="845" y="168" text-anchor="middle">+${scopedOut}</text><text class="fsmall" x="845" y="205" text-anchor="middle">outside ${forkScope} scope — tap to expand</text></g>`}
+ h+=`<text class="fsmall" x="910" y="78" text-anchor="end">scope: ${forkScope} · nodes by chronological offset</text>`;
+ h+=`<text class="fsmall" x="30" y="482">Main thread progress</text><rect class="barbg" x="30" y="488" width="880" height="10" rx="5"/><rect class="fbar" x="30" y="488" width="${880*op/100}" height="10" rx="5"/>`;
+ svg.innerHTML=h;wireForkNodes(svg);
+ document.getElementById('forkStatus').textContent=doneAll?'✓ COMPLETE — returned down to Root main. Main continues.':'Root main running left → right along the bottom; TASK steps working above it.'}
+function wireForkNodes(svg){
+ const nodes=[...svg.querySelectorAll('.iconNode')];
+ const focusBranch=v=>{svg.querySelectorAll('.branchGroup').forEach(b=>{const bn=b.getAttribute('data-branch');
+   b.classList.toggle('dim',v!==null&&bn!==String(v)&&bn!=='task'&&bn!=='complete')});
+  nodes.forEach(n=>{const d=n.getAttribute('data-detail');
+   n.classList.toggle('dim',v!==null&&d!==String(v)&&d!=='dee'&&d!=='task'&&d!=='complete');
+   n.classList.toggle('focus',d===String(v))})};
+ nodes.forEach((g,gi)=>{const open=()=>{const v=g.getAttribute('data-detail');
+   if(v==='scopedout'){forkScope='all';renderFork(forkSteps,50);return}
+   if(v==='collapsed'){forkCollapsed=false;renderFork(forkSteps,forkSteps.every(s=>(s.progress||0)>=100)?100:50);
+    document.getElementById('forkDetail').innerHTML='<h3>⬢ TASK expanded — Step 1 · Step 2 · Step 3</h3><div class="meta">'+
+     forkSteps.map((s,i)=>'<b>Step '+(i+1)+':</b> '+esc(s.agent||s.app||'')+' — '+esc(s.plain||s.action||'')+' ('+Math.round(s.progress||0)+'%, '+relTime(s,i)+')').join('<br>')+
+     '<br>Tap an icon for full detail. Minimize to node when space is limited.</div>';return}
+   focusBranch((v==='dee'||v==='task'||v==='complete')?null:v);
+   if(v==='dee'){document.getElementById('forkDetail').innerHTML='<h3>◉ ROOT — DeoistHost (Dee), T+0s</h3><div class="meta">Root main line along the bottom, always running, never stops. TASK forks up from here; COMPLETE returns down here.</div>'}
+   else if(v==='task'){document.getElementById('forkDetail').innerHTML='<h3>⬢ TASK — forked up from Root</h3><div class="meta">TASK splits into Step 1, Step 2 and Step 3 parallel lanes, then steps converge at COMPLETE.</div>'}
+   else if(v==='complete'){document.getElementById('forkDetail').innerHTML='<h3>✓ COMPLETE — steps converge</h3><div class="meta">All steps meet here, then complete returns down to the Root main line and main continues left → right.</div>'}
+   else showDetail(+v)};
+  g.addEventListener('click',open);
+  g.addEventListener('mouseenter',open);g.addEventListener('focus',open);
+  g.addEventListener('mouseleave',()=>focusBranch(null));g.addEventListener('blur',()=>focusBranch(null));
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}
+   if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();(nodes[gi+1]||nodes[0]).focus()}
+   if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();(nodes[gi-1]||nodes[nodes.length-1]).focus()}
+   if(e.key==='Escape'){focusBranch(null);g.blur()}})})}
+let forkTimers=[];
+function forkDemo(){forkTimers.forEach(clearTimeout);forkTimers=[];
+ const names=[['DeoShop','flip search'],['PocketProRE','homes evidence'],['File agent','allowlist edit + undo']];
+ const steps=names.map((n,i)=>({agent:n[0],app:n[0],plain:n[1],progress:0,status:'running',at:i+1,clone_id:'dee-clone-demo'+(i+1),clone_specialty:n[0]+': '+n[1],resources:'active',checklist:{percent:60,checked:3,total:5,instruction:n[1],metadata:{clone_id:'dee-clone-demo'+(i+1),specialty:n[0]+': '+n[1]},items:[['usual instruction received from concierge',1],['clone spawned with step specialty',1],['step work started',1],['step complete and confirmed by concierge',0],['last step: reclaim resources + cleanup, keep system resources low, do not compromise environmental resources',0]].map(x=>({action:x[0],done:!!x[1]}))},detail:'Dee clone spawned for this step at T+'+(i+1)+'s',ledger:'Dee comms board step '+(i+1)}));
+ const at=(t,fn)=>forkTimers.push(setTimeout(fn,t));
+ renderFork(steps,5);
+ steps.forEach((s,i)=>{[35,70,100].forEach((p,j)=>at(700+i*350+j*650,()=>{s.progress=p;if(p>=100){s.status='done';if(s.checklist){s.checklist.items.forEach(x=>x.done=true);s.checklist.checked=5;s.checklist.percent=100}s.resources='reclaimed'}
+   renderFork(steps,15+steps.filter(x=>x.progress>=100).length*21)}))});
+ at(4200,()=>{steps.sort((a,b)=>(b.resources==='reclaimed')-(a.resources==='reclaimed'));renderFork(steps,100);add('Dee clones reclaimed on confirmed completion; steps rearranged to present completed task.','step')})}
+document.querySelectorAll('.goalCard').forEach(b=>b.onclick=()=>{const t=document.getElementById('talk');t.value=b.getAttribute('data-goal');document.getElementById('send').click()});
+fetch('/api/concierge/profile').then(r=>r.json()).then(a=>{document.getElementById('profilePrompt').textContent=a.plain;if(a.profile){document.getElementById('birthday').value=a.profile.birthday||'';document.getElementById('bloodType').value=a.profile.blood_type||''}}).catch(()=>{});
+document.getElementById('profileSave').onclick=()=>fetch('/api/concierge/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({birthday:document.getElementById('birthday').value,blood_type:document.getElementById('bloodType').value})}).then(r=>r.json()).then(a=>{document.getElementById('profileOut').textContent=a.plain||a.error});
+document.getElementById('profileSkip').onclick=()=>fetch('/api/concierge/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({skip:true})}).then(r=>r.json()).then(a=>{document.getElementById('profileOut').textContent=a.plain});
+fetch('/api/concierge/emotion').then(r=>r.json()).then(a=>{document.getElementById('emotionToggle').checked=!!a.enabled}).catch(()=>{});
+document.getElementById('emotionToggle').onchange=e=>fetch('/api/concierge/emotion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:e.target.checked})}).then(r=>r.json()).then(a=>{document.getElementById('deeTone').textContent=a.plain});
+window.deeFaceFor=emo=>{const a=document.getElementById('deeAvatar');if(a)a.setAttribute('data-emotion',['frustrated','excited','tired','curious','calm','neutral'].includes(emo)?emo:'neutral')};
+window.deeSpeak=ms=>{const a=document.getElementById('deeAvatar');if(!a)return;a.classList.add('speaking');clearTimeout(window._deeSpeakT);window._deeSpeakT=setTimeout(()=>a.classList.remove('speaking'),ms||2600)};
+fetch('/api/concierge/init-scan/status').then(r=>r.json()).then(a=>{document.getElementById('initScan').textContent=a.plain+(a.memory?' Memory store: '+(a.memory.learned?'learned, '+a.memory.files_cataloged+' files remembered':'not learned yet')+'.':'')}).catch(()=>{document.getElementById('initScan').textContent='Init scan status unavailable'});
+document.getElementById('initScanBtn').onclick=()=>{const o=document.getElementById('initScanOut');o.textContent='Dee is learning the drive — read-only, allowlisted D: folders only…';fetch('/api/concierge/init-scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:true})}).then(r=>r.json()).then(a=>{o.textContent=a.plain||a.error||'Scan finished.';if(a.proposal)o.textContent+=' '+a.proposal.steps.join(' ')}).catch(()=>{o.textContent='Init scan failed — nothing was touched.'})};
+fetch('/api/llm/status').then(r=>r.json()).then(l=>{document.getElementById('llmStatus').textContent='LLM provider: '+(l.provider||l.configured_provider||'none configured')+' · chain '+(l.chain||[]).join(' → ')+(l.setup?' · '+l.setup:'')}).catch(()=>{document.getElementById('llmStatus').textContent='LLM status unavailable'});
+document.getElementById('forkReplay').onclick=forkDemo;
+document.querySelectorAll('.forkScope').forEach(b=>b.onclick=()=>{forkScope=b.getAttribute('data-scope');renderFork(forkSteps,50)});
+document.getElementById('forkToggle').onclick=()=>{forkCollapsed=!forkIsCollapsed();renderFork(forkSteps,forkSteps.every(s=>(s.progress||0)>=100)?100:50)};
+let forkResizeT=null;window.addEventListener('resize',()=>{clearTimeout(forkResizeT);forkResizeT=setTimeout(()=>{if(forkCollapsed===null)renderFork(forkSteps,50)},200)});
+function renderTask(t){if(t.confirm&&t.confirm.action==='start')pendingStart=t.confirm.app;
+ renderFork(t.steps||[],t.progress||0);
+ const tl=document.getElementById('timeline');tl.innerHTML='';
+ (t.steps||[]).forEach(s=>{const d=document.createElement('div');d.textContent=s.plain;tl.appendChild(d);
+  const b=document.createElement('div');b.className='bar';b.setAttribute('role','progressbar');
+  b.innerHTML='<i style="width:'+(s.progress||0)+'%"></i>';tl.appendChild(b);add(s.plain,'step')});
+ document.querySelector('#overall>i').style.width=(t.progress||0)+'%';
+ if(t.reply){add((t.app||'DeoistHost (Dee)')+': '+t.reply);addNext(t);speak(t.reply)}}
+async function taskCall(url,body){try{const r=await j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});renderTask(r);return r}catch(e){add('DeoistHost (Dee): that did not reach me cleanly — nothing ran, nothing faked. Next, just this: tap it once more, or ask me in chat.','inference');return{}}}
+document.getElementById('searchBtn').onclick=()=>taskCall('/api/concierge/search',{query:document.getElementById('q').value,region:document.getElementById('trendRegion').value,timeframe:document.getElementById('trendTime').value});
+document.getElementById('askBtn').onclick=()=>taskCall('/api/concierge/ask',{text:document.getElementById('askApp').value});
+document.getElementById('runBtn').onclick=()=>taskCall('/api/root/run',{project:document.getElementById('project').value,command:['git','status','--short']});
+async function listFiles(p){p=p||payload();const r=await j('/api/root/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:p.project,path:p.path||'.'})});
+ addCard('📁 List files — '+p.project,[(r.plain||r.error)].concat((r.files||[]).slice(0,20)));return r}
+async function readFile(p){p=p||payload();const r=await j('/api/root/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:p.project,path:p.path})});
+ addCard('📄 Read file — '+p.path,[(r.plain||r.error)].concat(r.content?[String(r.content).slice(0,500)]:[]));
+ if(r.content)document.getElementById('content').value=r.content;return r}
+document.getElementById('listBtn').onclick=()=>listFiles();
+document.getElementById('readBtn').onclick=()=>readFile();
+let pendingStart=null;
+let speakOn=localStorage.getItem('deeSpeakReplies')!=='off';
+const speakBtn=document.getElementById('speakToggle');
+function paintSpeak(){speakBtn.setAttribute('aria-pressed',String(speakOn));speakBtn.textContent=window.innerWidth<640?(speakOn?'🔊 Voice':'🔇 Muted'):(speakOn?'🔊 Voice on':'🔇 Voice off');
+ speakBtn.title=speakOn?'Dee speaks replies — tap to mute':'Dee muted — tap to hear replies'}
+paintSpeak();
+speakBtn.onclick=()=>{speakOn=!speakOn;localStorage.setItem('deeSpeakReplies',speakOn?'on':'off');paintSpeak();
+ if(!speakOn&&window.speechSynthesis)speechSynthesis.cancel();
+ add(speakOn?'Dee: voice on — I will speak my replies.':'Dee: voice off — text only.','step')};
+function speakText(t){let x=String(t||'').replace(/https?:\/\/\S+/g,'')
+ .replace(/Quantified:[^\n]*/g,'').replace(/Google catch-all[^\n]*/g,'')
+ .replace(/Checklist:[^\n]*/g,'').replace(/\[\d+\]/g,'')
+ .replace(/Inference:[^\n]*/g,'').replace(/\s+/g,' ').trim();
+ const parts=x.match(/[^.!?]+[.!?]+/g)||[x];return parts.slice(0,2).join(' ').slice(0,280).trim()}
+window.deeSpeakText=speakText;
+function speak(t){if(!speakOn||!t||!window.speechSynthesis)return;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(speakText(t));u.rate=1;
+  const v=speechSynthesis.getVoices().find(x=>/en[-_]US/i.test(x.lang)&&/female|zira|samantha|aria|jenny/i.test(x.name));
+  if(v)u.voice=v;u.onstart=()=>{const a=document.getElementById('deeAvatar');if(a)a.classList.add('speaking')};
+  u.onend=u.onerror=()=>{const a=document.getElementById('deeAvatar');if(a)a.classList.remove('speaking')};
+  speechSynthesis.speak(u)}catch(e){}}
+window.deeSpeakReply=speak;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)document.getElementById('voiceNote').textContent='Voice not in this browser — type instead, same commands.';
+document.getElementById('micBtn').onclick=()=>{if(!SR){add('Voice recognition not available here — typed fallback, same commands.','step');return}
+ const r=new SR();r.lang='en-US';r.interimResults=true;r.continuous=false;let voiceSent=false;
+ r.onresult=e=>{let interim='',finalText='';
+  for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript}
+  if(interim&&!finalText){(searchRow.hidden?document.getElementById('talk'):searchInput).value=interim.trim();return} // partials display, never send
+  if(!finalText.trim()||voiceSent)return;voiceSent=true;const v=finalText.trim();
+  add('Heard: '+v,'step');
+  if(!searchRow.hidden){sendSearchTarget(v)} // voice target = typed target, same handler
+  else if(/confirm start/i.test(v)&&pendingStart){document.getElementById('confirmStartBtn').click()}
+  else{document.getElementById('talk').value=v;document.getElementById('send').click()}};
+ r.onerror=()=>add('Mic did not hear that — type it instead.','step');r.start();
+ add(searchRow.hidden?'Dee listening… say “search for queens fair market rent”, or tap 🔎 Search and say the target.':'Dee listening… say the search target.','step')};
+document.getElementById('confirmStartBtn').onclick=async()=>{if(!pendingStart){add('No start waiting. Say “start DeoShop” first.','step');return}
+ const r=await taskCall('/api/concierge/start',{app:pendingStart,confirmed:true});pendingStart=null;speak(r.reply||'')};
+document.getElementById('scanBtn').onclick=()=>{document.getElementById('scanFile').click();
+ add('Scan: point camera or pick a file, then Confirm scan into RAG.','step');speak('Dee here. Pick a document, then confirm scan into RAG')};
+document.getElementById('confirmScanBtn').onclick=async()=>{const f=document.getElementById('scanFile').files[0];
+ if(!f){add('No document picked yet.','step');return}
+ const fd=new FormData();fd.append('file',f);fd.append('confirmed','true');
+ const r=await j('/api/concierge/scan',{method:'POST',body:fd});renderTask(r);speak(r.reply||'')};
+document.querySelectorAll('.card.secondary').forEach(c=>{const d=document.createElement('details');d.className='secondary';const sum=document.createElement('summary');const h=c.querySelector('h2');sum.textContent=(h?h.textContent:'More')+' — tap to open';c.parentNode.insertBefore(d,c);d.appendChild(sum);d.appendChild(c)});
+add('DeoistHost (Dee): I am Dee, the PocketProRoot concierge and main IO now. Ask me anything — chat, search, snapshot, start an app, plan a write. Every step shows here plain.');
+renderFork([],0);snapshot();
+fetch('/api/concierge/dashboard').then(r=>r.json()).then(d=>{document.getElementById('dockerPrompt').textContent=d.docker_prompt+' '+d.docker.plain+' '+(d.single_auth?d.single_auth.plain:'');const el=document.getElementById('appList');el.innerHTML='';d.apps.forEach(a=>{const det=document.createElement('details');det.className='appRow';const sum=document.createElement('summary');sum.textContent=a.name+' · ports '+a.ports.join('/')+' · '+a.status+' · single-auth '+a.auth_status;det.appendChild(sum);const meta=document.createElement('div');meta.className='meta';meta.innerHTML='';const lines=[a.does,'Repo: '+a.repo,'Folder: '+a.path,'Docker: '+(a.docker?'yes — Docker Desktop first':'no'),'Start (Git Bash): '+a.start,'API base (Dee accesses via API): '+a.api_base,'Single auth: '+a.auth_status+' — '+a.auth_plain,a.note,'Patterns: '+a.pillars.join(', ')];lines.forEach(t=>{const div=document.createElement('div');div.textContent=t;meta.appendChild(div)});const link=document.createElement('a');link.href=a.view_url;link.target='_blank';link.rel='noopener';link.textContent='View app: '+a.view_url+(a.verified?' (identity verified)':' (not verified running yet)');meta.appendChild(link);det.appendChild(meta);el.appendChild(det)})}).catch(()=>{document.getElementById('appList').textContent='Dashboard unavailable plainly — ask Dee “dashboard”.'});
+// Subnav: one interface, decision choices — chat default, rest on demand
+(function(){const map=[['appDashboard','apps']];
+ document.querySelectorAll('main>.card,main>details.secondary').forEach(c=>{
+  const h=(c.querySelector('h2')||{}).textContent||'';
+  let v='more';if(c.id==='deeChat')v='chat';else if(c.id==='boardPanel')v='board';
+  else if(c.id==='appDashboard'||/PocketPro apps/i.test(h))v='apps';
+  else if(/timeline/i.test(h))v='timeline';
+  c.setAttribute('data-panel',v);c.hidden=v!=='chat'});
+ document.querySelectorAll('#subnav [data-view]').forEach(b=>b.onclick=()=>{
+  const v=b.getAttribute('data-view');
+  document.querySelectorAll('#subnav [data-view]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+  document.querySelectorAll('[data-panel]').forEach(c=>c.hidden=c.getAttribute('data-panel')!==v);
+  if(v==='board')loadBoard();
+  if(v==='chat')document.getElementById('talk').focus()})})();
+fetch('/api/concierge/pillars').then(r=>r.json()).then(d=>{const el=document.getElementById('pillarsList');el.innerHTML='';const h=document.createElement('div');h.textContent=d.count+' pillars · '+d.architecture;el.appendChild(h);d.pillars.forEach(p=>{const div=document.createElement('div');div.className='msg';div.textContent=p.name+' ('+p.family+') — '+p.where+' Timeline: '+p.timeline;el.appendChild(div)})}).catch(()=>{document.getElementById('pillarsList').textContent='Pillars unavailable plainly — ask Dee “pillars”.'});
+</script></main><script src="/static/js/dee-chat-shell.js"></script></body></html>
