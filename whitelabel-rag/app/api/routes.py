@@ -389,22 +389,33 @@ def upload_and_ingest_document():
         if not chunks:
             return jsonify({'error': 'No text could be extracted from that file, so 0 chunks were indexed. Try a text-based PDF, DOCX, TXT or MD.'}), 422
         
-        # Store in vector database
+        # Store in vector database. instructions.md is Dee's own
+        # (she IS PocketProRoot): tagged as hers, never anonymous.
+        from app.services.dee_self import is_self_doc
+        mine = is_self_doc(filename)
         for i, chunk in enumerate(chunks):
+            meta = {
+                'source': filename,
+                'chunk_id': i,
+                'total_chunks': len(chunks),
+                'file_path': file_path,
+                'timestamp': datetime.now().isoformat()
+            }
+            if mine:
+                meta.update(role='dee-instructions',
+                            owner='DeoistHost (Dee)')
             rag_manager.store_document_chunk(
-                content=chunk['content'],
-                metadata={
-                    'source': filename,
-                    'chunk_id': i,
-                    'total_chunks': len(chunks),
-                    'file_path': file_path,
-                    'timestamp': datetime.now().isoformat()
-                }
-            )
-        
+                content=chunk['content'], metadata=meta)
+
         verified = rag_manager.get_collection_stats().get('chunks_indexed')
         return jsonify({
-            'message': f'Document uploaded and ingested successfully. Created {len(chunks)} chunks. Chunks indexed now: {verified}.',
+            'message': (f'Those are my instructions now, Deo — {filename} '
+                        f'ingested as mine, {len(chunks)} chunks tagged '
+                        f'dee-instructions. Ask me who I am and I will '
+                        f'answer from them, cited.'
+                        if mine else
+                        f'Document uploaded and ingested successfully. Created {len(chunks)} chunks. Chunks indexed now: {verified}.'),
+            'dee_instructions': mine,
             'chunks_indexed': verified,
             'filename': filename,
             'chunks_created': len(chunks)

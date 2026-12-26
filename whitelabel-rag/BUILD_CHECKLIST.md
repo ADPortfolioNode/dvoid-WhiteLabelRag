@@ -528,3 +528,109 @@ merge present.
       Dee general + search, check chip + /api/llm/status trace)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 6/9 = 67% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot cards in chat batch — checklist
+Base: main f283fbc8 (PR #66 Denise LLM flags, verified live
+2026-12-25, dojo blobs 7/7 = LLM manifest before building)
+Deo: add functionality of cards to chat window as discussed
+(REDUCTION: card actions/results in thread, subnav views,
+choices same handlers).
+- [x] Cards chip in chat opens in-thread deck: Goals, Apps,
+      Timeline, Pillars, Search/files/run, Admin write,
+      Snapshot, Dee board, Dee settings
+- [x] Card actions/results render in thread (cardMsg): goals
+      send same talk text, apps dashboard rows + View links,
+      timeline steps, pillars, snapshot rows, board summary
+- [x] Search/files/run + admin write mini-cards in thread with
+      own inputs wired to the same handlers/endpoints as the
+      card views (planWrite/confirmWrite/undoWrite/listFiles/
+      readFile/taskCall shared, confirm-before-write kept)
+- [x] Dee settings in thread: LLM status + verify, emotion
+      toggle, profile save, init scan — same handlers
+- [x] Subnav card views kept, nothing removed; choices run
+      sayInChat = typed = tapped = voice one send path
+- [x] Tests: new 4 passed; targeted 14 passed; full suite 255
+      passed / 1 known avatar video-loop asset fetch-gap
+      environmental, zero regression; bash -n + compileall
+      clean; JS parse clean
+- [x] Denise walk real app no-key mobile 390 + desktop 1280:
+      identity PocketProRoot, Cards chip opened deck (9
+      actions), Goals/Apps/Search-files/Admin cards opened
+      in-thread (5 card messages after Apps checking-card
+      redundancy flag fixed + re-walked), 7 thread inputs,
+      66 controls, 0 overflow, composer visible both sizes;
+      screenshots your_files/root-cards-in-chat/
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      tap Cards, open Goals/Apps/Admin in chat)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 7/10 = 70% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Dee self-awareness batch — checklist
+Base: main 00610265 (PR #67 cards in chat, verified live 2026-12-25,
+dojo blobs 3/3 matched cards manifest before building)
+Deo: Dee doesn't seem self aware; ingested instructions.md not
+understood as her instructions. Her files ARE her system files;
+she IS PocketProRoot.
+Root cause: ingestion stored anonymous RAG chunks, chat never
+retrieved them, identity canned, LLM system prompt hardcoded.
+- [x] dee_self.py: INSTRUCTIONS.md loaded as her own (ingested
+      uploads copy newest wins), sections parsed, cited answers
+- [x] Chat self intent before search: who/purpose/instructions/
+      self-aware answered first person, I AM PocketProRoot, cited
+      [INSTRUCTIONS.md § heading], never searched/canned
+- [x] Self-map: list/name her system files (instructions, brain,
+      nerves, face, start/system, docs, tests, ingested), dynamic
+      counts from real tree; read your file <path> capped text
+- [x] Secrets (.env/keys) named never read; traversal refused
+- [x] LLM system prompt carries her instructions digest, cited;
+      identity prose: she IS PocketProRoot everywhere new
+- [x] Ingest tagged hers: upload + scan instructions.md ->
+      role=dee-instructions owner=DeoistHost (Dee), plain reply
+- [x] GET /api/concierge/self; capabilities dee.self + dee.files
+- [x] Tests: new 6 passed; targeted 46 passed; full suite 261
+      passed / 1 known avatar video-loop asset environmental,
+      zero regression; bash -n + compileall clean
+- [x] Denise walk real app no-key: health PocketProRoot, self
+      endpoint 50 sections/119 files mapped, identity/purpose/
+      instructions/self-aware cited, list system files, read own
+      dee_self.py, .env refused, capabilities/where/confirm
+      unregressed (flag: identity next_step generic — fixed,
+      re-walked targeted 10 passed)
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      ask Dee who are you / list your system files)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 9/12 = 75% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Dee self-analysis batch — checklist
+Base: main 00610265 (PR #67 cards in chat); accumulates in same
+dojo with self-awareness batch above — single merge both, Deo go.
+Deo: she should be able to analyse her build in theory and make
+suggestions to augment.
+- [x] analyse_build in dee_self.py: theory analysis from cited
+      self-map, dynamic evidence (total/brain/face/nerves/tests/
+      instructions counts+sizes from real tree), ranked proposals
+- [x] Proposals only, no self-edit: every proposal gated Deo
+      approves/dojo builds/Denise walks/single merge; secrets
+      never read; self_edit False in payload
+- [x] Chat intent self-analyse before self/search: analyse your
+      build / improve yourself / self analysis / weaknesses,
+      first person I AM PocketProRoot, cited, inference+next_step
+      specific; capability dee.analyse (20)
+- [x] GET /api/concierge/self carries self_analysis alongside
+      instructions + self_map
+- [x] Tests: new 2 passed; targeted self+golden10 12 passed;
+      full suite 263 passed / 1 known avatar video-loop asset
+      environmental, zero regression; bash -n + compileall clean
+- [x] Denise walk real app no-key: health PocketProRoot, self
+      50 sections/119 files/5 proposals proposal-only, evidence
+      cited (orchestrator largest brain, tests vs brain),
+      analyse/who/list/capabilities/where/confirm unregressed,
+      capabilities 20 (flag: style-guide-example named largest
+      face — excluded example templates, re-walked targeted)
+- [ ] Single merge on Deo's go (self-awareness + analysis both)
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      ask Dee analyse your build)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 6/9 = 67% — Denise not HAPPY until 100%, dojo kept.

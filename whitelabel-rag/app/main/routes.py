@@ -267,6 +267,15 @@ def concierge_capabilities():
                               "right now — routes are named, none answering "
                               "this minute.")})
 
+@main_bp.route('/api/concierge/self', methods=['GET'])
+def concierge_self():
+    """Dee IS PocketProRoot: her instructions + self-map of her
+    system files, dynamic counts, secrets never read."""
+    from app.services.dee_self import analyse_build, self_map, self_status
+    return jsonify({'app': 'PocketProRoot', 'identity': 'DeoistHost (Dee)',
+                    'instructions': self_status(), 'self_map': self_map(),
+                    'self_analysis': analyse_build()})
+
 @main_bp.route('/api/concierge/pillars', methods=['GET'])
 def concierge_pillars():
     from app.services.design_pillars import pillars_payload
