@@ -61,5 +61,5 @@ def test_api_404_is_dee_plain_with_inference(client):
     r = client.get("/api/nope")
     assert r.status_code == 404
     body = r.get_json()
-    assert body["always_infers"] is True and body["inference"]
+    assert body["new_info"] is False and body["inference"] == ""  # no declared inference
     assert r.headers.get("X-Content-Type-Options") == "nosniff"

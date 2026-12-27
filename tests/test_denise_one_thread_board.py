@@ -69,7 +69,7 @@ def test_timeline_quantified_over_time_one_thread(tmp_path, monkeypatch):
 def test_board_visible_in_thread_frontend():
     assert "{label:'▦ Dee board',fn:()=>loadBoard()}" in HTML
     assert "switchView('board')" not in HTML.split("Dee board',fn:")[1][:60]
-    assert "t.timeline.plain" in HTML
+    assert "add(t.timeline.plain" not in HTML  # timeline view only
     assert "one concierge (Dee), one thread" in HTML
 
 

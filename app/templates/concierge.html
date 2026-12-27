@@ -343,12 +343,16 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <script>
 const thread=document.getElementById('thread');let lastBackup=null,lastProject=null,lastRel=null;
 function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||(/^(You:|You →)/.test(text)?'you':'her'));d.textContent=String(text).replace(/^(DeoistHost \(Dee\)|Dee|You|Inference):\s*/,'').replace(/^You →\s*/,'');thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
-function addNext(r){const rep=(r&&r.reply)||'';
- // Fluid conversation (Deo 2026-12-26): inference stays metadata on the reply, never a separate pull-quote dump in the thread.
+function addNext(r){
+ // No metadata on no new info (Deo 2026-12-27): a choice row
+ // only when there is a real actionable next step. No
+ // Continue/Where/Confirm row after every reply — regressive.
+ if(!r||!r.next_step)return;
  const row=document.createElement('div');row.className='choiceRow';const cl=document.createElement('span');cl.className='contLbl';cl.textContent='Continue —';row.appendChild(cl);
  const mk=(label,say)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('talk').value=say;document.getElementById('send').click()};row.appendChild(b)};
- if(r&&r.next_step)mk('▶ Next: '+r.next_step,r.next_step.includes('confirm')?'confirm':'next');
- mk('Where am I?','where am i');mk('✓ Confirm','confirm');thread.appendChild(row);thread.scrollTop=thread.scrollHeight}
+ mk('▶ Next: '+r.next_step,r.next_step.includes('confirm')?'confirm':'next');
+ if(r.next_step.includes('confirm'))mk('✓ Confirm','confirm');
+ thread.appendChild(row);thread.scrollTop=thread.scrollHeight}
 async function j(url,opts){const r=await fetch(url,opts);return r.json()}
 // Cards in chat (REDUCTION, Deo 2026-12-25): every card's functionality
 // lives in the chat window too — actions and results render in-thread,
@@ -498,7 +502,7 @@ document.getElementById('send').onclick=async()=>{const inp=document.getElementB
  const ctl=('AbortController' in window)?new AbortController():null;
  const timer=ctl?setTimeout(()=>ctl.abort(),90000):null;
  try{const r=await j('/api/concierge/talk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v}),signal:ctl?ctl.signal:undefined});
-  if(r.task_id){renderTask(r)}else{(r.steps||[]).forEach(s=>add(s.plain,'step'));add('DeoistHost (Dee): '+(r.reply||'I heard you, Deo — say a little more and I will carry it.'));addNext(r);speak(r.reply||'');if(r.emotion&&window.deeFaceFor)deeFaceFor(r.emotion)}
+  if(r.task_id){renderTask(r)}else{add('DeoistHost (Dee): '+(r.reply||'I heard you, Deo — say a little more and I will carry it.'));addNext(r);speak(r.reply||'');if(r.emotion&&window.deeFaceFor)deeFaceFor(r.emotion)}
  }catch(e){add('DeoistHost (Dee): I am here, Deo — that ask did not reach me cleanly ('+(e&&e.name==='AbortError'?'timed out waiting':'connection snag')+'), so nothing ran and nothing was faked. I infer you still want it carried: tap Send again, or say what can you do and I will route it plainly.')}
  finally{thinking.remove();if(timer)clearTimeout(timer);btn.disabled=false;inp.focus()}};
 function payload(){return{project:document.getElementById('project').value,path:document.getElementById('rel').value,content:document.getElementById('content').value}}
@@ -704,9 +708,9 @@ function renderTask(t){if(t.confirm&&t.confirm.action==='start')pendingStart=t.c
  const tl=document.getElementById('timeline');tl.innerHTML='';
  (t.steps||[]).forEach(s=>{const d=document.createElement('div');d.textContent=s.plain;tl.appendChild(d);
   const b=document.createElement('div');b.className='bar';b.setAttribute('role','progressbar');
-  b.innerHTML='<i style="width:'+(s.progress||0)+'%"></i>';tl.appendChild(b);add(s.plain,'step')});
+  b.innerHTML='<i style="width:'+(s.progress||0)+'%"></i>';tl.appendChild(b)}); // steps in Timeline view only, thread stays conversation
  document.querySelector('#overall>i').style.width=(t.progress||0)+'%';
- if(t.timeline&&t.timeline.plain)add(t.timeline.plain,'step');
+ // timeline quantified in Timeline view; thread stays conversation
  if(t.reply){add((t.app||'DeoistHost (Dee)')+': '+t.reply);addNext(t);speak(t.reply)}}
 async function taskCall(url,body){try{const r=await j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});renderTask(r);return r}catch(e){add('DeoistHost (Dee): that did not reach me cleanly — nothing ran, nothing faked. Next, just this: tap it once more, or ask me in chat.','inference');return{}}}
 document.getElementById('searchBtn').onclick=()=>taskCall('/api/concierge/search',{query:document.getElementById('q').value,region:document.getElementById('trendRegion').value,timeframe:document.getElementById('trendTime').value});

@@ -131,7 +131,7 @@ def test_analyse_own_build_theory_proposals_only(tmp_path, monkeypatch):
             for p in a["proposals"])
         assert a["total_files"] == dee_self.self_map()["total"]  # dynamic
         assert "proposal" in t["next_step"], q
-        assert "analysed in theory" in t["inference"], q
+        assert t["inference"] and t["inference"] in t["reply"], q
 
 
 def test_analyse_evidence_cited_dynamic_no_secret_read():

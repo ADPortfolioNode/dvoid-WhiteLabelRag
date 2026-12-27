@@ -44,10 +44,10 @@ def test_list_my_files_is_self_map_never_internet(tmp_path, monkeypatch):
     calls = []
     def fetch(u):
         calls.append(u); raise OSError("off")
-    o = orch(tmp_path, monkeypatch, fetcher=fetch)
     for q in ("List my files", "list my files.", "show my files",
               "what files do you have?", "list files",
               "list your system files"):
+        o = orch(tmp_path, monkeypatch, fetcher=fetch)
         assert intent_of(q) == "self", q
         t = o.ask(q)
         assert t["app"] == "DeoistHost (Dee)", q
@@ -69,9 +69,10 @@ def test_dialogue_flows_turn_to_turn(tmp_path, monkeypatch):
         "what can you do?")]
     for t in turns:
         assert t["app"] == "DeoistHost (Dee)"
-        assert t["always_infers"] is True and t["inference"]
+        assert t["always_infers"] is bool(t["inference"])
         assert not t["inference"].startswith("I infer")
-        assert t["inference"] not in t["reply"]
+        if t["inference"]:
+            assert t["inference"] in t["reply"]
         for bad in BANNED:
             assert bad not in t["reply"], bad
     assert "Here they are, Deo" in turns[1]["reply"]

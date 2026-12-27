@@ -203,66 +203,53 @@ def _topic_of(text):
     return " ".join(terms[:6]) or q[:60] or "that"
 
 
-def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
-    """Why Dee answered this way — natural, one plain sentence,
-    metadata for the chip/API, never boilerplate dumped into the
-    conversation (Deo 2026-12-26: fluid, no 'I infer…' wall).
-    Still matches THIS turn's intent (Denise 2026-12-25)."""
-    low = str(text or "").lower().strip(" ?.!")
+def conclusion_of(text, reply=""):
+    """The actual conclusion in Dee's reply — topical, drawn from
+    the evidence in the reply itself (Deo 2026-12-27: a data
+    response must BE inferred, not declared inferred). Never a
+    template about why she answered. '' when the reply carries
+    no conclusion (smalltalk/meta/no new info)."""
     body = str(reply or "")
-    intent = intent_of(text)
-    if intent == "where":
-        return ("You want your place back, so I read the main "
-                "thread state — where you are and the one next "
-                "step, nothing invented.")
-    if low.startswith(("park:", "note:")) or low in ("parked", "parked thoughts"):
-        return ("That thought matters but is not the current "
-                "step, so I parked it saved-not-lost instead of "
-                "derailing the thread.")
-    if low in ("confirm", "yes", "yes please", "do it", "go ahead"):
-        return ("You're approving the one step waiting — or "
-                "nothing was waiting, said plainly. No silent "
-                "writes either way.")
-    if intent == "search" or "searched the internet" in body or "cited search" in body:
-        return (f"'{_topic_of(text)}' needed a cited search "
-                "beyond what I hold locally, so current sources "
-                "are the basis — relevant results only, honest "
-                "where nothing relevant came back.")
-    if intent == "self-analyse":
-        return ("You want my own build analysed in theory, so I "
-                "read my cited self-map and proposed "
-                "augmentations — proposals only, I do not edit "
-                "myself.")
-    if intent == "self":
-        return ("Those are mine, Deo — answered from my own "
-                "instructions and my own file map, no search, "
-                "not a canned line.")
-    if intent == "board":
-        return ("That points at what I just showed you in this "
-                "thread, so I put the board right here again — "
-                "one concierge, one thread, no search.")
-    if intent == "capabilities":
-        return ("You want the map, not a search — so I named "
-                "what I can do and which PocketPro apps I can "
-                "reach, from my own registry.")
-    routed = route_app(text)
-    if smalltalk_reply(text):
-        return ("You're talking with me, not filing a task — so "
-                "I answered myself, friendly first.")
-    if routed and routed != "PocketProRoot":
-        return (f"This needs a {routed} specialist check, so it "
-                "was reported to me and I boiled it down to the "
-                "one answer — I am the only identity you hear "
-                "from.")
-    if "?" in str(text) or low.startswith(("what","why","how","when","where","who","can ","is ","are ","do ","explain","describe")):
-        return (f"You're asking about {_topic_of(text)}, so I "
-                "answered that directly from the evidence I "
-                "actually have — what's unknown stays named, "
-                "not faked.")
-    if not ok:
-        return ("You want this moving, and something plain "
-                "blocked it — named plainly, nothing faked.")
-    return "You want this carried forward, so I took the plain next step."
+    body = re.sub(r"(?m)^Source:.*$", "", body)
+    body = re.sub(r"https?://\S+", "", body).strip()
+    if not body:
+        return ""
+    sentences = [x.strip(" \n\t•-") for x in
+                 re.split(r"(?<=[.!?])\s+|\n+", body)]
+    sentences = [x for x in sentences if len(x) >= 3
+                 and not x.lower().startswith(
+                     ("next", "say ", "ask ", "tap ", "here they are",
+                      "here it is", "right here"))]
+    if not sentences:
+        return ""
+    terms = set(_topic_of(text).lower().split()) - {
+        "the", "a", "an", "what", "why", "how", "is", "are", "do"}
+    def score(sent):
+        low = sent.lower()
+        return sum(1 for t in terms if t in low)
+    best = max(sentences, key=score)
+    # Prefer the opening conclusion when nothing topical scores:
+    # search/LLM replies lead with what was found.
+    if score(best) == 0:
+        best = sentences[0]
+    return best[:280].strip()
+
+
+# Intents that carry no new information: conversation/meta only.
+# No inference metadata, no next-step row, no timeline dump in
+# the thread for these (Deo 2026-12-27).
+NO_NEW_INFO_INTENTS = ("where", "park", "confirm", "smalltalk",
+                       "capabilities")
+
+
+def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
+    """Backward-compatible name, new contract: returns the real
+    conclusion from the reply, or '' when there is no new info
+    to infer from. Declaring 'I inferred' is not inference."""
+    if intent_of(text) in NO_NEW_INFO_INTENTS:
+        return ""
+    return conclusion_of(text, reply)
+
 
 def next_step_for(text, ok=True, reply=""):
     """One specific next step per turn (Denise 2026-12-25) — never
@@ -333,6 +320,8 @@ class Orchestrator:
         self.history = []
         self.last_topic = ""
         self.last_shown = None  # board/snapshot context, one thread
+        self.last_user_text = ""
+        self.last_reply_text = ""
 
     # --- timeline -------------------------------------------------
     def new_task(self, title):
@@ -438,34 +427,48 @@ class Orchestrator:
                             "plain": (f"Timeline: {_done}/{len(_steps)} steps done · "
                                       f"{100 if ok else task.get('progress', 0)}% · T+{_elapsed}s · "
                                       "one concierge (Dee), one thread")}
-        explicit_inference = inference
-        inference = inference or infer_next(task.get("title", ""), app=app,
-                                            ok=ok, reply=reply)
-        # One inference contract (Denise 10-question): inference is
-        # in the reply OR the field, never both verbatim — any API
-        # consumer (voice, adapters) must not hear it twice. A
-        # search reply opens with its inference; the field then
-        # carries a topic-specific distinct inference, not a label
-        # (Denise LLM flag), unless the caller supplied one.
-        if not explicit_inference and inference in reply:
-            inference = infer_next(task.get("title", ""), app=app,
-                                   ok=ok, reply=reply)
-            if inference in reply:
-                inference = (f"'{_topic_of(task.get('title',''))}' "
-                             "is settled only as far as the cited "
-                             "evidence goes.")
-        elif inference in reply:
-            reply = reply.replace(inference, "").strip()
-        nxt = next_step or next_step_for(task.get("title", ""), ok=ok, reply=reply)
-        # Dee OS: Dee is the only identity/face. Whoever reported
-        # (app, clone, provider) is internal attribution only.
+        # Real inference, topical (Deo 2026-12-27): the conclusion
+        # is IN the reply, drawn from its evidence; the field
+        # mirrors that conclusion for API consumers. No new info
+        # (meta/smalltalk/repeat/honest-none) -> no inference
+        # metadata, no next-step row. Declaring inference is not
+        # inference, and metadata on no new info is regressive.
         reply = strip_identity(reply)
+        title = task.get("title", "")
+        rs = task.get("resource_search") or {}
+        new_info = bool(
+            task.get("new_info")
+            or (rs and not rs.get("honest_none"))
+            or task.get("provider") or task.get("ranked")
+            or task.get("board") or task.get("snapshot")
+            or task.get("dashboard") or task.get("design_pillars")
+            or task.get("self_map") or task.get("self_analysis")
+            or task.get("backup_id") or task.get("dee_os")
+            or intent_of(title) in ("self", "self-analyse", "board",
+                                    "search", "routed", "general")
+            and ok and intent_of(title) not in NO_NEW_INFO_INTENTS)
+        if rs.get("honest_none") or task.get("repeat"):
+            new_info = False
+        if intent_of(title) in NO_NEW_INFO_INTENTS:
+            new_info = False
+        elif not ok and not rs.get("honest_none"):
+            new_info = True  # blocked reason is topical new info
+        inference = conclusion_of(title, reply) if new_info else ""
+        # Caller-supplied inference only counts if it is actually
+        # grounded in the reply; declared templates are dropped.
+        if inference and inference not in reply:
+            inference = conclusion_of(title, reply)
+        nxt = ""
+        if new_info or not ok:
+            nxt = next_step or next_step_for(title, ok=ok, reply=reply)
         task["internal_attribution"] = (
             app if app != DEE_IDENTITY else task.get("internal_attribution"))
         task.update(reply=reply, app=DEE_IDENTITY, identity=DEE_IDENTITY,
                     status="done" if ok else "blocked",
                     progress=100 if ok else task["progress"],
-                    always_infers=True, inference=inference, next_step=nxt)
+                    new_info=bool(new_info),
+                    always_infers=bool(inference),
+                    inference=inference, next_step=nxt)
         try:
             from app.services.focus import record
             # Goal minting only on explicit goal/task creation
@@ -484,6 +487,8 @@ class Orchestrator:
         self.history = (self.history + [
             {"role": "user", "text": task.get("title", "")},
             {"role": "dee", "text": reply[:500]}])[-12:]
+        self.last_user_text = title
+        self.last_reply_text = reply
         self.comms.message(task["thread_id"], DEE_IDENTITY, reply)
         return task
 
@@ -663,11 +668,11 @@ class Orchestrator:
     # Windows system, plan shown first, confirm before any change,
     # backup snapshot + pillars ledger + undo on every change.
     def _await_confirm(self, task, reply, confirm):
-        inf = infer_next(task.get("title", ""), ok=False, reply=reply)
         self.pending_confirm = confirm
         task.update(status="awaiting-confirm", confirm=confirm,
-                    reply=reply,
-                    always_infers=True, inference=inf,
+                    reply=reply, new_info=True,
+                    always_infers=bool(conclusion_of(task.get("title", ""), reply)),
+                    inference=conclusion_of(task.get("title", ""), reply),
                     next_step="say confirm, or tap Confirm — just that one thing")
         try:
             from app.services.focus import record
@@ -827,9 +832,7 @@ class Orchestrator:
         conflicts = boiled["internal"].get("conflicts") or []
         return self.finish(
             task, boiled["reply"],
-            inference=("Several reports answered the same ask, so "
-                       "I boiled the redundancy down to the one "
-                       "answer; who reported what stays internal."),
+            inference=None,
             next_step=("verify the conflicting figure named above before acting"
                        if conflicts else
                        "act on the one answer above, or send me the next report"))
@@ -876,6 +879,35 @@ class Orchestrator:
         task = self.new_task(text)
         self.step(task, "DeoistHost (Dee)", f"heard: {text}", "done", 10)
         low = text.lower()
+        # No regressive conversation (Deo 2026-12-27): asking the
+        # same thing again gets the same conclusion, short — no
+        # re-search, no metadata wall about no new info.
+        if (self.last_user_text
+                and low.strip(" ?.!") == self.last_user_text.lower().strip(" ?.!")
+                and self.last_reply_text):
+            task["repeat"] = True
+            concl = conclusion_of(text, self.last_reply_text)
+            return self.finish(
+                task, ("Same answer stands, Deo — nothing new since "
+                       "you just asked: " + concl) if concl else
+                "Same as just now, Deo — nothing new to add on that.")
+        # Topical follow-up: fragment/pronoun questions carry the
+        # topic being discussed, never search the fragment alone
+        # and never answer generically off-topic.
+        if re.fullmatch(
+                r"(why|how so|and then|then what|what about (it|that|them)|"
+                r"tell me more|more|go on|explain( that| it)?|"
+                r"what does that mean|really|and\?)\??", low.strip()):
+            topic = self.last_topic or (
+                _topic_of(self.last_user_text) if self.last_user_text else "")
+            if topic and topic != "that":
+                return self.resource_fallback(
+                    task, f"{topic} {text.strip(' ?.')} explanation",
+                    f"Follow-up on '{topic}' — carried the topic "
+                    "forward instead of searching the fragment.")
+            return self.finish(
+                task, "More on what, Deo? Name the topic and I'll "
+                "stay on it — I won't guess one for you.")
         # ADD-proof: one confirm resumes by type/voice/tap; where/park
         # recover focus in one plain sentence. Less is more.
         if re.fullmatch(r"(confirm|yes|yes please|do it|go ahead|confirm start|confirm scan)", low.strip(" .!")):
@@ -1167,11 +1199,8 @@ class Orchestrator:
             from app.services.chain_llm import ChainLLM as _C
             task["llm_trace"] = list(_C.last_trace)
             task["internal_attribution"] = provider
-            return self.finish(
-                task, text_out, app="DeoistHost (Dee)",
-                inference=(f"You're asking about {_topic_of(text)}, "
-                           f"and {provider} settled it — the answer "
-                           "is that evidence, in my voice."))
+            self.last_topic = _topic_of(text)
+            return self.finish(task, text_out, app="DeoistHost (Dee)")
         from app.services.chain_llm import ChainLLM
         # Boiled-down why (Denise LLM flag): one honest line, trace
         # on the chip + /api/llm/status — not the full setup wall
@@ -1204,9 +1233,8 @@ class Orchestrator:
                     next_step="say confirm, or tap Confirm start — just that one thing")
         reply = (f"Ready to start {app}: Git Bash, cd \"{proj['path']}\", ./start.sh --build. "
                  "Say 'confirm start' or tap Confirm start — nothing runs without your confirm.")
-        task.update(reply=reply + "\n\n" + infer_next(f"start {app}"),
-                    app="DeoistHost (Dee)", always_infers=True,
-                    inference=infer_next(f"start {app}"))
+        task.update(reply=reply, app="DeoistHost (Dee)",
+                    new_info=True, always_infers=False, inference="")
         self.comms.message(task["thread_id"], "DeoistHost (Dee)", task["reply"])
         return task
 
@@ -1236,11 +1264,11 @@ class Orchestrator:
         """Camera/file scan -> OCR/text -> RAG chunks. Confirm required."""
         task = self.new_task(f"scan {filename} into RAG")
         if not confirmed:
-            inf = infer_next(f"scan {filename} into rag")
             task.update(status="awaiting-confirm",
                         reply=f"Preview {filename} ({len(data)} bytes). "
-                        "Tap Confirm scan into RAG to ingest — nothing stored yet.\n\n" + inf,
-                        always_infers=True, inference=inf)
+                        "Tap Confirm scan into RAG to ingest — nothing stored yet.",
+                        new_info=True, always_infers=False, inference="",
+                        next_step="tap Confirm scan into RAG, or pick another file")
             return task
         self.step(task, "DeoistHost (Dee)", f"scan received {filename}", "running", 25)
         ext = os.path.splitext(str(filename))[1].lower()
