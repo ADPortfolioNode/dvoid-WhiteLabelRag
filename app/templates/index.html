@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>WhiteLabelRAG - Industry Standard RAG UI</title>
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="/static/css/style.css" rel="stylesheet" />
+    <link href="/static/css/main-navigation.css" rel="stylesheet" />
+    <link href="/static/css/pocketpro-lcars.css" rel="stylesheet" />
+</head>
+<body>
+
+    <!-- Slim app bar: phones and tablets only (below lg). Hamburger opens the drawer. -->
+    <header class="app-bar d-lg-none">
+        <nav class="app-bar-nav" id="navbarNav" aria-label="Primary">
+            <button class="app-bar-menu" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNav" aria-controls="mobileNav" aria-label="Open navigation">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+            <a class="navbar-brand wlr-brand" href="#">
+                <img class="wlr-logo" src="/static/img/wlr-logo.png" width="28" height="28" alt="WhiteLabelRAG logo" />
+                WhiteLabelRAG <span class="badge rounded-pill wlr-version-badge">v1.0</span>
+            </a>
+        </nav>
+    </header>
+
+    <!-- Icon rail: tablets only (md to lg). Same destinations, icons only. -->
+    <nav class="icon-rail d-none d-md-flex d-lg-none" aria-label="Sections">
+        <ul class="navbar-nav main-nav-menu icon-rail-list">
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-rag="chat" title="Chat" aria-label="Chat">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-rag="documents" title="Documents" aria-label="Documents">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-rag="stats" title="System Stats" aria-label="System Stats">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M10 20V6M15 20v-10M20 20H4"/></svg>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-rag="help" title="Help" aria-label="Help">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.8.3-1 .9-1 1.8"/><circle cx="12" cy="16.8" r="0.4" fill="currentColor"/></svg>
+                </a>
+            </li>
+        </ul>
+        <button type="button" class="icon-rail-clear" data-clear-chat title="Clear chat" aria-label="Clear chat">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M8 7l1 13h6l1-13"/></svg>
+        </button>
+    </nav>
+
+    <div class="app-layout">
+        <!-- Sidebar: overlay drawer below lg, persistent sidebar at lg+. -->
+        <div class="offcanvas offcanvas-lg offcanvas-start wlr-sidebar" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title" id="mobileNavLabel">
+                    <img class="wlr-logo" src="/static/img/wlr-logo.png" width="26" height="26" alt="WhiteLabelRAG logo" />
+                    WhiteLabelRAG <span class="badge rounded-pill wlr-version-badge">v1.0</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body wlr-sidebar-body">
+                <ul class="navbar-nav main-nav-menu">
+                    <li class="nav-item">
+                        <a class="nav-link wlr-new-chat" href="#" data-rag="chat" data-clear-chat data-bs-dismiss="offcanvas">+ New chat</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" data-rag="chat" data-bs-dismiss="offcanvas">Chat</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/jarvis">Talk to Jarvis</a>
+                    </li>
+                    <li class="nav-item">
+                        <span class="nav-link wlr-nav-heading">RAG Workflows</span>
+                        <ul class="navbar-nav ps-3">
+                            <li class="nav-item"><a class="nav-link rag-workflow-link" href="#" data-workflow="basic" data-bs-dismiss="offcanvas">Basic RAG</a></li>
+                            <li class="nav-item"><a class="nav-link rag-workflow-link" href="#" data-workflow="advanced" data-bs-dismiss="offcanvas">Advanced RAG</a></li>
+                            <li class="nav-item"><a class="nav-link rag-workflow-link" href="#" data-workflow="recursive" data-bs-dismiss="offcanvas">Recursive RAG</a></li>
+                            <li class="nav-item"><a class="nav-link rag-workflow-link" href="#" data-workflow="adaptive" data-bs-dismiss="offcanvas">Adaptive RAG</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" id="navDocuments" data-rag="documents" data-bs-dismiss="offcanvas">Documents</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" id="navStats" data-rag="stats" data-bs-dismiss="offcanvas">System Stats</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" id="navHelp" data-rag="help" data-bs-dismiss="offcanvas">Help</a>
+                    </li>
+                </ul>
+                <button type="button" class="btn btn-outline-danger w-100 mt-3" id="btnClearChat">Clear Chat</button>
+            </div>
+        </div>
+
+        <!-- Main shell: stepped centered column; right context rail at xl+. -->
+        <div class="app-shell">
+            <div class="workflow-bar d-none d-md-flex">
+                <span class="workflow-label" style="color:#bffcf0">◉ Chat with Dee — main IO · Dee function: <strong id="workflowCurrentLabel">Basic RAG</strong></span>
+                <div class="dropdown workflow-switcher-wrap d-none d-xl-block">
+                    <a class="btn btn-sm dropdown-toggle workflow-switcher" href="#" id="ragDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">RAG Workflows</a>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="ragDropdown">
+                        <li><a class="dropdown-item rag-workflow-link" href="#" data-workflow="basic">Basic RAG</a></li>
+                        <li><a class="dropdown-item rag-workflow-link" href="#" data-workflow="advanced">Advanced RAG</a></li>
+                        <li><a class="dropdown-item rag-workflow-link" href="#" data-workflow="recursive">Recursive RAG</a></li>
+                        <li><a class="dropdown-item rag-workflow-link" href="#" data-workflow="adaptive">Adaptive RAG</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <section id="chatSection" class="content-section">
+                <div class="chat-container">
+                    <div id="chatMessages" class="chat-messages">
+                        <div id="welcomeMessage" class="welcome-message">
+                            <h2>◉ Chat with Dee</h2>
+                            <p>Hey Deo — Dee here, ready. <strong>1 ▶ Talk</strong> · <strong>2 ⬆ Load a file</strong> · <strong>3 💬 Ask me about it.</strong></p>
+                            <div class="quick-actions">
+                                <button type="button" class="btn btn-primary quick-action" data-q="What can you do?">▶ Talk — what can you do?</button>
+                                <button type="button" class="btn btn-outline-primary quick-action" data-q="List my files">📁 My files</button>
+                                <button type="button" class="btn btn-outline-primary quick-action" data-q="Show system stats">◉ System stats</button>
+                            </div>
+                        </div>
+                    </div>
+                    <form id="chatForm" class="chat-input" autocomplete="off">
+                        <div class="composer-tools d-none d-md-flex">
+                            <button type="button" class="composer-tool" id="btnAttach" title="Attach a document">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5l6.5-6.5a2.8 2.8 0 0 1 4 4L11 17.5a4.5 4.5 0 0 1-6.4-6.4l7-7"/></svg>
+                                Attach
+                            </button>
+                            <span class="composer-workflow-chip">Dee function: <strong id="composerWorkflowLabel">Basic RAG</strong></span>
+                        </div>
+                        <div class="input-group">
+                            <textarea id="chatInput" class="form-control" rows="2" placeholder="Talk to Dee — ask anything; documents are one of her functions..."></textarea>
+                            <button type="submit" class="btn btn-primary" aria-label="Send">Send</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section id="helpSection" class="content-section d-none">
+                <h2>Help</h2>
+                <p class="wlr-lede">Three steps: upload a document, ask a question, check the sources. Answers come from your files first.</p>
+                <h3>How to use it</h3>
+                <ol class="wlr-steps">
+                    <li><strong>Upload</strong> a document from the Documents panel — PDF, Word, text, spreadsheets and more. It is indexed automatically.</li>
+                    <li><strong>Ask</strong> in Chat. Pick a RAG workflow first if you want a different retrieval style — Basic is the default.</li>
+                    <li><strong>Check the sources</strong> listed under each answer. If the answer is not in your documents, the app says so.</li>
+                </ol>
+                <h3>RAG workflows</h3>
+                <ul class="wlr-help-list">
+                    <li><a href="#" class="rag-workflow-link" data-workflow="basic">Basic RAG</a> — one retrieval, straight answer. Best for most questions.</li>
+                    <li><a href="#" class="rag-workflow-link" data-workflow="advanced">Advanced RAG</a> — expands the question, searches two ways, reranks, adds citations.</li>
+                    <li><a href="#" class="rag-workflow-link" data-workflow="recursive">Recursive RAG</a> — plans the answer, then retrieves per part. Best for multi-part questions.</li>
+                    <li><a href="#" class="rag-workflow-link" data-workflow="adaptive">Adaptive RAG</a> — reads the question and picks the strategy itself.</li>
+                </ul>
+                <h3>Files you can upload</h3>
+                <p>PDF, Word (.docx), text, Markdown, CSV, web pages (.html), PowerPoint, Excel, ePub, RTF, OpenDocument (.odt) and JSON. Older Office files (.doc, .xls, .ppt) need saving as .docx / .xlsx / .pptx first. A Google Docs link file (.gdoc) is not the document itself — download it as Word or PDF from Google Docs first.</p>
+                <h3>If something goes wrong</h3>
+                <ul class="wlr-help-list">
+                    <li><strong>"Document database service not available"</strong> — the document store did not start. Stop the app and start it again; if it keeps happening, another copy of the app may be holding the store folder.</li>
+                    <li><strong>Documents do not settle it</strong> — Dee searches the internet and infers from cited results; upload the document to answer from it directly.</li>
+                    <li><strong>Slow first answer</strong> — the first question after a restart can take a while; later ones are faster.</li>
+                </ul>
+                <h3>Where answers come from</h3>
+                <p>Your documents are searched first. The answer is written by Google Gemini, with Groq and Ollama as fallbacks; if no model is reachable, you get the retrieved document text instead of an error. Your files stay on this machine except for the call to the model provider you configured.</p>
+            </section>
+
+            <section id="ragWorkflowSection" class="content-section d-none">
+                <div class="wlr-workflow-head">
+                    <h2 id="ragWorkflowTitle">RAG Workflow</h2>
+                    <p id="ragWorkflowTagline" class="wlr-lede"></p>
+                </div>
+                <div id="ragWorkflowContent"></div>
+                <button type="button" class="btn btn-primary mt-3" id="btnUseWorkflow">Use this workflow</button>
+                <p class="wlr-workflow-active mt-2" id="workflowActiveNote" role="status"></p>
+            </section>
+
+            <!-- Context rail: full-screen swaps below xl; persistent files + stats rail at xl+. -->
+            <div class="context-rail">
+                <section id="documentsSection" class="content-section rail-panel d-none">
+                    <h2>Documents</h2>
+                    <p class="wlr-lede">Your uploaded files. Ask about any of them in Chat.</p>
+                    <div class="d-flex gap-2 mb-3">
+                        <button id="btnListFiles" class="btn btn-secondary">Refresh list</button>
+                    </div>
+                    <div id="dropZone" class="wlr-dropzone" tabindex="0" role="button" aria-label="Drop a file here to upload">
+                        <p class="mb-1" style="font-size:28px" aria-hidden="true">⬆</p><p class="mb-1"><strong>Drop a file here to load it</strong></p>
+                        <p class="mb-0 text-muted small">1 Pick → 2 Load → 3 Indexed — then ask Dee about it in Chat</p>
+                    </div>
+                    <ul id="documentsList" class="documents-list list-group"></ul>
+                    <form id="uploadForm" enctype="multipart/form-data" class="mt-3">
+                        <div class="d-grid gap-2 d-sm-flex">
+                            <input type="file" id="fileInput" name="file" class="form-control" accept=".txt,.pdf,.docx,.md,.csv,.html,.htm,.pptx,.xlsx,.epub,.rtf,.odt,.json" />
+                            <button type="submit" class="btn btn-primary text-nowrap">⬆ Load &amp; index</button>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0">Accepted: PDF, Word (.docx), text, Markdown, CSV, web pages, PowerPoint, Excel, ePub, RTF, OpenDocument (.odt), JSON.</p>
+                    </form>
+                    <div id="uploadStatus" class="upload-status" role="status"></div>
+                </section>
+
+                <section id="statsSection" class="content-section rail-panel d-none">
+                    <h2>System Stats</h2>
+                    <div class="d-flex gap-2 mb-3">
+                        <button id="btnRefreshStats" class="btn btn-secondary">Refresh</button>
+                    </div>
+                    <div id="statsOutput" class="wlr-stats-output" role="status"></div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <footer class="app-footer text-center py-3">
+        WhiteLabelRAG © 2025 · Answers come from your documents first
+    </footer>
+
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // RAG workflows: the four real backend modes. The copy matches what
+        // rag_manager actually does for each one; the label is what Chat shows.
+        const WORKFLOWS = {
+            basic: {
+                label: 'Basic RAG',
+                tagline: 'One retrieval, straight answer. Best for most questions.',
+                steps: ['Retrieve the chunks most similar to your question', 'Answer from those chunks only', 'Show the sources used'],
+                bestFor: 'Everyday questions with a direct answer in your documents.'
+            },
+            advanced: {
+                label: 'Advanced RAG',
+                tagline: 'Expands the question, searches two ways, reranks, adds citations.',
+                steps: ['Expand the question for better recall', 'Retrieve twice — by meaning and by keywords — then merge', 'Rerank and keep the best 3', 'Answer with citations added'],
+                bestFor: 'Tricky wording, or when the first answer missed the right passage.'
+            },
+            recursive: {
+                label: 'Recursive RAG',
+                tagline: 'Plans the answer, then retrieves per part. Best for multi-part questions.',
+                steps: ['Retrieve once to plan the answer', 'Split the answer into parts', 'Retrieve again for each part', 'Write one structured answer from all parts'],
+                bestFor: 'Questions with several parts, comparisons, or summaries across documents.'
+            },
+            adaptive: {
+                label: 'Adaptive RAG',
+                tagline: 'Reads the question and picks the strategy itself.',
+                steps: ['Analyse the question — type and complexity', 'Pick the strategy that fits', 'Run it, check the answer, refine if needed'],
+                bestFor: 'When you do not want to choose — the app picks the workflow for each question.'
+            }
+        };
+        let activeWorkflow = 'basic';
+        const workflowLabel = (key) => (WORKFLOWS[key] && WORKFLOWS[key].label) || 'Basic RAG';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const navLinks = document.querySelectorAll('.main-nav-menu .nav-link, .rag-workflow-link');
+            const sections = {
+                chat: document.getElementById('chatSection'),
+                documents: document.getElementById('documentsSection'),
+                stats: document.getElementById('statsSection'),
+                help: document.getElementById('helpSection'),
+                ragWorkflow: document.getElementById('ragWorkflowSection')
+            };
+            // At xl+ Documents/Stats live in the persistent right rail,
+            // so nav taps highlight the rail and keep the chat visible.
+            const railBp = window.matchMedia('(min-width: 1200px)');
+
+            function showSection(name) {
+                Object.values(sections).forEach(sec => sec.classList.add('d-none'));
+                if (sections[name]) {
+                    sections[name].classList.remove('d-none');
+                }
+            }
+
+            function flashRail(sectionId) {
+                const el = document.getElementById(sectionId);
+                if (!el) return;
+                el.classList.add('rail-flash');
+                setTimeout(() => el.classList.remove('rail-flash'), 900);
+            }
+
+            function setWorkflowLabel(workflow) {
+                const label = workflow.charAt(0).toUpperCase() + workflow.slice(1) + ' RAG';
+                const bar = document.getElementById('workflowCurrentLabel');
+                if (bar) bar.textContent = label;
+                const chip = document.getElementById('composerWorkflowLabel');
+                if (chip) chip.textContent = label;
+            }
+
+            // --- RAG workflow views: real content per workflow, not a placeholder. ---
+            let viewedWorkflow = 'basic';
+            function renderWorkflow(key) {
+                const w = WORKFLOWS[key] || WORKFLOWS.basic;
+                viewedWorkflow = key in WORKFLOWS ? key : 'basic';
+                document.getElementById('ragWorkflowTitle').textContent = 'RAG Workflow: ' + w.label;
+                document.getElementById('ragWorkflowTagline').textContent = w.tagline;
+                let html = '<h3>How it works</h3><ol class="wlr-steps">';
+                w.steps.forEach(step => { html += '<li>' + step + '</li>'; });
+                html += '</ol><h3>Best for</h3><p>' + w.bestFor + '</p>';
+                document.getElementById('ragWorkflowContent').innerHTML = html;
+                const note = document.getElementById('workflowActiveNote');
+                const btn = document.getElementById('btnUseWorkflow');
+                if (viewedWorkflow === activeWorkflow) {
+                    btn.style.display = 'none';
+                    note.textContent = w.label + ' is the active workflow — your questions already use it.';
+                } else {
+                    btn.style.display = '';
+                    note.textContent = '';
+                }
+            }
+
+            document.getElementById('btnUseWorkflow').addEventListener('click', () => {
+                activeWorkflow = viewedWorkflow;
+                setWorkflowLabel(activeWorkflow);
+                renderWorkflow(viewedWorkflow);
+                showSection('chat');
+                const input = document.getElementById('chatInput');
+                if (input) input.focus();
+            });
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', e => {
+                    e.preventDefault();
+                    const workflow = link.getAttribute('data-workflow');
+                    const rag = link.getAttribute('data-rag');
+                    if (workflow) {
+                        renderWorkflow(workflow);
+                        showSection('ragWorkflow');
+                    } else if (rag) {
+                        if ((rag === 'documents' || rag === 'stats') && railBp.matches) {
+                            flashRail(rag === 'documents' ? 'documentsSection' : 'statsSection');
+                        } else {
+                            showSection(rag);
+                        }
+                        if (rag === 'documents') loadFiles();
+                        if (rag === 'stats') loadStats();
+                    }
+                });
+            });
+
+            // Attach: jump to the upload form (in the rail at xl+, its own screen below).
+            const btnAttach = document.getElementById('btnAttach');
+            if (btnAttach) {
+                btnAttach.addEventListener('click', () => {
+                    const fileInput = document.getElementById('fileInput');
+                    if (railBp.matches) {
+                        flashRail('documentsSection');
+                    } else {
+                        showSection('documents');
+                    }
+                    if (fileInput) fileInput.focus();
+                });
+            }
+
+            // Show chat by default
+            showSection('chat');
+
+            // Clear chat button (sidebar triggers it)
+            const btnClearChat = document.getElementById('btnClearChat');
+            btnClearChat.addEventListener('click', () => {
+                const chatMessages = document.getElementById('chatMessages');
+                chatMessages.querySelectorAll('.message').forEach(m => m.remove());
+                const welcome = document.getElementById('welcomeMessage');
+                if (welcome) welcome.style.display = '';
+            });
+            document.querySelectorAll('[data-clear-chat]').forEach(btn => {
+                btn.addEventListener('click', () => btnClearChat.click());
+            });
+
+            // --- Documents: auto-load, file cards, drag-and-drop, ask-about-file. ---
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text == null ? '' : String(text);
+                return div.innerHTML;
+            }
+            function formatSize(bytes) {
+                if (bytes == null) return '';
+                if (bytes < 1024) return bytes + ' B';
+                if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+                return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+            }
+            function formatDate(iso) {
+                if (!iso) return '';
+                try { return new Date(iso).toLocaleString(); } catch (e) { return String(iso); }
+            }
+            function fileExt(name) {
+                const i = (name || '').lastIndexOf('.');
+                return i >= 0 ? name.slice(i + 1).toUpperCase() : 'FILE';
+            }
+            function renderFiles(files) {
+                const list = document.getElementById('documentsList');
+                list.innerHTML = '';
+                if (!files || !files.length) {
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item wlr-empty';
+                    li.textContent = '○ No files loaded yet — tap ⬆ Load file below.';
+                    list.appendChild(li);
+                    return;
+                }
+                files.forEach(file => {
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item wlr-doc-card';
+                    li.innerHTML =
+                        '<span class="wlr-doc-badge">' + escapeHtml(fileExt(file.name)) + '</span>' +
+                        '<span class="wlr-doc-info"><span class="wlr-doc-name">' + escapeHtml(file.name) + '</span>' +
+                        '<span class="wlr-doc-meta">' + escapeHtml(formatSize(file.size)) +
+                        (file.modified ? ' · ' + escapeHtml(formatDate(file.modified)) : '') + '</span></span>' +
+                        '<button type="button" class="btn btn-sm btn-outline-primary wlr-doc-ask" data-ask-file="' + escapeHtml(file.name) + '">Ask about this file</button>';
+                    list.appendChild(li);
+                });
+            }
+            function loadFiles() {
+                const list = document.getElementById('documentsList');
+                fetch('/api/files')
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.error) {
+                            list.innerHTML = '<li class="list-group-item wlr-empty">Could not load files.</li>';
+                            return;
+                        }
+                        renderFiles(data.files || []);
+                    })
+                    .catch(() => {
+                        list.innerHTML = '<li class="list-group-item wlr-empty">Could not load files — is the server running?</li>';
+                    });
+            }
+            document.getElementById('btnListFiles').addEventListener('click', loadFiles);
+            document.getElementById('documentsList').addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-ask-file]');
+                if (!btn) return;
+                const input = document.getElementById('chatInput');
+                if (input) input.value = 'What does ' + btn.getAttribute('data-ask-file') + ' contain?';
+                showSection('chat');
+                if (input) input.focus();
+            });
+
+            function setUploadStatus(text, kind) {
+                const status = document.getElementById('uploadStatus');
+                status.textContent = text;
+                status.className = 'upload-status' + (kind ? ' ' + kind : '');
+            }
+            function uploadFile(file) {
+                if (!file) {
+                    setUploadStatus('⬆ Pick a file first, then tap Load & index.', 'error');
+                    return;
+                }
+                const formData = new FormData();
+                formData.append('file', file);
+                setUploadStatus('◐ Loading ' + file.name + '… indexing it for Dee.', 'processing');
+                fetch('/api/documents/upload_and_ingest_document', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        setUploadStatus('Upload failed: ' + data.error, 'error');
+                    } else {
+                        setUploadStatus('● Indexed: ' + file.name + ' — ask Dee about it in Chat.', 'success');
+                        document.getElementById('fileInput').value = '';
+                        loadFiles(); loadStats();
+                    }
+                })
+                .catch(() => {
+                    setUploadStatus('Error uploading file.', 'error');
+                });
+            }
+            document.getElementById('uploadForm').addEventListener('submit', e => {
+                e.preventDefault();
+                uploadFile(document.getElementById('fileInput').files[0]);
+            });
+            const dropZone = document.getElementById('dropZone');
+            if (dropZone) {
+                ['dragenter', 'dragover'].forEach(evt => dropZone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dropZone.classList.add('drag-over');
+                }));
+                ['dragleave', 'drop'].forEach(evt => dropZone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dropZone.classList.remove('drag-over');
+                }));
+                dropZone.addEventListener('drop', e => {
+                    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                    if (file) uploadFile(file);
+                });
+                dropZone.addEventListener('click', () => document.getElementById('fileInput').click());
+                dropZone.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        document.getElementById('fileInput').click();
+                    }
+                });
+            }
+
+            // --- Stats: cards from /api/stats + chain status + accuracy metrics. ---
+            function statCard(label, value) {
+                return '<div class="wlr-stat-card"><div class="wlr-stat-value">' + escapeHtml(String(value)) + '</div><div class="wlr-stat-label">' + escapeHtml(label) + '</div></div>';
+            }
+            function loadStats() {
+                const out = document.getElementById('statsOutput');
+                out.innerHTML = '<p class="wlr-empty">Loading stats…</p>';
+                Promise.allSettled([
+                    fetch('/api/stats').then(r => r.json()),
+                    fetch('/api/llm/status').then(r => r.json()),
+                    fetch('/api/metrics/accuracy_regression').then(r => r.json())
+                ]).then(([stats, llm, metrics]) => {
+                    const s = stats.status === 'fulfilled' ? stats.value : null;
+                    const l = llm.status === 'fulfilled' ? llm.value : null;
+                    const m = metrics.status === 'fulfilled' ? metrics.value : null;
+                    if (!s || s.error) {
+                        out.innerHTML = '<p class="wlr-empty">Stats unavailable — is the server running?</p>';
+                        return;
+                    }
+                    let html = '<div class="wlr-stat-grid">';
+                    html += statCard('Files uploaded', s.files);
+                    html += statCard('Chunks indexed', s.chunks_indexed != null ? s.chunks_indexed : s.total_items);
+                    html += statCard('Documents in store', s.documents_in_store != null ? s.documents_in_store : s.documents_count);
+                    html += statCard('LLM provider', (l && (l.provider || l.configured_provider)) || s.llm_provider || 'none configured');
+                    html += statCard('Answer accuracy', m && m.accuracy_percent != null ? m.accuracy_percent + '%' : 'not measured yet');
+                    html += statCard('Regression', m && m.regression_percent != null ? m.regression_percent + '%' : 'not measured yet');
+                    html += '</div>';
+                    if (!s.chroma_available) {
+                        html += '<p class="wlr-stat-warn">Document store unavailable — answers fall back to retrieved text only. Restart the app if this persists.</p>';
+                    }
+                    if (l && l.chain) {
+                        if (s.ingest_note) html += '<p class="wlr-stat-warn">' + escapeHtml(s.ingest_note) + '</p>';
+                    if (m && m.basis) html += '<p class="wlr-stat-note">' + escapeHtml(m.basis) + '</p>';
+                    if (l && l.setup) html += '<p class="wlr-stat-warn">' + escapeHtml(l.setup) + '</p>';
+                    html += '<p class="wlr-stat-note">Answer chain: ' + escapeHtml(l.chain.join(' → ')) + '</p>';
+                    }
+                    out.innerHTML = html;
+                });
+            }
+            document.getElementById('btnRefreshStats').addEventListener('click', loadStats);
+
+            // Populate the xl+ rail on load; nav taps refresh below xl.
+            loadFiles();
+            loadStats();
+        });
+    </script>
+    <script>
+        // Chat: ask questions via the REST query API and render bubbles.
+        // (app.js is not loaded on this page: it needs Socket.IO and element
+        // IDs this template does not have, so it never initialized.)
+        document.addEventListener('DOMContentLoaded', () => {
+            const chatMessages = document.getElementById('chatMessages');
+            const chatForm = document.getElementById('chatForm');
+            const chatInput = document.getElementById('chatInput');
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text == null ? '' : String(text);
+                return div.innerHTML;
+            }
+
+            function addMessage(text, who, sources, workflow, inference) {
+                const welcome = document.getElementById('welcomeMessage');
+                if (welcome) welcome.style.display = 'none';
+                const wrap = document.createElement('div');
+                wrap.className = 'message message-' + who;
+                let html = '<div class="message-content">' + escapeHtml(text) + '</div>';
+                // Fluid conversation (Deo 2026-12-26): sources/workflow/inference stay in the API reply, not dumped under Dee's message.
+                if (text) {
+                    html += '<div class="message-time">' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '</div>';
+                    if (who === 'assistant') {
+                        html += '<button type="button" class="message-copy" aria-label="Copy answer">Copy</button>';
+                    }
+                }
+                wrap.innerHTML = html;
+                const copyBtn = wrap.querySelector('.message-copy');
+                if (copyBtn) {
+                    copyBtn.addEventListener('click', () => {
+                        const done = () => {
+                            copyBtn.textContent = 'Copied';
+                            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+                        };
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(text).then(done, () => { copyBtn.textContent = 'Copy failed'; });
+                        } else {
+                            copyBtn.textContent = 'Copy unavailable';
+                        }
+                    });
+                }
+                chatMessages.appendChild(wrap);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                return wrap;
+            }
+
+            async function sendQuestion(text) {
+                text = (text || '').trim();
+                if (!text) return;
+                addMessage(text, 'user');
+                const thinking = addMessage('Dee is thinking…', 'assistant');
+                thinking.classList.add('message-thinking');
+                try {
+                    const ctl = ('AbortController' in window) ? new AbortController() : null;
+                    const timer = ctl ? setTimeout(() => ctl.abort(), 90000) : null;
+                    const res = await fetch('/api/query', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ query: text, workflow_type: activeWorkflow, page: location.pathname }),
+                        signal: ctl ? ctl.signal : undefined
+                    });
+                    if (timer) clearTimeout(timer);
+                    const data = await res.json();
+                    const rag = data.rag_response || {};
+                    thinking.remove();
+                    addMessage(rag.text || 'I heard you, Deo — say a little more and I will carry it.',
+                        'assistant', rag.sources || [], rag.workflow || 'dee',
+                        rag.inference || data.inference || null);
+                } catch (err) {
+                    thinking.remove();
+                    addMessage('I am here, Deo — that ask did not reach me cleanly, so nothing ran and nothing was faked. Tap Send again.',
+                        'assistant', [], 'dee',
+                        'I infer you still want it carried: say what can you do and I will route it plainly.');
+                }
+            }
+
+            chatForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const text = chatInput.value;
+                chatInput.value = '';
+                sendQuestion(text);
+            });
+
+            document.querySelectorAll('.quick-action').forEach(btn => {
+                btn.addEventListener('click', () => sendQuestion(btn.getAttribute('data-q')));
+            });
+        });
+    </script>
+<script src="/static/js/dee-chat-shell.js"></script></body>
+</html>

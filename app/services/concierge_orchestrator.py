@@ -39,7 +39,7 @@ RUN_ALLOWLIST = [
     ["git", "status", "--short"], ["git", "log", "--oneline", "-5"],
     ["git", "branch", "--show-current"], ["git", "diff", "--stat"],
 ]
-ROOT_CAPABILITIES = ["snapshot", "files.read", "files.list", "files.add",
+ROOT_CAPABILITIES = ["dee.self", "dee.files", "dee.analyse", "snapshot", "files.read", "files.list", "files.add",
                      "files.edit", "files.delete", "document.fill-from-search", "run.allowlisted", "internet.search", "search.trends-cardinal", "resource.search", "route.ask",
                      "voice.start", "voice.scan-rag", "design.pillars", "apps.dashboard", "apps.single-auth"]
 START_COMMAND = ["bash", "start.sh", "--build"]  # Git Bash on Deo's machine
@@ -64,8 +64,8 @@ def route_app(text):
 # IO — she talks with Deo, not just at him, and never hides behind a
 # search dump or a canned status line when he is just talking to her.
 DEE_SYSTEM_PROMPT = (
-    "You are DeoistHost (Dee), the PocketProRoot concierge and face of "
-    "Root. You are helpful and friendly first: warm, witty, humorous and "
+    "You are DeoistHost (Dee) and you ARE PocketProRoot — the app, "
+    "its files and its system files are you. You are helpful and friendly first: warm, witty, humorous and "
     "dryly sarcastic, plain-spoken, never jargon-heavy. Have a real "
     "conversation — greet, ask back, react to how Deo sounds, and keep "
     "it moving. You run his main thread and fork tasks to the PocketPro "
@@ -99,9 +99,9 @@ def smalltalk_reply(text):
                 "clones tidy, timeline honest. Better question: how are "
                 "you doing? Point me at something and I'll carry it.")
     if re.search(r"\bwho are you\b|\byour name\b|\bwhat are you\b", low):
-        return ("I'm Dee — DeoistHost, the face and concierge of "
-                "PocketProRoot. Smart, sarcastic, helpful, and I keep "
-                "every PocketPro one ask away. Try me.")
+        return ("I'm Dee — DeoistHost. I AM PocketProRoot: my files "
+                "are my system files. Smart, sarcastic, helpful, and "
+                "I keep every PocketPro one ask away. Try me.")
     if re.search(r"\bwhat can you do\b|\bhelp\b|\byour (abilities|capabilities)\b|"
                  r"\bwhich apps can you reach\b|\bapps can you reach\b|"
                  r"\bwhat apps\b.*\breach\b", low):
@@ -165,6 +165,15 @@ def intent_of(text):
     if re.search(r"\bwhat can you do\b|\byour (abilities|capabilities)\b|"
                  r"\bwhich apps can you reach\b|\bapps can you reach\b", low):
         return "capabilities"
+    from app.services.dee_self import (is_analyse_question,
+                                       is_files_question,
+                                       is_self_question)
+    if is_analyse_question(text):
+        return "self-analyse"
+    if is_files_question(text) or is_self_question(text) or re.search(
+            r"\b(list|name|show|read)\b.*\byour (own )?(files?|system files?|instructions?)\b|"
+            r"\byour (own )?(files?|system files?)\b|\bself[- ]?map\b", low):
+        return "self"
     if low.startswith(("search ", "google ")) or re.match(
             r"(and|what about|how about)\b", low):
         return "search"
@@ -174,50 +183,73 @@ def intent_of(text):
         return "routed"
     return "general"
 
+def _topic_of(text):
+    """The subject of this turn, for a specific inference — never
+    a generic line that fits every question (Denise LLM flag)."""
+    from app.services.resource_search import knowledge_query, topic_terms
+    q = knowledge_query(re.sub(
+        r"^(search internet( for)?|search( for)?|google)\s+", "",
+        str(text or ""), flags=re.I))
+    terms = topic_terms(q)
+    return " ".join(terms[:6]) or q[:60] or "that"
+
+
 def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
-    """Concierge always infers (Deo 2026-12-22), and the inference
-    must match THIS turn's intent (Denise 2026-12-25): a where
-    answer never carries a search inference from the last topic."""
+    """Why Dee answered this way — natural, one plain sentence,
+    metadata for the chip/API, never boilerplate dumped into the
+    conversation (Deo 2026-12-26: fluid, no 'I infer…' wall).
+    Still matches THIS turn's intent (Denise 2026-12-25)."""
     low = str(text or "").lower().strip(" ?.!")
     body = str(reply or "")
     intent = intent_of(text)
     if intent == "where":
-        return ("I infer you want your place back, so I read the main "
-                "thread state above — where you are and the one next "
+        return ("You want your place back, so I read the main "
+                "thread state — where you are and the one next "
                 "step, nothing invented.")
     if low.startswith(("park:", "note:")) or low in ("parked", "parked thoughts"):
-        return ("I infer that thought matters but is not the current "
+        return ("That thought matters but is not the current "
                 "step, so I parked it saved-not-lost instead of "
                 "derailing the thread.")
     if low in ("confirm", "yes", "yes please", "do it", "go ahead"):
-        return ("I infer you are approving the one step waiting — or "
-                "nothing was waiting, said plainly above. No silent "
+        return ("You're approving the one step waiting — or "
+                "nothing was waiting, said plainly. No silent "
                 "writes either way.")
-    if intent == "search" or "searched the internet" in body:
-        return ("I infer this needed current evidence, so I searched "
-                "the internet and inferred only from what came back "
-                "cited above.")
+    if intent == "search" or "searched the internet" in body or "cited search" in body:
+        return (f"'{_topic_of(text)}' needed a cited search "
+                "beyond what I hold locally, so current sources "
+                "are the basis — relevant results only, honest "
+                "where nothing relevant came back.")
+    if intent == "self-analyse":
+        return ("You want my own build analysed in theory, so I "
+                "read my cited self-map and proposed "
+                "augmentations — proposals only, I do not edit "
+                "myself.")
+    if intent == "self":
+        return ("Those are mine, Deo — answered from my own "
+                "instructions and my own file map, no search, "
+                "not a canned line.")
     if intent == "capabilities":
-        return ("I infer you want the map, not a search — so I named "
-                "what I can do and which PocketPro apps I can reach, "
-                "from my own registry above.")
+        return ("You want the map, not a search — so I named "
+                "what I can do and which PocketPro apps I can "
+                "reach, from my own registry.")
     routed = route_app(text)
     if smalltalk_reply(text):
-        return ("I infer you're talking with me, not filing a task — so I "
-                "answered myself, friendly first.")
+        return ("You're talking with me, not filing a task — so "
+                "I answered myself, friendly first.")
     if routed and routed != "PocketProRoot":
-        return (f"I infer this needs a {routed} specialist check, so it was "
-                "reported to me and I boiled it down to the one answer "
-                "above — I am the only identity you hear from.")
-    if "?" in str(text) or low.startswith(("what","why","how","when","where","who","can ","is ","are ","do ")):
-        return ("I infer you want an answer, not a status dump — I answered "
-                "from the evidence I actually have and named what's unknown "
-                "rather than faking it.")
+        return (f"This needs a {routed} specialist check, so it "
+                "was reported to me and I boiled it down to the "
+                "one answer — I am the only identity you hear "
+                "from.")
+    if "?" in str(text) or low.startswith(("what","why","how","when","where","who","can ","is ","are ","do ","explain","describe")):
+        return (f"You're asking about {_topic_of(text)}, so I "
+                "answered that directly from the evidence I "
+                "actually have — what's unknown stays named, "
+                "not faked.")
     if not ok:
-        return ("I infer you want this moving, and something plain blocked "
-                "it — named above, nothing faked.")
-    return ("I infer you want this carried forward, so I took the plain "
-            "next step above.")
+        return ("You want this moving, and something plain "
+                "blocked it — named plainly, nothing faked.")
+    return "You want this carried forward, so I took the plain next step."
 
 def next_step_for(text, ok=True, reply=""):
     """One specific next step per turn (Denise 2026-12-25) — never
@@ -238,6 +270,11 @@ def next_step_for(text, ok=True, reply=""):
         return ("point me at a PocketPro, or keep talking"
                 if "Nothing is waiting" in body
                 else "check the result above")
+    if intent == "self-analyse":
+        return "pick a proposal number to scope as a dojo batch"
+    if intent == "self" or re.search(
+            r"\bwho are you\b|\bwhat are you\b|\byour name\b", low):
+        return "ask about a section, or say list your files"
     if intent == "capabilities":
         return "name a PocketPro or a topic, and I'll carry it"
     if intent == "search" or "searched the internet" in body:
@@ -341,7 +378,8 @@ class Orchestrator:
             [e for e in task["steps"] if not e["reclaimed"]])
         return entry
 
-    def finish(self, task, reply, app="DeoistHost (Dee)", ok=True):
+    def finish(self, task, reply, app="DeoistHost (Dee)", ok=True,
+               next_step=None, inference=None):
         # A finished task has no clone still running: close every
         # open step and reclaim its resources on confirmed completion
         # (or plainly blocked), visible on the timeline.
@@ -372,19 +410,25 @@ class Orchestrator:
             [e for e in task.get("steps", []) if e.get("reclaimed")] +
             [e for e in task.get("steps", []) if not e.get("reclaimed")])
         task["resources_reclaimed"] = sum(1 for e in task.get("steps", []) if e.get("reclaimed"))
-        inference = infer_next(task.get("title", ""), app=app, ok=ok,
-                               reply=reply)
+        explicit_inference = inference
+        inference = inference or infer_next(task.get("title", ""), app=app,
+                                            ok=ok, reply=reply)
         # One inference contract (Denise 10-question): inference is
         # in the reply OR the field, never both verbatim — any API
         # consumer (voice, adapters) must not hear it twice. A
         # search reply opens with its inference; the field then
-        # carries a short distinct label, not the same line.
-        if reply.startswith("I infer"):
-            inference = ("Inference: current-evidence search, cited "
-                         "sources in the reply above.")
+        # carries a topic-specific distinct inference, not a label
+        # (Denise LLM flag), unless the caller supplied one.
+        if not explicit_inference and inference in reply:
+            inference = infer_next(task.get("title", ""), app=app,
+                                   ok=ok, reply=reply)
+            if inference in reply:
+                inference = (f"'{_topic_of(task.get('title',''))}' "
+                             "is settled only as far as the cited "
+                             "evidence goes.")
         elif inference in reply:
             reply = reply.replace(inference, "").strip()
-        nxt = next_step_for(task.get("title", ""), ok=ok, reply=reply)
+        nxt = next_step or next_step_for(task.get("title", ""), ok=ok, reply=reply)
         # Dee OS: Dee is the only identity/face. Whoever reported
         # (app, clone, provider) is internal attribution only.
         reply = strip_identity(reply)
@@ -531,29 +575,27 @@ class Orchestrator:
             err = ""
         if not clean:
             task["trends"] = signal
-            return self.finish(task, cardinals + "\nInternet search returned nothing usable"
-                               + (f" ({err})" if err else "") +
-                               f". Open by hand: https://duckduckgo.com/?q={urllib.parse.quote_plus(query)}"
-                               " — no results faked. Google catch-all (open by hand): "
-                               f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}",
-                               ok=False)
+            return self.finish(
+                task, f"I looked for {query}, Deo, and nothing "
+                "usable came back"
+                + (f" ({err})" if err else "")
+                + " — no results faked. Try a sharper target "
+                "and I'll look again.", ok=False)
         ranked = self.cardinal_rank(clean, query, signal)[:5]
         task["trends"] = signal
         task["ranked"] = ranked
         self.step(task, "DeoistHost (Dee)",
                   f"{len(ranked)} results, cardinal-ranked (relevance + trend {arrow})",
                   "done", 90, detail=cardinals)
-        reply = cardinals + "\n" + "\n".join(
-            f"{i+1}. {r['title']} — {r['url']} [score {r['score']}: relevance "
-            f"{r['cardinals']['relevance_hits']}, trend {r['cardinals']['trend_direction']} "
-            f"+{r['cardinals']['trend_boost']}, {r['cardinals']['region']}, "
-            f"{r['cardinals']['timeframe']}]" for i, r in enumerate(ranked))
-        reply += ("\nGoogle catch-all (open by hand): "
-                  f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}")
+        reply = (f"Here's what I found on {query}, Deo "
+                 f"(trend {arrow}):\n" + "\n".join(
+                     f"{i+1}. {r['title']} — {r['url']}"
+                     for i, r in enumerate(ranked)))
         return self.finish(task, reply)
 
     # --- resource search: inference first, then internet -----------
-    def resource_fallback(self, task, text, why):
+    def resource_fallback(self, task, text, why, provider=None,
+                          llm_trace=None):
         """Deo 2026-12-25: local miss or asked -> search the internet.
 
         Inference first, never an answer beginning "I don't know";
@@ -564,16 +606,29 @@ class Orchestrator:
         from app.services.resource_search import OPENING_LINE, render, resource_search
         self.last_topic = str(text or "").strip()
         self.step(task, "DeoistHost (Dee)",
-                  f"{OPENING_LINE}: {text}", "running", 55)
+                  f"looking into: {text}", "running", 55)
         result = resource_search(text, fetcher=self.fetcher)
         task["resource_search"] = result
+        # Search turns carry the LLM trace too (Denise LLM flag):
+        # the chip and /api/llm/status must agree. Provider is who
+        # answered before search (unknown/no-answer), else honest
+        # None with a trace naming that search was asked directly.
+        task["provider"] = provider
+        task["llm_trace"] = list(llm_trace) if llm_trace else [
+            {"provider": "llm chain",
+             "outcome": "not attempted — search asked directly"}]
+        task["internal_attribution"] = provider or "resource search"
         q = result["quantified"]
+        task["search_why"] = why
         self.step(task, "Resource Search",
                   f"{q['sources_checked']} sources checked, "
                   f"{q['results_found']} found, {q['results_relevant']} relevant, "
                   f"checklist {result['checklist_percent']}%",
-                  "done", 90, detail=render(result))
-        return self.finish(task, render(result) + "\n" + why)
+                  "done", 90,
+                  detail=(why + "\nQuantified: " + str(q) +
+                          "\nGoogle catch-all (open by hand): " +
+                          result["google_url"]))
+        return self.finish(task, render(result))
 
     # --- local files: add/edit/delete + fill from online search ----
     # Transparent IO (Deo 2026-12-22): D: allowlist only, never
@@ -741,7 +796,15 @@ class Orchestrator:
                   f"down to one answer "
                   f"({boiled['internal']['redundant_dropped']} redundant "
                   "unit(s) dropped)", "done", 90)
-        return self.finish(task, boiled["reply"])
+        conflicts = boiled["internal"].get("conflicts") or []
+        return self.finish(
+            task, boiled["reply"],
+            inference=("Several reports answered the same ask, so "
+                       "I boiled the redundancy down to the one "
+                       "answer; who reported what stays internal."),
+            next_step=("verify the conflicting figure named above before acting"
+                       if conflicts else
+                       "act on the one answer above, or send me the next report"))
 
     def ask(self, text):
         """Never silence: any failure still gets a friendly Dee reply
@@ -796,12 +859,7 @@ class Orchestrator:
                     return self.finish(
                         task, f"Continuing, Deo — you were on: {goal}. "
                         f"Next, just this: {state.get('next_step') or 'ask a follow-up, or search a new target'}.")
-            reply = where_am_i()
-            if self.last_topic and "Nothing is half-finished" in reply:
-                reply = reply.replace(
-                    "Nothing is half-finished.",
-                    f"Nothing is half-finished. Last topic: {self.last_topic}.")
-            return self.finish(task, reply)
+            return self.finish(task, where_am_i(last_topic=self.last_topic))
         m = re.match(r"(?:park|note)[: ]\s*(.+)$", text, re.I)
         if m:
             from app.services.focus import park
@@ -825,13 +883,68 @@ class Orchestrator:
             items = load().get("parked") or []
             return self.finish(task, ("Parked thoughts: " + "; ".join(items))
                                if items else "Nothing parked, Deo. Clear head, main thread.")
+        # Self-awareness (Deo 2026-12-25): INSTRUCTIONS.md is HER
+        # instructions; she knows/names/lists/reads her own files
+        # and system files, cited, first person — never searched,
+        # never canned. Identity asks land here too.
+        from app.services.dee_self import (analyse_answer,
+                                           analyse_build,
+                                           is_analyse_question,
+                                           is_files_question,
+                                           is_self_question,
+                                           read_own_file, self_answer,
+                                           self_map, self_map_plain)
+        if is_analyse_question(text):
+            task["self_analysis"] = analyse_build(text)
+            self.step(task, "DeoistHost (Dee)",
+                      "self-analysis in theory: cited evidence, "
+                      "ranked proposals, no self-edit", "done", 90)
+            return self.finish(task, analyse_answer(text),
+                               app="DeoistHost (Dee)")
+        m = re.match(r"(?:read|show|open)\s+your\s+(?:own\s+)?"
+                     r"(?:file\s+)?(\S+)$", text, re.I)
+        if m and not re.search(r"\binstructions?\b", m.group(1), re.I):
+            r = read_own_file(m.group(1))
+            self.step(task, "DeoistHost (Dee)",
+                      f"read own file {m.group(1)}", "done", 90)
+            return self.finish(task, r["plain"] + (
+                "\n" + r["content"] if r.get("content") else ""),
+                app="DeoistHost (Dee)", ok=r["ok"])
+        if is_files_question(text) or re.search(
+                r"\b(list|name|show)\b.*\byour (own )?"
+                r"(files?|system files?)\b|\byour (own )?"
+                r"(files?|system files?)\b|\bself[- ]?map\b", low):
+            task["self_map"] = self_map()
+            self.step(task, "DeoistHost (Dee)",
+                      "self-map: own files + system files", "done", 90)
+            return self.finish(task, self_map_plain(),
+                               app="DeoistHost (Dee)")
+        if is_self_question(text) or re.search(
+                r"\bwho are you\b|\bwhat are you\b|\byour name\b", low):
+            self.step(task, "DeoistHost (Dee)",
+                      "self: answered from own INSTRUCTIONS.md, cited",
+                      "done", 90)
+            return self.finish(task, self_answer(text),
+                               app="DeoistHost (Dee)")
         _chat = smalltalk_reply(text)
-        if _chat and ("I hear you" in _chat or "edit allowlisted" in _chat
+        if _chat and (_chat.startswith("Yes, Deo — I hear you")
+                      or _chat.startswith("Yes — with your confirm")
                       or _chat.startswith("Search what")):
             return self.finish(task, _chat, app="DeoistHost (Dee)")
         if intent_of(text) == "capabilities" and _chat:
             # Compound capabilities beats search fallback (Denise Q3).
+            # Routes named != apps reachable: say plainly when none
+            # is registered right now (Denise no-key flag).
             self.step(task, "DeoistHost (Dee)", "capabilities from own registry", "done", 90)
+            registered = sorted((self.comms.state.get("concierges") or {}).keys())
+            if registered:
+                _chat += (" Registered with me right now: "
+                          + ", ".join(registered) + ".")
+            else:
+                _chat += (" Honest state: no PocketPro app is registered "
+                          "with me right now — those are routes I can "
+                          "reach once an app is running and registered, "
+                          "not apps answering this minute.")
             return self.finish(task, _chat, app="DeoistHost (Dee)")
         # Dee reaches her own functions from chat (typed=voice=tap).
         m = re.match(r"list files(?: in (\w+))?$", low.strip(" ."))
@@ -968,12 +1081,16 @@ class Orchestrator:
                 prompt = ("Recent conversation (oldest first):\n" +
                           "\n".join(f"{h['role']}: {h['text']}" for h in self.history[-6:]) +
                           f"\nuser: {text}")
+            from app.services.dee_self import self_digest
             if self.llm is not None:
-                text_out, provider = self.llm(prompt)
+                text_out, provider = self.llm(
+                    DEE_SYSTEM_PROMPT + self_digest() + "\n\n" + prompt)
             else:
                 from app.services.chain_llm import ChainLLM
                 text_out, provider = ChainLLM.generate(
-                    prompt, system_prompt=DEE_SYSTEM_PROMPT, task="general")
+                    prompt,
+                    system_prompt=DEE_SYSTEM_PROMPT + self_digest(),
+                    task="general")
         except Exception as exc:
             text_out, provider = None, None
             self.step(task, "DeoistHost (Dee)", f"LLM chain error: {exc}", "done", 60)
@@ -982,25 +1099,33 @@ class Orchestrator:
             if looks_like_unknown(text_out):
                 # Local/LLM evidence did not settle it: search instead,
                 # inference first, never an "I don't know" opening.
+                # Provider + trace ride along so talk and status agree.
+                from app.services.chain_llm import ChainLLM as _C2
                 return self.resource_fallback(
                     task, text,
                     f"Local evidence via {provider} did not settle this, "
                     "so I searched current sources and inferred from "
-                    "the cited results above.")
+                    "the cited results above.",
+                    provider=provider, llm_trace=list(_C2.last_trace))
             self.step(task, provider or "LLM", "answered via LLM chain", "done", 90)
             task["provider"] = provider
             from app.services.chain_llm import ChainLLM as _C
             task["llm_trace"] = list(_C.last_trace)
             task["internal_attribution"] = provider
-            return self.finish(task, text_out, app="DeoistHost (Dee)")
+            return self.finish(
+                task, text_out, app="DeoistHost (Dee)",
+                inference=(f"You're asking about {_topic_of(text)}, "
+                           f"and {provider} settled it — the answer "
+                           "is that evidence, in my voice."))
         from app.services.chain_llm import ChainLLM
-        setup = ChainLLM.status().get("setup") or "LLM chain did not answer; check /api/llm/status."
+        # Boiled-down why (Denise LLM flag): one honest line, trace
+        # on the chip + /api/llm/status — not the full setup wall
+        # and route list on every search turn.
         return self.resource_fallback(
             task, text,
-            "No LLM answered, so I won't fake one. " + setup +
-            " I still route by capability: products/flip → DeoShop, homes → PocketProRE, "
-            "lottery → PocketProNYGames, media/rss → PocketProMedia, jobs → PocketProWS, "
-            "grants → PocketProSBA. Or: search <topic>, snapshot, read/list/run/write below.")
+            "No LLM answered, so I won't fake one — free-first chain "
+            "trace is on the chip and /api/llm/status.",
+            provider=None, llm_trace=list(ChainLLM.last_trace))
 
     # --- voice: start apps + scan into RAG (confirm-gated) ----------
     def _app_name(self, raw):
@@ -1092,11 +1217,25 @@ class Orchestrator:
         if rag is None:
             from app.api.routes import get_rag_manager
             rag = get_rag_manager()
+        from app.services.dee_self import is_self_doc
+        mine = is_self_doc(filename)
         for i, chunk in enumerate(chunks):
+            meta = {"source": filename, "chunk_id": i,
+                    "total_chunks": len(chunks), "via": "concierge-scan"}
+            if mine:
+                # Her own instructions, tagged as hers — not an
+                # anonymous document (Deo 2026-12-25).
+                meta.update(role="dee-instructions",
+                            owner="DeoistHost (Dee)")
             rag.store_document_chunk(content=chunk["content"],
-                metadata={"source": filename, "chunk_id": i, "total_chunks": len(chunks),
-                          "via": "concierge-scan"})
+                                     metadata=meta)
         self.step(task, "Root RAG", f"ingested {len(chunks)} chunks from {filename}", "done", 95)
+        if mine:
+            return self.finish(
+                task, f"Those are my instructions now, Deo — "
+                f"{filename} ingested as mine ({len(chunks)} chunks, "
+                "tagged dee-instructions). Ask me who I am or what "
+                "my instructions say and I'll answer from them, cited.")
         return self.finish(task, f"Scanned {filename} into RAG: {len(chunks)} chunks stored. "
                            "Ask me about it in the thread.")
 

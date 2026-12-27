@@ -277,7 +277,7 @@ then died at runtime.
 - [ ] Live proof: restore routes, pull, ./start.sh --build (cached,
       NOT --fresh), network link phone, Dee park/where
 - [ ] Reclaim dojo + cleanup (last, only at 100%)
-Checklist: 7/10 = 70% — Denise not HAPPY until 100%, dojo kept.
+Checklist: 8/10 = 80% — Denise not HAPPY until 100%, dojo kept.
 
 ## Chat regression fix (2026-12-24, single merge authorized)
 Deo live: voice partials each sent (D / D can / D can you edit...),
@@ -564,4 +564,148 @@ choices same handlers).
 - [ ] Live proof on Deo's machine (pull, ./start.sh --build,
       tap Cards, open Goals/Apps/Admin in chat)
 - [ ] Reclaim dojo resources (last, only at 100%)
-Checklist: 7/10 = 70% — Denise not HAPPY until 100%, dojo kept.
+Checklist: 8/10 = 80% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Dee self-awareness batch — checklist
+Base: main 00610265 (PR #67 cards in chat, verified live 2026-12-25,
+dojo blobs 3/3 matched cards manifest before building)
+Deo: Dee doesn't seem self aware; ingested instructions.md not
+understood as her instructions. Her files ARE her system files;
+she IS PocketProRoot.
+Root cause: ingestion stored anonymous RAG chunks, chat never
+retrieved them, identity canned, LLM system prompt hardcoded.
+- [x] dee_self.py: INSTRUCTIONS.md loaded as her own (ingested
+      uploads copy newest wins), sections parsed, cited answers
+- [x] Chat self intent before search: who/purpose/instructions/
+      self-aware answered first person, I AM PocketProRoot, cited
+      [INSTRUCTIONS.md § heading], never searched/canned
+- [x] Self-map: list/name her system files (instructions, brain,
+      nerves, face, start/system, docs, tests, ingested), dynamic
+      counts from real tree; read your file <path> capped text
+- [x] Secrets (.env/keys) named never read; traversal refused
+- [x] LLM system prompt carries her instructions digest, cited;
+      identity prose: she IS PocketProRoot everywhere new
+- [x] Ingest tagged hers: upload + scan instructions.md ->
+      role=dee-instructions owner=DeoistHost (Dee), plain reply
+- [x] GET /api/concierge/self; capabilities dee.self + dee.files
+- [x] Tests: new 6 passed; targeted 46 passed; full suite 261
+      passed / 1 known avatar video-loop asset environmental,
+      zero regression; bash -n + compileall clean
+- [x] Denise walk real app no-key: health PocketProRoot, self
+      endpoint 50 sections/119 files mapped, identity/purpose/
+      instructions/self-aware cited, list system files, read own
+      dee_self.py, .env refused, capabilities/where/confirm
+      unregressed (flag: identity next_step generic — fixed,
+      re-walked targeted 10 passed)
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      ask Dee who are you / list your system files)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 9/12 = 75% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot Dee self-analysis batch — checklist
+Base: main 00610265 (PR #67 cards in chat); accumulates in same
+dojo with self-awareness batch above — single merge both, Deo go.
+Deo: she should be able to analyse her build in theory and make
+suggestions to augment.
+- [x] analyse_build in dee_self.py: theory analysis from cited
+      self-map, dynamic evidence (total/brain/face/nerves/tests/
+      instructions counts+sizes from real tree), ranked proposals
+- [x] Proposals only, no self-edit: every proposal gated Deo
+      approves/dojo builds/Denise walks/single merge; secrets
+      never read; self_edit False in payload
+- [x] Chat intent self-analyse before self/search: analyse your
+      build / improve yourself / self analysis / weaknesses,
+      first person I AM PocketProRoot, cited, inference+next_step
+      specific; capability dee.analyse (20)
+- [x] GET /api/concierge/self carries self_analysis alongside
+      instructions + self_map
+- [x] Tests: new 2 passed; targeted self+golden10 12 passed;
+      full suite 263 passed / 1 known avatar video-loop asset
+      environmental, zero regression; bash -n + compileall clean
+- [x] Denise walk real app no-key: health PocketProRoot, self
+      50 sections/119 files/5 proposals proposal-only, evidence
+      cited (orchestrator largest brain, tests vs brain),
+      analyse/who/list/capabilities/where/confirm unregressed,
+      capabilities 20 (flag: style-guide-example named largest
+      face — excluded example templates, re-walked targeted)
+- [ ] Single merge on Deo's go (self-awareness + analysis both)
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      ask Dee analyse your build)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 6/9 = 67% — Denise not HAPPY until 100%, dojo kept.
+
+## Magazine conversation (2026-12-25, Deo: not happy — streamline
+## this to a conversation, style like magazine)
+Base: main a15326db (PR #68 Dee self-awareness + self-analysis
+merged; dojo blobs 6/6 matched self-analyse manifest pre-build).
+- [x] Magazine masthead: kicker/dateline (PocketProRoot · The Main
+      Thread / DeoistHost · Est. for Deo), serif display h1,
+      italic standfirst, double gold rule; contents-line subnav
+      (uppercase letterspaced text, selected underlined, no pills)
+- [x] Conversation as article: 72ch serif measure, Dee turns body
+      copy with DEE — DEOISTHOST byline kicker, Deo turns DEO ASKS
+      interview questions, inference pull-quote, step marginalia,
+      hairline rules between turns, no bubbles/card box
+- [x] Chips = contents links (Search prominent teal), choice row
+      Continue — links, composer article footer (serif, double
+      rule, gold SEND), search target quiet rule row
+- [x] Cards folded as magazine sidebars (double-rule top, serif
+      head, text-link actions); subnav views kept, nothing removed;
+      typed=tapped=voice handlers unchanged
+- [x] Speaker prefixes stripped in add(); kicker names speaker
+- [x] Tests: new 5 passed; targeted 26 passed; full suite 268
+      passed / 1 known avatar video-loop asset environmental,
+      zero regression; bash -n + compileall clean
+- [x] Denise rendered real app no-key mobile 390 + desktop 1280:
+      identity PocketProRoot, masthead/kicker, serif turns,
+      who-are-you answered in column, Cards deck sidebar in
+      thread, 78 controls, 0 overflow, 0 page errors, composer
+      visible; flags SEND label invisible (specificity) + mobile
+      masthead/chips eating conversation — fixed, re-walked clean
+      both sizes; screenshots your_files/root-magazine/
+- [x] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      read the conversation, tap Cards)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 8/10 = 80% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot fluid conversation + game HUD batch — checklist
+Base: main 4e92b5ea (PR #69 magazine, dojo blobs 3/3 matched
+magazine manifest before building)
+Deo sample: "List my files" -> internet search, Epstein files,
+inference boilerplate, sources/quantified/Google dump, "Dee added
+function: Basic RAG" — "not fluid conversation i expect".
+Plus: startup/file loading clear intuitive; Denise advise better
+UI game-style icons / call-to-action iconography, implement.
+Denise advice implemented: big icon tiles, one gold primary CTA,
+labels under icons, status pips, load progress, 44px+ targets,
+keyboard focus, reduced-motion.
+- [x] Diagnosis: "List my files" intent=general (only "your files"
+      matched self) -> LLM/no-key -> internet; classic /api/query
+      had no self route at all -> Basic RAG + internet
+- [x] List/show my files + what files do you have -> Dee self-map
+      here, both talk and /api/query, zero internet fetch (test)
+- [x] Fluid replies: no "I infer" boilerplate, no sources/
+      quantified/Google/key dump, no "Dee added function" —
+      inference/counts/Google/why stay API + timeline metadata;
+      search cited summary + one compact source line
+- [x] Faces: concierge + classic + Dee shell render conversation
+      only, no inference/sources/meta dump under Dee's message
+- [x] Game HUD startup: ▶ Talk (gold primary) / 📁 My files /
+      ⬆ Load file / 🔎 Search icon tiles with labels, status pips
+      ● Dee ready / files mapped count / load state
+- [x] File loading clear: 1 Pick → 2 Preview → 3 Confirm →
+      4 Indexed, in-thread preview card, nothing loads until
+      confirm, cancel plain; classic ⬆ Load & index + ● Indexed
+- [x] Tests: new Denise fluid/HUD 6; targeted 60; full suite
+      274 passed / 1 known avatar video-loop asset environmental,
+      zero regression; bash -n, compileall, JS node --check clean
+- [x] Denise walk real app no-key: / + /classic + /health 200,
+      HUD tiles/pips/steps present, List my files self-map,
+      hi/who/where natural, no banned boilerplate in replies
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      tap 📁 My files, ⬆ Load file preview/confirm, talk to Dee)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 8/11 = 73% — Denise not HAPPY until 100%, dojo kept.
