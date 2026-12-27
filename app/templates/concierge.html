@@ -149,8 +149,94 @@ main{max-width:920px;margin:0 auto;padding:10px 12px 0;display:flex;flex-directi
 #deeChatGrid{flex-direction:row}#deeFace{flex:0 0 44px;width:44px}#deeChatCol{width:100%}.msg{max-width:96%}#thread{min-height:0}main{padding:8px 8px 0}
 .sub{margin-bottom:4px}#subnav{margin:4px 0}#subnav button{padding:7px 8px}
 #composer{flex-wrap:wrap}#talk{flex:1 1 100%}#composer button{flex:1;padding:10px 7px;font-size:13px;white-space:nowrap}#talk{padding:10px 4px;font-size:15px}#chips button{padding:6px 6px;font-size:14px}}
+
+/* Magazine conversation (Deo 2026-12-25: "streamline this to a conversation,
+   style like magazine"): one editorial column, not bubbles-and-cards.
+   Masthead + dateline, contents-line subnav, serif article measure,
+   Dee turns = body copy with byline kicker, Deo turns = interview
+   questions, inference = pull-quote, chips = contents links, cards
+   folded as magazine sidebars. Dark Afrocentric gold/teal kept. */
+:root{--serif:Georgia,'Iowan Old Style','Times New Roman',serif;
+ --sans:system-ui,-apple-system,'Segoe UI',sans-serif;--gold:#f0c46c;--teal:#2ee0c4;--rule:#3a4266}
+main{max-width:820px;padding:18px 20px 0}
+.lcars{height:0;background:none;border-top:3px solid var(--gold);border-bottom:1px solid var(--gold);padding-top:3px;margin-bottom:14px;border-radius:0}
+#mastKicker{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--teal);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--serif);font-size:52px;font-weight:700;letter-spacing:-.01em;line-height:1.02;display:block;margin:6px 0 2px;color:#fbf4df}
+main>.sub{font-family:var(--serif);font-style:italic;font-size:16px;line-height:1.5;opacity:.88;max-width:62ch;margin-bottom:12px}
+#subnav{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0;margin:0 0 6px;gap:4px 18px}
+#subnav button{flex:0 1 auto;background:none;border:0;border-radius:0;padding:4px 2px;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#cbbfa5}
+#subnav button[aria-selected="true"]{background:none;color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold)}
+#deeChat{background:none;border:0;border-radius:0;padding:10px 0 0}
+#deeChat h2{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+#deeChat>.sub{font-family:var(--serif);font-style:italic;font-size:15px;margin:4px 0 10px}
+#deeChatGrid{gap:18px}
+#deeFace{flex:0 0 64px;width:64px}
+#thread{gap:0;padding:0 2px;max-width:72ch}
+.msg{max-width:100%;background:none;border:0;border-radius:0;padding:14px 0 12px;margin:0;border-top:1px solid var(--rule);white-space:pre-wrap}
+.msg.her{align-self:stretch;background:none;border:0;border-top:1px solid var(--rule);font-family:var(--serif);font-size:18px;line-height:1.68;color:#f7efdb}
+.msg.her::before{content:"Dee — DeoistHost";display:block;font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--teal);margin-bottom:6px}
+.msg.you{align-self:flex-end;width:88%;background:none;color:#fff;border:0;border-top:1px solid var(--rule);border-left:3px solid var(--gold);padding-left:16px;font-family:var(--sans);font-size:16px;font-weight:600;line-height:1.55}
+.msg.you::before{content:"Deo asks";display:block;font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.msg.step{align-self:stretch;background:none;border:0;border-top:1px dotted var(--rule);font-family:var(--sans);font-size:13px;font-style:italic;opacity:.85;padding:8px 0}
+.msg.inference{align-self:stretch;background:none;border:0;border-left:3px solid var(--teal);font-family:var(--serif);font-style:italic;font-size:20px;line-height:1.5;color:#eafff8;padding:6px 0 6px 18px;margin:10px 0 10px 24px}
+.msg.inference::before{content:"Inference";display:block;font-family:var(--sans);font-style:normal;font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--teal);margin-bottom:6px}
+.choiceRow{align-self:stretch;align-items:baseline;gap:6px 16px;padding:10px 0 4px}
+.choiceRow .contLbl{font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:#cbbfa5}
+.choiceRow button{background:none;border:0;border-radius:0;padding:2px 0;color:var(--gold);font-family:var(--sans);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#chips{border-top:1px solid var(--rule);padding-top:10px;margin:10px 0 2px;gap:6px 18px}
+#chips button{flex:0 1 auto;background:none;border:0;border-radius:0;padding:4px 2px;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+#chips button:hover{text-decoration:underline;text-underline-offset:4px}
+#chips #searchChip{color:var(--teal);box-shadow:inset 0 -2px 0 var(--teal)}
+#chips button[aria-expanded="true"]{background:none;color:#fff;box-shadow:inset 0 -2px 0 #fff}
+#composer{background:none;border:0;border-top:3px double var(--gold);border-radius:0;padding:10px 0 12px;margin-top:4px}
+#composer:focus-within{outline:none;border-top-color:var(--teal)}
+#talk{font-family:var(--serif);font-size:18px}
+#talk::placeholder{font-style:italic;color:#cbbfa5}
+#composer button{background:none;border-radius:0;padding:8px 6px;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+#composer #send{color:#14100a;background:var(--gold);padding:10px 18px}
+#micBtn,#speakToggle{background:none;color:#cbbfa5}
+#speakToggle[aria-pressed="true"]{background:none;color:var(--teal);box-shadow:inset 0 -2px 0 var(--teal)}
+#searchTargetRow{background:none;border:0;border-top:1px solid var(--teal);border-bottom:1px solid var(--rule);border-radius:0;padding:8px 0}
+#searchTarget{font-family:var(--serif);font-size:17px}
+#searchTargetRow button{border-radius:0;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+#searchTargetRow #searchTargetGo{background:var(--teal);color:#06231c}
+#searchTargetClear{background:none;color:#cbbfa5}
+.msg.cardMsg{align-self:stretch;background:rgba(20,26,48,.55);border:0;border-top:3px double var(--gold);border-bottom:1px solid var(--rule);border-radius:0;padding:16px 18px;margin:12px 0}
+.cardMsg h3{font-family:var(--serif);font-size:21px;color:#fbf4df;margin-bottom:4px}
+.cardMsg .cardLine{font-family:var(--serif);font-size:16px;line-height:1.6}
+.cardActions{gap:6px 18px}
+.cardActions button{background:none;border:0;border-radius:0;padding:4px 2px;color:var(--gold);font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px}
+.cardActions button.alt{background:none;color:#cbbfa5}
+#deeChatCol>.sub{font-family:var(--sans);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+#deeChatCol>.sub a{color:#cbbfa5}
+/* Game HUD start (Denise advice 2026-12-26): big icon tiles, one
+   gold primary CTA, status pips, load progress — labels always
+   under icons, 44px+ targets, keyboard + reduced-motion safe. */
+#startHud{border-top:3px double var(--gold);border-bottom:1px solid var(--rule);padding:12px 0;margin:8px 0}
+#hudStatus{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#cbbfa5;margin-bottom:10px}
+#hudStatus .on{color:var(--teal)}
+#hudTiles{display:flex;flex-wrap:wrap;gap:10px}
+.hudTile{flex:1 1 120px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(20,26,48,.65);border:2px solid var(--teal);border-radius:14px;color:#f7efdb;font-family:var(--sans);cursor:pointer;padding:10px 6px}
+.hudTile .ico{font-size:28px;line-height:1}
+.hudTile .lbl{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.hudTile .sub2{font-size:11px;opacity:.85;text-transform:none;letter-spacing:0}
+.hudTile.primary{background:var(--gold);border-color:var(--gold);color:#14100a}
+.hudTile:hover{transform:translateY(-2px)}
+.hudTile:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#loadSteps{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-family:var(--sans);font-size:12px;font-weight:700;color:#cbbfa5}
+#loadSteps .done{color:var(--teal)}
+#loadSteps .now{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+@media(prefers-reduced-motion:reduce){.hudTile:hover{transform:none}}
+@media(max-width:640px){
+ main{padding:12px 14px 0}h1{font-size:32px}main>.sub{display:none}#deeChat>.sub{display:none} #subnav{gap:4px 12px;padding:6px 0}#chips{gap:4px 12px;padding-top:8px}
+ #deeFace{flex:0 0 44px;width:44px}#deeChatGrid{gap:12px}
+ .msg.her{font-size:17px}.msg.you{width:94%}.msg.inference{font-size:18px;margin-left:8px}
+ #composer{flex-wrap:wrap}#talk{flex:1 1 100%;font-size:16px}
+ #composer button{flex:1;padding:10px 4px}
+ #chips button{font-size:11px;padding:4px 2px}}
 </style></head><body>
 <a class="skip" href="#deeChat">Skip to Chat with Dee</a><main><div class="lcars"></div>
+<div id="mastKicker"><span>PocketProRoot · The Main Thread</span><span>DeoistHost · Est. for Deo</span></div>
 <h1>DeoistHost (Dee)</h1>
 <div class="sub">PocketProRoot concierge, main IO. Every step, agent and tool action shows here plain — no hidden actions. Writes need your confirm.</div>
 <nav id="subnav" role="tablist" aria-label="Dee views">
@@ -160,7 +246,17 @@ main{max-width:920px;margin:0 auto;padding:10px 12px 0;display:flex;flex-directi
 <button role="tab" aria-selected="false" data-view="timeline">◉ Timeline</button>
 <button role="tab" aria-selected="false" data-view="more">••• More</button></nav>
 <div class="card" id="boardPanel" data-panel="board" hidden><h2>Dee board</h2><div class="sub">Concierges and threads — same Dee, same conversation. Tap Chat to talk about anything here.</div><div id="boardOut" aria-live="polite">Loading board…</div></div>
-<div class="card" id="deeChat" data-panel="chat"><h2>Chat with Dee</h2><div class="sub">DeoistHost (Dee) thread — ask anything, right here first.</div><div id="deeChatGrid"><div id="deeFace" role="img" aria-label="Dee — DeoistHost holographic avatar, smart and sarcastic, face of PocketProRoot">
+<div class="card" id="deeChat" data-panel="chat"><h2>Chat with Dee</h2><div class="sub">DeoistHost (Dee) thread — ask anything, right here first.</div>
+<div id="startHud" aria-label="Start here">
+<div id="hudStatus" role="status"><span class="on">● Dee ready</span><span id="filesStatus">○ Loading my files…</span><span id="loadStatus">○ No file loading</span></div>
+<div id="hudTiles">
+<button class="hudTile primary" data-hud="talk" aria-label="Talk to Dee"><span class="ico" aria-hidden="true">▶</span><span class="lbl">Talk</span><span class="sub2">Start here</span></button>
+<button class="hudTile" data-hud="files" aria-label="List my files"><span class="ico" aria-hidden="true">📁</span><span class="lbl">My files</span><span class="sub2">See Dee's house</span></button>
+<button class="hudTile" data-hud="load" aria-label="Load a file"><span class="ico" aria-hidden="true">⬆</span><span class="lbl">Load file</span><span class="sub2">Pick · preview · confirm</span></button>
+<button class="hudTile" data-hud="search" aria-label="Search"><span class="ico" aria-hidden="true">🔎</span><span class="lbl">Search</span><span class="sub2">Pick a target</span></button>
+</div>
+<div id="loadSteps" aria-label="File loading progress"><span data-step="pick">1 ⬆ Pick</span><span data-step="preview">2 👁 Preview</span><span data-step="confirm">3 ✓ Confirm</span><span data-step="indexed">4 ● Indexed — ask me</span></div>
+</div><div id="deeChatGrid"><div id="deeFace" role="img" aria-label="Dee — DeoistHost holographic avatar, smart and sarcastic, face of PocketProRoot">
 <div id="deeAvatar" data-emotion="neutral">
 <img id="deePortrait" alt="Dee — DeoistHost hyperreal holographic avatar, smart and sarcastic, face of PocketProRoot">
 <video id="deeVideo" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
@@ -181,14 +277,16 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <div style="text-align:center;font-weight:800;letter-spacing:2px;color:#f0c46c">DEE · DEOISTHOST</div>
 <div style="text-align:center;opacity:.85;font-size:13px">Smart, sarcastic, running your main thread.</div>
 </div>
-<div id="deeChatCol"><div id="thread" aria-live="polite"><div class="msg"><b>Dee:</b> Hey Deo — I'm right here, face on, main thread running. Talk to me, or point me at a PocketPro and I'll fork the task.</div></div>
+<div id="deeChatCol"><div id="thread" aria-live="polite"><div class="msg her">Hey Deo — I'm right here, face on, main thread running. Talk to me, or point me at a PocketPro and I'll fork the task.</div></div>
 <div id="chips" aria-label="Quick choices">
-<button class="chip" data-say="where am i">Where am I?</button>
-<button class="chip" data-say="What can you do?">What can you do?</button>
+<button class="chip" data-say="where am i">📍 Where am I?</button>
+<button class="chip" data-say="What can you do?">❓ What can you do?</button>
+<button class="chip" data-say="List my files">📁 My files</button>
+<button class="chip" id="loadChip">⬆ Load file</button>
 <button class="chip" id="searchChip" aria-expanded="false" aria-controls="searchTargetRow">🔎 Search</button>
 <button class="chip" id="snapshotBtn">📸 Snapshot</button>
 <button class="chip" data-say="confirm">✓ Confirm</button>
-<button class="chip" data-fill="park: ">Park a thought</button>
+<button class="chip" data-fill="park: ">📌 Park a thought</button>
 <button class="chip" id="cardsChip" aria-label="Open cards in chat">▦ Cards</button></div>
 <div id="searchTargetRow" hidden><span class="tgt">🔎 Target</span><label for="searchTarget" style="position:absolute;left:-9999px">Search target</label><input id="searchTarget" type="search" placeholder="Search for…" aria-label="Search target" autocomplete="off"><button id="searchTargetGo">Search</button><button id="searchTargetClear" aria-label="Close search target">✕</button></div>
 <label for="talk" style="position:absolute;left:-9999px">Talk to Dee</label>
@@ -244,10 +342,10 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <div class="card secondary"><h2>Dojo builds PM snapshot</h2><div id="snap">Tap snapshot.</div></div>
 <script>
 const thread=document.getElementById('thread');let lastBackup=null,lastProject=null,lastRel=null;
-function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||(/^(You:|You →)/.test(text)?'you':'her'));d.textContent=text;thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
+function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||(/^(You:|You →)/.test(text)?'you':'her'));d.textContent=String(text).replace(/^(DeoistHost \(Dee\)|Dee|You|Inference):\s*/,'').replace(/^You →\s*/,'');thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
 function addNext(r){const rep=(r&&r.reply)||'';
- if(r&&r.inference&&rep.indexOf(r.inference)===-1)add('Inference: '+r.inference,'inference');
- const row=document.createElement('div');row.className='choiceRow';
+ // Fluid conversation (Deo 2026-12-26): inference stays metadata on the reply, never a separate pull-quote dump in the thread.
+ const row=document.createElement('div');row.className='choiceRow';const cl=document.createElement('span');cl.className='contLbl';cl.textContent='Continue —';row.appendChild(cl);
  const mk=(label,say)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('talk').value=say;document.getElementById('send').click()};row.appendChild(b)};
  if(r&&r.next_step)mk('▶ Next: '+r.next_step,r.next_step.includes('confirm')?'confirm':'next');
  mk('Where am I?','where am i');mk('✓ Confirm','confirm');thread.appendChild(row);thread.scrollTop=thread.scrollHeight}
@@ -665,7 +763,32 @@ document.getElementById('confirmScanBtn').onclick=async()=>{const f=document.get
  const fd=new FormData();fd.append('file',f);fd.append('confirmed','true');
  const r=await j('/api/concierge/scan',{method:'POST',body:fd});renderTask(r);speak(r.reply||'')};
 document.querySelectorAll('.card.secondary').forEach(c=>{const d=document.createElement('details');d.className='secondary';const sum=document.createElement('summary');const h=c.querySelector('h2');sum.textContent=(h?h.textContent:'More')+' — tap to open';c.parentNode.insertBefore(d,c);d.appendChild(sum);d.appendChild(c)});
-add('DeoistHost (Dee): I am Dee, the PocketProRoot concierge and main IO now. Ask me anything — chat, search, snapshot, start an app, plan a write. Every step shows here plain.');
+add('DeoistHost (Dee): Hey Deo — Dee here, ready. Tap ▶ Talk, 📁 My files, or ⬆ Load file above, or just type.');
+// Game HUD wiring: tiles = same handlers as typing/tapping/voice.
+function loadStep(name){document.querySelectorAll('#loadSteps [data-step]').forEach(el=>{const order=['pick','preview','confirm','indexed'];const i=order.indexOf(el.dataset.step),n=order.indexOf(name);el.className=i<n?'done':(i===n?'now':'')})}
+function pickLoadFile(){loadStep('pick');document.getElementById('loadStatus').textContent='◐ Pick a file…';document.getElementById('scanFile').click()}
+document.querySelectorAll('[data-hud]').forEach(b=>b.onclick=()=>{const k=b.dataset.hud;
+ if(k==='talk')document.getElementById('talk').focus();
+ else if(k==='files')sayInChat('List my files');
+ else if(k==='load')pickLoadFile();
+ else if(k==='search')openSearchTarget()});
+document.getElementById('loadChip').onclick=pickLoadFile;
+document.getElementById('scanFile').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;
+ loadStep('preview');document.getElementById('loadStatus').textContent='◐ Preview: '+file.name;
+ const card=addCard('⬆ Load this file?',[(file.name+' · '+Math.max(1,Math.round(file.size/1024))+' KB'),'Nothing loads until you confirm.'],[]);
+ const row=document.createElement('div');row.className='cardActions';card.appendChild(row);
+ const ok=document.createElement('button');ok.textContent='✓ Confirm load';ok.onclick=async()=>{loadStep('confirm');
+  document.getElementById('loadStatus').textContent='◐ Loading '+file.name+'…';
+  const fd=new FormData();fd.append('file',file);fd.append('confirmed','true');
+  const r=await j('/api/concierge/scan',{method:'POST',body:fd});renderTask(r);speak(r.reply||'');
+  loadStep('indexed');document.getElementById('loadStatus').textContent='● Indexed: '+file.name+' — ask me'};
+ const no=document.createElement('button');no.className='alt';no.textContent='✕ Cancel';
+ no.onclick=()=>{loadStep('pick');document.getElementById('loadStatus').textContent='○ No file loading';add('Load cancelled — nothing stored.','step')};
+ row.appendChild(ok);row.appendChild(no);thread.scrollTop=thread.scrollHeight});
+fetch('/api/concierge/self').then(r=>r.json()).then(d=>{const n=d&&d.self_map&&d.self_map.total;
+ const el=document.getElementById('filesStatus');
+ el.textContent=n?('● '+n+' files mapped — ready'):'○ Files status unavailable';
+ el.className=n?'on':''}).catch(()=>{document.getElementById('filesStatus').textContent='○ Files status unavailable — tap 📁 My files'});
 renderFork([],0);snapshot();
 fetch('/api/concierge/dashboard').then(r=>r.json()).then(d=>{document.getElementById('dockerPrompt').textContent=d.docker_prompt+' '+d.docker.plain+' '+(d.single_auth?d.single_auth.plain:'');const el=document.getElementById('appList');el.innerHTML='';d.apps.forEach(a=>{const det=document.createElement('details');det.className='appRow';const sum=document.createElement('summary');sum.textContent=a.name+' · ports '+a.ports.join('/')+' · '+a.status+' · single-auth '+a.auth_status;det.appendChild(sum);const meta=document.createElement('div');meta.className='meta';meta.innerHTML='';const lines=[a.does,'Repo: '+a.repo,'Folder: '+a.path,'Docker: '+(a.docker?'yes — Docker Desktop first':'no'),'Start (Git Bash): '+a.start,'API base (Dee accesses via API): '+a.api_base,'Single auth: '+a.auth_status+' — '+a.auth_plain,a.note,'Patterns: '+a.pillars.join(', ')];lines.forEach(t=>{const div=document.createElement('div');div.textContent=t;meta.appendChild(div)});const link=document.createElement('a');link.href=a.view_url;link.target='_blank';link.rel='noopener';link.textContent='View app: '+a.view_url+(a.verified?' (identity verified)':' (not verified running yet)');meta.appendChild(link);det.appendChild(meta);el.appendChild(det)})}).catch(()=>{document.getElementById('appList').textContent='Dashboard unavailable plainly — ask Dee “dashboard”.'});
 // Subnav: one interface, decision choices — chat default, rest on demand

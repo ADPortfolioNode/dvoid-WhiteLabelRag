@@ -21,9 +21,9 @@ def orch(tmp_path, monkeypatch, **kw):
 def test_inference_said_once_and_matches_search(tmp_path, monkeypatch):
     o = orch(tmp_path, monkeypatch, fetcher=lambda u: (_ for _ in ()).throw(OSError("off")))
     t = o.ask("search queens fair market rent")
-    assert t["reply"].startswith("I infer")
+    assert not t["reply"].startswith("I infer")
     assert t["inference"] not in t["reply"]  # one contract, never both
-    assert "searched the internet" in infer_next("search x", reply=t["reply"])
+    assert "cited search" in infer_next("search x", reply=t["reply"])  # topic-specific inference (Denise LLM)
     assert "carried forward" not in t["inference"]
     t2 = o.ask("hi")
     assert t2["inference"] not in t2["reply"]
@@ -43,7 +43,7 @@ def test_followup_carries_topic(tmp_path, monkeypatch):
     o = orch(tmp_path, monkeypatch, fetcher=fetch)
     o.ask("search queens fair market rent")
     t = o.ask("and in Brooklyn?")
-    assert "carried the topic forward" in t["reply"]
+    assert "carried the topic forward" in t["search_why"]
     assert "queens fair market rent" in t["reply"] and "Brooklyn" in t["reply"]
 
 def test_where_park_specific_no_nesting_no_goal_inflation(tmp_path, monkeypatch):
@@ -81,7 +81,7 @@ def test_chat_face_flags():
     assert "flex-wrap:wrap" in HTML and "overflow-x:auto" not in HTML.split("#chips{")[1].split("}")[0]
     assert "#thread{flex:1;min-height:0" in HTML
     assert "position:sticky;bottom:0" in HTML  # composer never clipped
-    assert "rep.indexOf(r.inference)===-1" in HTML  # inference once
+    assert "add('Inference: '" not in HTML  # inference metadata only
     assert "'next'" in HTML and "where am i');mk('✓ Confirm'" in HTML
     assert "speakText" in HTML and "slice(0,600)" not in HTML
     assert "thread_count" in HTML and "showing latest" in HTML
