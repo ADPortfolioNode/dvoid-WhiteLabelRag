@@ -219,15 +219,11 @@ def concierge_talk():
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status'],
                         'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'next_step': task.get('next_step', 'tell me one goal')})
+                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'timeline': task.get('timeline'), 'board': task.get('board'), 'next_step': task.get('next_step', 'tell me one goal')})
     if 'init' in low and 'scan' in low:
         ask = _init_scan().prompt()
         reply = ask['plain']
         steps.append(comms.step(thread['thread_id'], 'DeoistHost (Dee)', 'asked to run init Dee scan', 'done'))
-    elif 'snapshot' in low or 'dojo' in low or 'project' in low:
-        snap = _admin().snapshot()
-        steps.append(comms.step(thread['thread_id'], 'Root PM', 'dojo builds snapshot', 'done', snap['plain']))
-        reply = snap['plain'] + ' ' + ', '.join(f"{p['name']} main {p['main']}" for p in snap['projects'])
     elif 'admin' in low or 'elevat' in low:
         reply = 'Dee edits only allowlisted D: projects, backup first, confirm before write. Elevation is a UAC tap you approve — never silent.'
         steps.append(comms.step(thread['thread_id'], 'Root admin', 'explained safe admin', 'done'))
@@ -240,7 +236,7 @@ def concierge_talk():
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status'],
                         'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'next_step': task.get('next_step', 'tell me one goal')})
+                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'timeline': task.get('timeline'), 'board': task.get('board'), 'next_step': task.get('next_step', 'tell me one goal')})
     from app.services.concierge_orchestrator import infer_next, next_step_for
     inference = infer_next(text, reply=reply)
     comms.message(thread['thread_id'], 'DeoistHost (Dee)', reply)
@@ -255,10 +251,26 @@ def concierge_talk():
 @main_bp.route('/api/concierge/capabilities', methods=['GET'])
 def concierge_capabilities():
     from app.services.concierge_orchestrator import ROOT_CAPABILITIES, CAPABILITY_ROUTES
+    registered = _comms().board()['concierges']
     return jsonify({'app': 'PocketProRoot', 'host': 'DeoistHost', 'host_short': 'Dee',
                     'host_label': 'DeoistHost (Dee)', 'capabilities': ROOT_CAPABILITIES,
                     'routes': {a: list(w) for a, w in CAPABILITY_ROUTES},
-                    'registered': _comms().board()['concierges']})
+                    'registered': registered,
+                    'registered_count': len(registered),
+                    'plain': (f"{len(registered)} PocketPro app(s) registered "
+                              "with Dee right now." if registered else
+                              "No PocketPro app is registered with Dee "
+                              "right now — routes are named, none answering "
+                              "this minute.")})
+
+@main_bp.route('/api/concierge/self', methods=['GET'])
+def concierge_self():
+    """Dee IS PocketProRoot: her instructions + self-map of her
+    system files, dynamic counts, secrets never read."""
+    from app.services.dee_self import analyse_build, self_map, self_status
+    return jsonify({'app': 'PocketProRoot', 'identity': 'DeoistHost (Dee)',
+                    'instructions': self_status(), 'self_map': self_map(),
+                    'self_analysis': analyse_build()})
 
 @main_bp.route('/api/concierge/pillars', methods=['GET'])
 def concierge_pillars():

@@ -277,7 +277,7 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <div style="text-align:center;font-weight:800;letter-spacing:2px;color:#f0c46c">DEE · DEOISTHOST</div>
 <div style="text-align:center;opacity:.85;font-size:13px">Smart, sarcastic, running your main thread.</div>
 </div>
-<div id="deeChatCol"><div id="thread" aria-live="polite"><div class="msg her">Hey Deo — I'm right here, face on, main thread running. Talk to me, or point me at a PocketPro and I'll fork the task.</div></div>
+<div id="deeChatCol"><div id="thread" aria-live="polite"><div class="msg her">Hey Deo — I'm Dee, DeoistHost, and I AM PocketProRoot, the Root app itself. Ready, face on, main thread running. Tap ▶ Talk, 📁 My files, or ⬆ Load file above, or just type — point me at a PocketPro and I'll fork the task.</div></div>
 <div id="chips" aria-label="Quick choices">
 <button class="chip" data-say="where am i">📍 Where am I?</button>
 <button class="chip" data-say="What can you do?">❓ What can you do?</button>
@@ -381,7 +381,7 @@ async function appsCard(){const checking=addCard('▤ PocketPro apps',['Checking
   [{label:'Ask Dee: dashboard',say:'dashboard'}])}}
 function timelineCard(){const steps=(typeof forkSteps!=='undefined'?forkSteps:[]);
  addCard('◉ Task timeline',
-  steps.length?steps.map((s,i)=>'Step '+(i+1)+': '+(s.agent||s.app||'')+' — '+(s.plain||s.action||'')+' ('+Math.round(s.progress||0)+'%)')
+  steps.length?['Timeline: '+steps.filter(s=>s.status==='done'||s.status==='complete').length+'/'+steps.length+' steps done · one concierge (Dee), one thread'].concat(steps.map((s,i)=>s.plain||('Step '+(i+1)+' · '+(s.action||'')+' · '+Math.round(s.progress||0)+'%')))
    :['No task running yet — point Dee at a goal and steps land here.'],
   [{label:'▶ Replay fork demo',fn:()=>{switchView('timeline');forkDemo()}},
    {label:'Open Timeline view',view:'timeline'},{label:'Where am I?',say:'where am i'}])}
@@ -447,7 +447,7 @@ function openCardDeck(){addCard('▦ Cards — everything, right in chat',
  {label:'🔎 Search, files, run',fn:searchFilesCard},
  {label:'✎ Admin write',fn:adminCard},
  {label:'📸 Snapshot',fn:()=>snapshot(true)},
- {label:'▦ Dee board',fn:()=>{switchView('board')}},
+ {label:'▦ Dee board',fn:()=>loadBoard()},
  {label:'◉ Dee settings',fn:profileCard}])}
 
 async function snapshot(inThread){add('Step: DeoistHost (Dee) — fetching dojo builds snapshot (running)','step');
@@ -706,6 +706,7 @@ function renderTask(t){if(t.confirm&&t.confirm.action==='start')pendingStart=t.c
   const b=document.createElement('div');b.className='bar';b.setAttribute('role','progressbar');
   b.innerHTML='<i style="width:'+(s.progress||0)+'%"></i>';tl.appendChild(b);add(s.plain,'step')});
  document.querySelector('#overall>i').style.width=(t.progress||0)+'%';
+ if(t.timeline&&t.timeline.plain)add(t.timeline.plain,'step');
  if(t.reply){add((t.app||'DeoistHost (Dee)')+': '+t.reply);addNext(t);speak(t.reply)}}
 async function taskCall(url,body){try{const r=await j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});renderTask(r);return r}catch(e){add('DeoistHost (Dee): that did not reach me cleanly — nothing ran, nothing faked. Next, just this: tap it once more, or ask me in chat.','inference');return{}}}
 document.getElementById('searchBtn').onclick=()=>taskCall('/api/concierge/search',{query:document.getElementById('q').value,region:document.getElementById('trendRegion').value,timeframe:document.getElementById('trendTime').value});
@@ -763,7 +764,6 @@ document.getElementById('confirmScanBtn').onclick=async()=>{const f=document.get
  const fd=new FormData();fd.append('file',f);fd.append('confirmed','true');
  const r=await j('/api/concierge/scan',{method:'POST',body:fd});renderTask(r);speak(r.reply||'')};
 document.querySelectorAll('.card.secondary').forEach(c=>{const d=document.createElement('details');d.className='secondary';const sum=document.createElement('summary');const h=c.querySelector('h2');sum.textContent=(h?h.textContent:'More')+' — tap to open';c.parentNode.insertBefore(d,c);d.appendChild(sum);d.appendChild(c)});
-add('DeoistHost (Dee): Hey Deo — Dee here, ready. Tap ▶ Talk, 📁 My files, or ⬆ Load file above, or just type.');
 // Game HUD wiring: tiles = same handlers as typing/tapping/voice.
 function loadStep(name){document.querySelectorAll('#loadSteps [data-step]').forEach(el=>{const order=['pick','preview','confirm','indexed'];const i=order.indexOf(el.dataset.step),n=order.indexOf(name);el.className=i<n?'done':(i===n?'now':'')})}
 function pickLoadFile(){loadStep('pick');document.getElementById('loadStatus').textContent='◐ Pick a file…';document.getElementById('scanFile').click()}

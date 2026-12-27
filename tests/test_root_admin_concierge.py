@@ -69,7 +69,7 @@ def test_deoisthost_dee_identity_everywhere(tmp_path):
     base = os.path.join(os.path.dirname(__file__), "..")
     html = open(os.path.join(base, "app", "templates", "concierge.html")).read()
     for needle in ("<title>PocketProRoot — DeoistHost (Dee)</title>", "<h1>DeoistHost (Dee)</h1>",
-                   "Talk to Dee", "Dee board", "Hey Deo — Dee here, ready",
+                   "Talk to Dee", "Dee board", "Hey Deo — I'm Dee, DeoistHost, and I AM PocketProRoot",
                    "Dee listening", "Dee here. Pick a document"):
         assert needle in html, needle
     assert "Root concierge:" not in html and "Step: Root concierge" not in html
