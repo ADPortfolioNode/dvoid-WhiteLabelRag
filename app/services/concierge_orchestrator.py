@@ -91,8 +91,9 @@ def smalltalk_reply(text):
                 "chat is my front door on every page. Talk to me, or "
                 "point me at a PocketPro and I'll fork the task.")
     if re.fullmatch(r"(hi|hello|hey|yo|hiya|good (morning|afternoon|evening|night))( dee| deoisthost)?( there)?", low):
-        return ("Hey Deo — good to see you. I'm Dee, running your main "
-                "thread, face on and eyebrow raised. What are we getting "
+        return ("Hey Deo — good to see you. I'm Dee, DeoistHost, and "
+                "I AM PocketProRoot, the Root app itself, running your "
+                "main thread, face on and eyebrow raised. What are we getting "
                 "into: a build, a search, or just talk to me?")
     if re.search(r"\bhow are you\b|\bhow('s| is) it going\b|\byou good\b", low):
         return ("Running smooth on the main thread, thanks for asking — "
@@ -162,6 +163,14 @@ def intent_of(text):
         return "park"
     if low in ("confirm", "yes", "yes please", "do it", "go ahead"):
         return "confirm"
+    # One thread context (Deo 2026-12-27): "i dont see them" after
+    # board/snapshot refers to what Dee just showed — re-show it in
+    # this thread, never internet-search the fragment.
+    if re.search(r"\b(don'?t|dont|do not|can'?t|cant|not)\s+(see|se|seeing)\b"
+                 r"|\bwhere are (they|them|those)\b"
+                 r"|^(show|list)\s+(them|those|the board|board|projects|apps|builds)\b"
+                 r"|\b(dee board|the board|show board)\b", low):
+        return "board"
     if re.search(r"\bwhat can you do\b|\byour (abilities|capabilities)\b|"
                  r"\bwhich apps can you reach\b|\bapps can you reach\b", low):
         return "capabilities"
@@ -228,6 +237,10 @@ def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
         return ("Those are mine, Deo — answered from my own "
                 "instructions and my own file map, no search, "
                 "not a canned line.")
+    if intent == "board":
+        return ("That points at what I just showed you in this "
+                "thread, so I put the board right here again — "
+                "one concierge, one thread, no search.")
     if intent == "capabilities":
         return ("You want the map, not a search — so I named "
                 "what I can do and which PocketPro apps I can "
@@ -275,6 +288,8 @@ def next_step_for(text, ok=True, reply=""):
     if intent == "self" or re.search(
             r"\bwho are you\b|\bwhat are you\b|\byour name\b", low):
         return "ask about a section, or say list your files"
+    if intent == "board":
+        return "name one project above, or say snapshot"
     if intent == "capabilities":
         return "name a PocketPro or a topic, and I'll carry it"
     if intent == "search" or "searched the internet" in body:
@@ -317,6 +332,7 @@ class Orchestrator:
         self.pending_confirm = None
         self.history = []
         self.last_topic = ""
+        self.last_shown = None  # board/snapshot context, one thread
 
     # --- timeline -------------------------------------------------
     def new_task(self, title):
@@ -324,7 +340,8 @@ class Orchestrator:
         thread = self.comms.open_thread(title[:60] or "Task")
         self.tasks[tid] = {"task_id": tid, "thread_id": thread["thread_id"],
                            "title": title, "status": "running", "progress": 0,
-                           "steps": [], "reply": "", "app": "PocketProRoot"}
+                           "steps": [], "reply": "", "app": "PocketProRoot",
+                           "created_ts": __import__("time").time()}
         return self.tasks[tid]
 
     def step(self, task, agent, action, status="running", progress=None, detail=""):
@@ -364,10 +381,11 @@ class Orchestrator:
                  "pillars": pillars_for_action(action),
                  "resources": "reclaimed" if checklist["reclaim_allowed"] else "active",
                  "reclaimed": checklist["reclaim_allowed"],
-                 "plain": entry.get("plain", f"{agent} — {action} ({status})") + (
-                     f" [Dee clone {clone_id} checklist {checklist['percent']}%; resources reclaimed, reclaim+cleanup last step at 100%]"
-                     if done else
-                     f" [Dee clone {clone_id} spawned, checklist {checklist['percent']}%; resources active until 100%]")}
+                 # One concierge, one thread: plain is quantified
+                 # timeline only; clone/checklist stay metadata.
+                 "plain": (f"◉ Dee · Step {entry.get('n', len(task['steps']) + 1)} "
+                           f"· {action} · {task['progress']}% · {status} · "
+                           f"T+{max(0, int(entry.get('ts', 0) - task.get('created_ts', entry.get('ts', 0))))}s")}
         task["steps"].append(entry)
         task["clones"] = [{"clone_id": e["clone_id"], "specialty": e["clone_specialty"],
                            "resources": e["resources"], "checklist": e["checklist"],
@@ -395,10 +413,9 @@ class Orchestrator:
                 else:
                     e["resources"] = "active"  # under 100%: no reclaim
                     e["reclaimed"] = False
-                e["plain"] = e.get("plain", "").replace(
-                    "(running)", f"({e['status']})").replace(
-                    "spawned, checklist 60%; resources active until 100%",
-                    f"checklist {e['checklist_percent']}%; resources reclaimed, reclaim+cleanup last step at 100%")
+                e["plain"] = re.sub(r"· (running|blocked) ·",
+                                    f"· {e['status']} ·",
+                                    e.get("plain", ""))
         task["clones"] = [{"clone_id": e["clone_id"],
                            "specialty": e["clone_specialty"],
                            "resources": e["resources"],
@@ -410,6 +427,17 @@ class Orchestrator:
             [e for e in task.get("steps", []) if e.get("reclaimed")] +
             [e for e in task.get("steps", []) if not e.get("reclaimed")])
         task["resources_reclaimed"] = sum(1 for e in task.get("steps", []) if e.get("reclaimed"))
+        # Timeline quantified over time (Deo 2026-12-27): counts,
+        # percent and elapsed ride every finished turn.
+        _steps = task.get("steps", [])
+        _done = sum(1 for e in _steps if e.get("status") in ("done", "complete", "completed"))
+        _elapsed = int(max(0, (_steps[-1].get("ts", 0) - task.get("created_ts", _steps[-1].get("ts", 0))) if _steps else 0))
+        task["timeline"] = {"steps": len(_steps), "done": _done,
+                            "percent": 100 if ok else task.get("progress", 0),
+                            "elapsed_s": _elapsed,
+                            "plain": (f"Timeline: {_done}/{len(_steps)} steps done · "
+                                      f"{100 if ok else task.get('progress', 0)}% · T+{_elapsed}s · "
+                                      "one concierge (Dee), one thread")}
         explicit_inference = inference
         inference = inference or infer_next(task.get("title", ""), app=app,
                                             ok=ok, reply=reply)
@@ -806,6 +834,26 @@ class Orchestrator:
                        if conflicts else
                        "act on the one answer above, or send me the next report"))
 
+    def board_reply(self, task, referential=False):
+        """Board visible IN this thread (Deo 2026-12-27): projects,
+        threads and timeline counts right here — not opened above,
+        not a separate view he has to find."""
+        snap = self.admin.snapshot()
+        board = self.comms.board()
+        self.last_shown = {"kind": "board", "projects": snap["projects"],
+                           "thread_count": board["thread_count"]}
+        self.step(task, "DeoistHost (Dee)", "board in thread", "done", 90)
+        lines = [("Right here, Deo — same thread, nothing above to hunt for."
+                  if referential else "Here it is, Deo — in this thread."),
+                 f"One concierge: me, Dee — DeoistHost, and I AM PocketProRoot, "
+                 f"the Root app itself. {len(snap['projects'])} projects · "
+                 f"{board['thread_count']} threads total, latest {board['threads_shown']} on the board."]
+        lines += [f"• {p['name']} · main {p['main']} · {p.get('status', '')}"
+                  for p in snap["projects"]]
+        task["board"] = board
+        task["snapshot"] = snap
+        return self.finish(task, "\n".join(lines), app="DeoistHost (Dee)")
+
     def ask(self, text):
         """Never silence: any failure still gets a friendly Dee reply
         with inference (live bug 2026-12-22: Dee didn't respond)."""
@@ -866,6 +914,10 @@ class Orchestrator:
             park(m.group(1))
             return self.finish(task, f"Parked: {m.group(1).strip()} — saved, "
                                "not lost. Say 'parked' to see it anytime.")
+        if intent_of(text) == "board":
+            return self.board_reply(
+                task, referential=bool(re.search(
+                    r"see|\bse\b|where are", low)))
         # Follow-up fragment carries the topic (Denise 2026-12-25):
         # "and in Brooklyn?" after a Queens rent search searches the
         # rent topic in Brooklyn, not the literal fragment.
@@ -1060,9 +1112,12 @@ class Orchestrator:
             return self.finish(task, plain_summary())
         if "snapshot" in low or "dojo" in low:
             snap = self.admin.snapshot()
-            self.step(task, "Root PM", "dojo builds snapshot", "done", 90, snap["plain"])
-            return self.finish(task, snap["plain"] + " " +
-                               ", ".join(f"{p['name']} main {p['main']}" for p in snap["projects"]))
+            self.last_shown = {"kind": "snapshot", "projects": snap["projects"]}
+            self.step(task, "DeoistHost (Dee)", "dojo builds snapshot", "done", 90)
+            task["snapshot"] = snap
+            return self.finish(task, snap["plain"] + "\n" + "\n".join(
+                f"• {p['name']} · main {p['main']} · {p.get('status', '')}"
+                for p in snap["projects"]))
         chat = smalltalk_reply(text)
         if chat:
             # Conversation first: Dee talks back herself, friendly and
