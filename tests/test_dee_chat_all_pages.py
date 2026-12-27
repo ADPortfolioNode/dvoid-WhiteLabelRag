@@ -56,8 +56,7 @@ def test_dee_question_on_classic_answered_by_dee_with_inference(app):
     assert "Right here, Deo" in rag["text"]
     assert "couldn't find any relevant documents" not in rag["text"]
     assert rag["workflow"] == "dee" and j["dee"]["function"] == "conversation"
-    assert j["always_infers"] is True and j["inference"]
-    assert not j["inference"].startswith("I infer")
+    assert j["new_info"] is False and j["inference"] == ""
 
 
 def test_document_question_rag_is_function_dee_adds_with_inference(app):
@@ -75,7 +74,7 @@ def test_document_question_rag_is_function_dee_adds_with_inference(app):
                                 "workflow_type": "advanced"}).get_json()
     assert j["rag_response"]["workflow"] == "advanced"
     assert j["dee"] == {"app": "DeoistHost (Dee)", "function": "advanced RAG"}
-    assert j["always_infers"] is True and "advanced RAG" in j["inference"]
+    assert j["inference"] == "stub answer"  # conclusion in reply
 
 
 def test_no_documents_searches_internet_inference_first(app):
@@ -101,7 +100,7 @@ def test_no_documents_searches_internet_inference_first(app):
     assert text.startswith("Here's what I found")
     assert not text.lower().startswith("i don't know")
     assert "couldn't find" not in text and "[1]" in text
-    assert "looked it up" in j["inference"]
+    assert j["inference"] and j["inference"] in text
     assert j["internet_search_response"]["quantified"]["results_relevant"] >= 1
 
 
@@ -111,4 +110,6 @@ def test_talk_every_branch_always_infers(app):
         j = client.post("/api/concierge/talk",
                         json={"text": text, "page": "/jarvis"}).get_json()
         assert j["reply"], text
-        assert j["always_infers"] is True and j["inference"], text
+        assert j["always_infers"] is bool(j["inference"]), text
+        if j["inference"]:
+            assert j["inference"] in j["reply"], text

@@ -25,8 +25,8 @@ def test_dee_answers_friendly_and_always_infers(tmp_path):
     for text in ("hi", "how are you?", "what can you do?"):
         t = o.ask(text)
         assert t["reply"] and len(t["reply"]) > 60, text
-        assert t["always_infers"] is True and t["inference"] and not t["inference"].startswith("I infer")
-        assert t["inference"] not in t["reply"]  # said once, Denise 2026-12-25
+        # Conversation, no new info: no inference metadata.
+        assert t["new_info"] is False and t["inference"] == ""
 
 
 def test_blocked_route_still_infers_never_dead_end(tmp_path):
@@ -41,13 +41,16 @@ def test_internal_failure_still_gets_friendly_reply(tmp_path, monkeypatch):
                         lambda text: (_ for _ in ()).throw(RuntimeError("boom")))
     t = o.ask("hello dee, carry this")
     assert "I'm here, Deo" in t["reply"] and "nothing was faked" in t["reply"]
-    assert t["always_infers"] is True and t["inference"] and not t["inference"].startswith("I infer")
-    assert t["inference"] not in t["reply"]
+    assert t["inference"] and t["inference"] in t["reply"]
 
 
 def test_infer_next_covers_question_and_blocked():
-    assert infer_next("why is the sky blue?")
-    assert infer_next("do the thing", ok=False)
+    # No reply evidence -> no declared inference.
+    assert infer_next("why is the sky blue?") == ""
+    assert infer_next("why is the sky blue?",
+                      reply="The sky looks blue because air scatters "
+                            "blue light most.") in \
+        "The sky looks blue because air scatters blue light most."
 
 
 def test_talk_endpoint_always_json_reply_with_inference():
@@ -55,9 +58,9 @@ def test_talk_endpoint_always_json_reply_with_inference():
     client = create_app().test_client()
     j = client.post("/api/concierge/talk", json={"text": "hi"}).get_json()
     assert j["reply"] and "Dee" in j["reply"]
-    assert j["always_infers"] is True and j["inference"]
+    assert j["new_info"] is False and j["inference"] == ""
     j2 = client.post("/api/concierge/ask", json={"text": "hi"}).get_json()
-    assert j2["reply"] and j2["always_infers"] is True
+    assert j2["reply"] and j2["inference"] == ""
 
 
 def test_send_button_never_silent_in_thread():

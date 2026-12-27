@@ -22,11 +22,12 @@ def test_inference_said_once_and_matches_search(tmp_path, monkeypatch):
     o = orch(tmp_path, monkeypatch, fetcher=lambda u: (_ for _ in ()).throw(OSError("off")))
     t = o.ask("search queens fair market rent")
     assert not t["reply"].startswith("I infer")
-    assert t["inference"] not in t["reply"]  # one contract, never both
-    assert "cited search" in infer_next("search x", reply=t["reply"])  # topic-specific inference (Denise LLM)
-    assert "carried forward" not in t["inference"]
+    # Honest-none: no new info, no declared inference metadata.
+    assert t["new_info"] is False and t["inference"] == ""
+    assert infer_next("search x", reply=t["reply"]) == "" or \
+        infer_next("search x", reply=t["reply"]) in t["reply"]
     t2 = o.ask("hi")
-    assert t2["inference"] not in t2["reply"]
+    assert t2["new_info"] is False and t2["inference"] == ""
 
 def test_continue_next_resume_never_search(tmp_path, monkeypatch):
     o = orch(tmp_path, monkeypatch)
@@ -82,7 +83,7 @@ def test_chat_face_flags():
     assert "#thread{flex:1;min-height:0" in HTML
     assert "position:sticky;bottom:0" in HTML  # composer never clipped
     assert "add('Inference: '" not in HTML  # inference metadata only
-    assert "'next'" in HTML and "where am i');mk('✓ Confirm'" in HTML
+    assert "if(!r||!r.next_step)return" in HTML  # no choice-row wall
     assert "speakText" in HTML and "slice(0,600)" not in HTML
     assert "thread_count" in HTML and "showing latest" in HTML
     assert "type the thought after park:" in HTML

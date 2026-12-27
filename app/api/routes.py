@@ -486,30 +486,34 @@ def query_documents():
         # a Basic RAG dead end ("dee?" -> no documents). Document
         # questions keep the selected RAG workflow as a function Dee
         # adds inside the chat, inference visible either way.
-        from app.services.concierge_orchestrator import infer_next, smalltalk_reply
+        from app.services.concierge_orchestrator import conclusion_of, smalltalk_reply
         # Her own house first (Deo 2026-12-26): "List my files"
         # is Dee's self-map, answered here — never RAG, never an
         # internet search for somebody else's files.
         from app.services.dee_self import is_files_question, self_map_plain
         if is_files_question(query):
-            inference = infer_next(query)
+            _text = self_map_plain()
+            inference = conclusion_of(query, _text)
             return jsonify({
-                'success': True, 'always_infers': True,
+                'success': True, 'new_info': True,
+                'always_infers': bool(inference),
                 'inference': inference,
                 'dee': {'app': 'DeoistHost (Dee)', 'function': 'conversation'},
-                'rag_response': {'text': self_map_plain(), 'sources': [],
-                                 'workflow': 'dee',
-                                 'always_infers': True,
+                'rag_response': {'text': _text, 'sources': [],
+                                 'workflow': 'dee', 'new_info': True,
+                                 'always_infers': bool(inference),
                                  'inference': inference},
                 'internet_search_response': None})
         chat = smalltalk_reply(query)
         if chat:
-            inference = infer_next(query)
+            # Conversation, no new info: no inference metadata.
             return jsonify({
-                'success': True, 'always_infers': True, 'inference': inference,
+                'success': True, 'new_info': False,
+                'always_infers': False, 'inference': '',
                 'dee': {'app': 'DeoistHost (Dee)', 'function': 'conversation'},
                 'rag_response': {'text': chat, 'sources': [], 'workflow': 'dee',
-                                 'always_infers': True, 'inference': inference},
+                                 'new_info': False,
+                                 'always_infers': False, 'inference': ''},
                 'internet_search_response': None})
         top_k = data.get('top_k', 3)
         use_internet_search = data.get('use_internet_search', True)  # Default to True for fallback
@@ -544,10 +548,8 @@ def query_documents():
             rag['citations'] = result['citations']
             rag['local_miss'] = True
             internet = result
-            inference = ("Your documents did not settle this, so I "
-                         "looked it up and answered only from the "
-                         "cited results — unknown stays unknown, "
-                         "nothing faked.")
+            inference = ('' if result.get('honest_none')
+                         else conclusion_of(query, rag['text']))
             # Search turn carries LLM trace: talk/status agree.
             from app.services.chain_llm import ChainLLM as _Chain
             rag['provider'] = _Chain.last_provider
@@ -560,15 +562,13 @@ def query_documents():
                            "search is off for this ask. Turn it on, "
                            "or upload/scan the document and I'll "
                            "answer from it directly.")
-            inference = ("Not settled by the documents I can see; "
-                         "upload/scan it or allow internet search.")
+            inference = ''  # no new info, no metadata
         else:
-            inference = (f"Answered from your documents "
-                         f"({len(sources)} source(s), {workflow_type} "
-                         "RAG) — ask a follow-up and I'll stay in chat.")
-        rag.update(always_infers=True, inference=inference)
+            inference = conclusion_of(query, rag.get('text', ''))
+        rag.update(new_info=bool(inference), always_infers=bool(inference), inference=inference)
         return jsonify({
-            'success': True, 'always_infers': True, 'inference': inference,
+            'success': True, 'new_info': bool(inference),
+            'always_infers': bool(inference), 'inference': inference,
             'dee': {'app': 'DeoistHost (Dee)', 'function': workflow_type + ' RAG'},
             'rag_response': rag,
             'internet_search_response': internet
@@ -576,14 +576,15 @@ def query_documents():
         
     except Exception as e:
         logger.error(f"Error in query_documents: {str(e)}")
-        inference = ("The document function failed plainly — "
-                     "nothing faked; ask me again in chat.")
-        return jsonify({'success': False, 'always_infers': True,
+        inference = ''
+        return jsonify({'success': False, 'new_info': False,
+                        'always_infers': False,
                         'inference': inference,
                         'dee': {'app': 'DeoistHost (Dee)', 'function': 'conversation'},
                         'rag_response': {'text': "I'm here, Deo — I hit a snag "
                                          f"({type(e).__name__}), nothing faked. Ask me again.",
                                          'sources': [], 'workflow': 'dee',
-                                         'always_infers': True,
+                                         'new_info': False,
+                                         'always_infers': False,
                                          'inference': inference},
                         'internet_search_response': None}), 200

@@ -49,17 +49,22 @@ def test_golden_10_questions(tmp_path, monkeypatch):
     for q, want, t in zip(QUESTIONS, INTENTS, replies):
         assert intent_of(q) == want, q
         assert t["app"] == "DeoistHost (Dee)", q
-        assert t["always_infers"] is True and t["inference"], q
-        assert t["inference"] not in t["reply"], q  # never both
+        # Real inference only: conclusion in reply, or no
+        # metadata at all when no new info (Deo 2026-12-27).
+        assert t["always_infers"] is bool(t["inference"]), q
+        if t["inference"]:
+            assert t["inference"] in t["reply"], q
+        else:
+            assert t["new_info"] is False and t["next_step"] == "", q
         assert not t["reply"].lower().startswith("i don't know"), q
-        assert t["next_step"] and t["next_step"] != "tell me the follow-up", q
+        assert t["next_step"] != "tell me the follow-up", q
         if "Next, just this:" in t["reply"]:
             assert t["next_step"] in t["reply"], q  # field == body
     # Q2/Q9 where-state clean, inference is a where inference.
     assert "You were on: s" not in replies[1]["reply"]
     assert "Trends" not in replies[1]["reply"]
-    assert "place back" in replies[8]["inference"]
-    assert "searched the internet" not in replies[8]["inference"]
+    assert replies[8]["inference"] == ""  # where = no new info
+    assert replies[8]["new_info"] is False
     # Q3 capabilities answered from registry, never searched.
     assert "DeoShop" in replies[2]["reply"]
     assert "searched the internet" not in replies[2]["reply"]

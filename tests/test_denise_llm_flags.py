@@ -70,8 +70,8 @@ def test_explicit_search_carries_trace(tmp_path):
     t = o.ask("search queens fair market rent")
     assert t["provider"] is None
     assert t["llm_trace"] and "not attempted" in t["llm_trace"][0]["outcome"]
-    assert "queens fair market rent" in t["inference"]
-    assert "current-evidence search, cited sources" not in t["inference"]
+    # Empty fetcher = honest none: no new info, no metadata.
+    assert t["new_info"] is False and t["inference"] == ""
 
 def test_llm_unknown_search_keeps_provider_and_trace(tmp_path, monkeypatch):
     ChainLLM.last_trace = [
@@ -104,9 +104,10 @@ def test_llm_answer_inference_specific(tmp_path):
     o = orch(tmp_path, llm=lambda text: ("Paris.", "groq"))
     t = o.ask("what is the capital of France?")
     assert t["provider"] == "groq" and t["llm_trace"]
-    assert "capital france" in t["inference"]
-    assert "groq" in t["inference"]
-    assert "status dump" not in t["inference"]
+    # Conclusion is the answer itself, in the reply — provider
+    # is trace metadata, not declared inference.
+    assert t["inference"] == "Paris." and t["inference"] in t["reply"]
+    assert "groq" not in t["inference"]
 
 def test_chip_renders_on_trace_without_provider():
     js = open(os.path.join(ROOT, "app/static/js/dee-chat-shell.js")).read()

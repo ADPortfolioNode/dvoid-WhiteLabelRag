@@ -193,7 +193,8 @@ def concierge_report():
     return jsonify({'reply': task['reply'], 'app': task['app'],
                     'identity': task.get('identity'),
                     'one_answer': True, 'status': task['status'],
-                    'always_infers': True,
+                    'new_info': task.get('new_info', False),
+                    'always_infers': task.get('always_infers', False),
                     'inference': task.get('inference', ''),
                     'next_step': task.get('next_step', ''),
                     'internal': task.get('dee_os', {})})
@@ -218,8 +219,8 @@ def concierge_talk():
         return jsonify({'emotion': emo, 'thread_id': task['thread_id'], 'task_id': task['task_id'],
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status'],
-                        'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'timeline': task.get('timeline'), 'board': task.get('board'), 'next_step': task.get('next_step', 'tell me one goal')})
+                        'always_infers': task.get('always_infers', False), 'new_info': task.get('new_info', False),
+                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'timeline': task.get('timeline'), 'board': task.get('board'), 'next_step': task.get('next_step', '')})
     if 'init' in low and 'scan' in low:
         ask = _init_scan().prompt()
         reply = ask['plain']
@@ -235,8 +236,8 @@ def concierge_talk():
         return jsonify({'emotion': emo, 'thread_id': task['thread_id'], 'task_id': task['task_id'],
                         'steps': task['steps'], 'reply': reply, 'app': task['app'],
                         'progress': task['progress'], 'status': task['status'],
-                        'always_infers': task.get('always_infers', True),
-                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'timeline': task.get('timeline'), 'board': task.get('board'), 'next_step': task.get('next_step', 'tell me one goal')})
+                        'always_infers': task.get('always_infers', False), 'new_info': task.get('new_info', False),
+                        'inference': task.get('inference', ''), 'provider': task.get('provider'), 'llm_trace': task.get('llm_trace', []), 'timeline': task.get('timeline'), 'board': task.get('board'), 'next_step': task.get('next_step', '')})
     from app.services.concierge_orchestrator import infer_next, next_step_for
     inference = infer_next(text, reply=reply)
     comms.message(thread['thread_id'], 'DeoistHost (Dee)', reply)
@@ -244,8 +245,8 @@ def concierge_talk():
     return jsonify({'emotion': emo, 'thread_id': thread['thread_id'], 'steps': steps,
                     'reply': reply, 'app': 'DeoistHost (Dee)',
                     'page': d.get('page', '/'),
-                    'always_infers': True, 'inference': inference,
-                    'next_step': next_step_for(text, reply=reply)})
+                    'new_info': bool(inference), 'always_infers': bool(inference), 'inference': inference,
+                    'next_step': next_step_for(text, reply=reply) if inference else ''})
 
 # --- DeoistHost (Dee) orchestrator: routing, timeline, files, run, search ---
 @main_bp.route('/api/concierge/capabilities', methods=['GET'])
@@ -340,10 +341,10 @@ def concierge_ask():
         from app.services.concierge_orchestrator import infer_next
         reply = ("I'm here, Deo — I hit a snag (" + type(exc).__name__ +
                  "), nothing faked. Ask me again.")
-        task = {'reply': reply + NL + NL + infer_next(d.get('text', ''), ok=False),
-                'app': 'DeoistHost (Dee)', 'status': 'blocked', 'progress': 0,
-                'steps': [], 'always_infers': True,
-                'inference': infer_next(d.get('text', ''), ok=False)}
+        task = {'reply': reply, 'app': 'DeoistHost (Dee)',
+                'status': 'blocked', 'progress': 0, 'steps': [],
+                'new_info': False, 'always_infers': False,
+                'inference': '', 'next_step': 'ask me again'}
     return jsonify(task)
 
 @main_bp.route('/api/concierge/task', methods=['POST'])
@@ -374,9 +375,9 @@ def concierge_task_events(task_id):
             seen = len(task['steps'])
             yield _sse('progress', {
                 'progress': task['progress'], 'status': task['status'],
-                'always_infers': task.get('always_infers', True),
+                'always_infers': task.get('always_infers', False), 'new_info': task.get('new_info', False),
                 'inference': task.get('inference', ''),
-                'next_step': task.get('next_step', 'tell me one goal')})
+                'next_step': task.get('next_step', '')})
             if task['status'] in ('done', 'blocked'):
                 yield _sse('done', task); return
             _time.sleep(0.5)
