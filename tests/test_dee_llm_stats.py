@@ -23,7 +23,12 @@ def test_dee_no_llm_honest_setup(tmp_path, monkeypatch):
     monkeypatch.delenv("OLLAMA_ENABLED", raising=False)
     o = orch(tmp_path, llm=lambda text: (None, None))
     t = o.ask("tell me a story")
-    assert "No LLM" in t["search_why"] and "I infer" not in t["reply"]
+    # Ask-before-search (2026-12-27): honest local miss + ask,
+    # no unasked internet, no declared inference.
+    assert t["awaiting_search"] is True
+    assert "no LLM answered" in t["reply"]
+    assert "Want me to find" in t["reply"]
+    assert "I infer" not in t["reply"]
 
 def test_placeholder_keys_not_configured(monkeypatch):
     assert is_placeholder("your-gemini-api-key-here")

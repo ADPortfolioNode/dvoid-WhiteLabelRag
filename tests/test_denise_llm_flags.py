@@ -81,6 +81,8 @@ def test_llm_unknown_search_keeps_provider_and_trace(tmp_path, monkeypatch):
     o = orch(tmp_path, fetcher=_wiki,
              llm=lambda text: ("I don't know that.", "groq"))
     t = o.ask("explain photosynthesis in one sentence")
+    # Ask-before-search: provider/trace ride the ask turn itself.
+    assert t["awaiting_search"] is True
     assert t["provider"] == "groq"
     assert [x["outcome"] for x in t["llm_trace"]] == [
         "not configured", "answered", "not needed"]
@@ -95,7 +97,8 @@ def test_no_llm_search_carries_chain_trace_slim_why(tmp_path):
     t = o.ask("what is the capital of France?")
     assert t["provider"] is None
     assert len(t["llm_trace"]) == 3
-    assert "No LLM answered" in t["search_why"]
+    assert t["awaiting_search"] is True
+    assert "no LLM answered" in t["reply"]
     assert "products/flip" not in t["reply"]  # no route-list wall
     assert "Checklist:" not in t["reply"]
 

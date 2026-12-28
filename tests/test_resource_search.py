@@ -73,20 +73,28 @@ def test_relevance_and_unknown_detection():
     assert looks_like_unknown("I'm not sure about that one.")
     assert not looks_like_unknown("Queens FMR is published by HUD.")
 
-def test_dee_no_llm_searches_instead_of_stopping(tmp_path):
-    o = orch(tmp_path, llm=lambda text: (None, None), fetcher=lambda url: DDG)
+def test_dee_no_llm_asks_then_yes_searches(tmp_path):
+    calls = []
+    o = orch(tmp_path, llm=lambda text: (None, None),
+             fetcher=lambda url: calls.append(url) or DDG)
     t = o.ask("queens fair market rent")
+    assert calls == [] and "Want me to find" in t["reply"]
+    assert "no LLM answered" in t["reply"]
+    t = o.ask("yes")
     assert t["reply"].startswith("Here's what I found")
-    assert "No LLM" in t["search_why"]
+    assert "You said yes" in t["search_why"]
     assert t["resource_search"]["quantified"]["results_relevant"] == 1
     assert "resource.search" in ROOT_CAPABILITIES
 
-def test_dee_llm_unknown_triggers_search(tmp_path):
+def test_dee_llm_unknown_asks_before_search(tmp_path):
+    calls = []
     o = orch(tmp_path, llm=lambda text: ("I don't know that.", "groq"),
-             fetcher=lambda url: DDG)
+             fetcher=lambda url: calls.append(url) or DDG)
     t = o.ask("queens fair market rent")
+    assert calls == [] and t["awaiting_search"] is True
+    t = o.ask("confirm")
     assert t["reply"].startswith("Here's what I found")
-    assert "searched current sources" in t["search_why"]
+    assert "You said yes" in t["search_why"]
     assert not t["reply"].lower().startswith("i don't know")
     assert "[1]" in t["reply"]
 

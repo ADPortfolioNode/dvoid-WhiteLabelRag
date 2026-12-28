@@ -95,7 +95,12 @@ def test_topical_followup_carries_topic(tmp_path, monkeypatch):
     o.ask("search queens fair market rent")
     queries.clear()
     t = o.ask("why?")
-    # Follow-up searched the rent topic, not the fragment "why".
+    # Ask-before-search (2026-12-27): follow-up carries the rent
+    # topic into the ASK, zero internet until he says yes.
+    assert queries == []
+    assert t["awaiting_search"] is True
+    assert "fair market rent" in t["reply"].lower()
+    t = o.ask("yes")
     assert queries and any("fair" in q or "rent" in q
                            for q in queries), queries
     assert "fair market rent" in t["reply"].lower()
@@ -105,10 +110,13 @@ def test_multi_turn_dialogue_flows(tmp_path, monkeypatch):
     o = orch(tmp_path, monkeypatch, fetcher=lambda u: DDG)
     turns = [o.ask(q) for q in (
         "hi", "search queens fair market rent", "tell me more",
-        "where am i", "thanks")]
+        "no thanks", "where am i", "thanks")]
     assert turns[0]["new_info"] is False
     assert turns[1]["new_info"] is True
+    # tell-me-more asks first, carrying the topic (2026-12-27)
+    assert turns[2]["awaiting_search"] is True
     assert "fair market rent" in turns[2]["reply"].lower()
+    turns = turns[:3] + turns[4:]
     assert turns[3]["new_info"] is False
     assert turns[4]["new_info"] is False
     for t in turns:
