@@ -504,6 +504,19 @@ def query_documents():
                                  'always_infers': bool(inference),
                                  'inference': inference},
                 'internet_search_response': None})
+        from app.services.dee_self import is_status_question, status_plain
+        if is_status_question(query):
+            # Where/status from self/RAG operations (Deo
+            # 2026-12-27) — never RAG-miss -> internet inference.
+            _text = status_plain()
+            return jsonify({
+                'success': True, 'new_info': False,
+                'always_infers': False, 'inference': '',
+                'dee': {'app': 'DeoistHost (Dee)', 'function': 'conversation'},
+                'rag_response': {'text': _text, 'sources': [],
+                                 'workflow': 'dee', 'new_info': False,
+                                 'always_infers': False, 'inference': ''},
+                'internet_search_response': None})
         chat = smalltalk_reply(query)
         if chat:
             # Conversation, no new info: no inference metadata.
@@ -516,7 +529,7 @@ def query_documents():
                                  'always_infers': False, 'inference': ''},
                 'internet_search_response': None})
         top_k = data.get('top_k', 3)
-        use_internet_search = data.get('use_internet_search', True)  # Default to True for fallback
+        use_internet_search = bool(data.get('use_internet_search', False))  # Deo 2026-12-27: internet only when asked (explicit toggle/search); default local RAG first, then ask
         # The workflow the UI selected (Basic/Advanced/Recursive/Adaptive).
         # Unknown values fall back to basic — the manager does the same,
         # but the route pins it so the response always names a real workflow.
@@ -539,9 +552,8 @@ def query_documents():
                           or looks_like_unknown(rag.get('text', '')))
         internet = combined_response.get('internet_search_response', None)
         if local_miss and use_internet_search:
-            # Deo 2026-12-25: local search fails -> Dee searches the
-            # internet herself, inference first and cited, instead of
-            # a no-documents dead end or asking him to say "search".
+            # Explicit ask only (Deo 2026-12-27): use_internet_search
+            # true is his word to find it online; inference cited.
             from app.services import resource_search as _rs
             result = _rs.resource_search(query)
             rag['text'] = _rs.render(result)
@@ -557,11 +569,17 @@ def query_documents():
                 {'provider': 'llm chain',
                  'outcome': 'not attempted — documents searched first'}]
         elif local_miss:
+            # Conversational ask-before-search (Deo 2026-12-27):
+            # RAG first, local miss named, wait for his word.
             rag['text'] = ("Your documents don't settle that one, "
-                           "Deo — unknown, not a no, and internet "
-                           "search is off for this ask. Turn it on, "
-                           "or upload/scan the document and I'll "
-                           "answer from it directly.")
+                           "Deo — unknown, not a no. Want me to "
+                           f"find '{query}' on the internet? Say "
+                           "yes in chat, or turn internet search "
+                           "on for this ask, and I'll search it "
+                           "cited. Or upload/scan the document "
+                           "and I'll answer from it directly.")
+            rag['awaiting_search'] = True
+            rag['pending_search_query'] = query
             inference = ''  # no new info, no metadata
         else:
             inference = conclusion_of(query, rag.get('text', ''))
@@ -571,6 +589,7 @@ def query_documents():
             'always_infers': bool(inference), 'inference': inference,
             'dee': {'app': 'DeoistHost (Dee)', 'function': workflow_type + ' RAG'},
             'rag_response': rag,
+            'awaiting_search': bool(rag.get('awaiting_search')),
             'internet_search_response': internet
         })
         

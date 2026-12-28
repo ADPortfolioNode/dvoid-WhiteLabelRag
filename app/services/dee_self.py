@@ -500,3 +500,71 @@ def analyse_answer(question=""):
         "it as a dojo batch for your go — nothing changes until "
         "you say so.")
     return "\n".join(lines)
+
+
+# --- where/status from self operations (Deo 2026-12-27) --------
+# "Root still doesnt know where it is / status infers via internet
+# instead of RAG operations first; wait for me to ask find info on
+# internet." Status is self-knowledge: identity, place, focus,
+# instructions, self-map, ingested docs, LLM rungs configured.
+# Read locally, cited to her own operations — never searched.
+_STATUS_RE = re.compile(
+    r"^status( report| check| update)?$|"
+    r"\b(your|dee'?s|root'?s|pocketproroot'?s|system) status\b|"
+    r"\bwhat'?s your status\b|\bstatus of (you|dee|root)\b|"
+    r"\bwhere are you\b|\bwhere is (dee|root|pocketproroot)\b|"
+    r"\bwhere do you (live|run)\b|"
+    r"\bare you (running|up|online|awake)\b|"
+    r"\bhow are you running\b|\bwhat state are you in\b|"
+    r"\bhow is (root|dee|pocketproroot) (doing|running)\b", re.I)
+
+
+def is_status_question(text):
+    return bool(_STATUS_RE.search(str(text or "").strip(" ?.!")))
+
+
+def status_plain(last_topic="", registered=None):
+    """Where Dee is + her status, from her own operations only."""
+    from app.services.focus import load as _focus, where_am_i
+    m = self_map()
+    doc = self_status()
+    ingested = m["groups"].get("my system files — ingested", [])
+    lines = [
+        "Right here, Deo — I'm Dee, DeoistHost, and I AM "
+        "PocketProRoot, running as this app in our main chat "
+        "thread. That's where I am; no internet needed to know it.",
+        where_am_i(last_topic=last_topic),
+        (f"My instructions: {doc['name']}, {doc['sections']} "
+         "sections loaded as mine." if doc["loaded"] else
+         "My instructions file is not loaded right now — plain, "
+         "not faked."),
+        f"My house: {m['total']} system files mapped; "
+        f"{len(ingested)} ingested document(s) in my uploads"
+        + (": " + ", ".join(ingested[:8]) if ingested else "") + ".",
+    ]
+    try:
+        from app.services.chain_llm import ChainLLM
+        st = ChainLLM.status()
+        configured = [r["provider"] for r in st.get("providers", [])
+                      if r.get("available")]
+        lines.append(
+            "My LLM rungs configured: "
+            + (", ".join(configured) if configured else
+               "none right now — I still answer from my own "
+               "files, focus and RAG operations")
+            + f"; last answered by {st.get('provider') or 'nobody yet'}.")
+    except Exception:
+        lines.append("My LLM chain status is unreadable right "
+                     "now — named plainly, not guessed.")
+    if registered is not None:
+        lines.append(
+            f"PocketPro apps registered with me: "
+            f"{len(registered)}"
+            + (": " + ", ".join(sorted(registered)) if registered
+               else " — routes named, none answering this minute")
+            + ".")
+    lines.append(
+        "Ask me about my files, your documents, or say "
+        "'search internet for <topic>' when you want me to go "
+        "find something online — I wait for your word on that.")
+    return "\n".join(lines)

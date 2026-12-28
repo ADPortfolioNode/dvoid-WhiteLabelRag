@@ -1,5 +1,7 @@
-"""Deo 2026-12-25: search internet when local fails or asked;
-never begin with "I don't know"; fluid cited reply (2026-12-26)."""
+"""Explicit-ask internet (Deo 2026-12-27, supersedes 12-25
+auto-search): local/RAG first, local miss -> Dee ASKS, waits for
+his word; asked/confirmed -> fluid cited search, never an
+"I don't know" opening."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.services.resource_search import OPENING_LINE, render, resource_search
@@ -40,14 +42,19 @@ def test_explicit_search_asked_goes_internet_cited(tmp_path):
     o = orch(tmp_path, llm=lambda t: ("unused", "groq"), fetcher=lambda u: DDG)
     t = o.ask("search queens fair market rent")
     assert t["reply"].startswith("Here's what I found")
-    assert "You asked me to search" in t["search_why"]
+    assert "You asked me to find it on the internet" in t["search_why"]
     assert "[1]" in t["reply"]
     assert t["resource_search"]["quantified"]["results_relevant"] == 1
 
 
-def test_llm_unknown_searches_fluid(tmp_path):
+def test_llm_unknown_asks_then_yes_searches_fluid(tmp_path):
+    calls = []
     o = orch(tmp_path, llm=lambda t: ("I don't know that.", "groq"),
-             fetcher=lambda u: DDG)
+             fetcher=lambda u: calls.append(u) or DDG)
     t = o.ask("queens fair market rent")
+    assert calls == [] and t["awaiting_search"] is True
+    assert "Want me to find" in t["reply"]
+    assert "don't settle" in t["reply"]
+    t = o.ask("yes")
     assert t["reply"].startswith("Here's what I found")
-    assert "did not settle this" in t["search_why"]
+    assert "You said yes" in t["search_why"]

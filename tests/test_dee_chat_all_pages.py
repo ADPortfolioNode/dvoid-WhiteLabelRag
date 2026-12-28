@@ -77,9 +77,9 @@ def test_document_question_rag_is_function_dee_adds_with_inference(app):
     assert j["inference"] == "stub answer"  # conclusion in reply
 
 
-def test_no_documents_searches_internet_inference_first(app):
-    # Deo 2026-12-25: local miss -> Dee searches herself, inference
-    # first and cited; never a no-documents / "I don't know" opening.
+def test_no_documents_asks_before_internet(app):
+    # Deo 2026-12-27: RAG first, local miss -> Dee ASKS, waits
+    # for his word; explicit use_internet_search is that word.
     class Stub:
         def query_documents(self, query, n_results=3, workflow_type="basic",
                             force_internet_search=False):
@@ -96,6 +96,13 @@ def test_no_documents_searches_internet_inference_first(app):
                side_effect=lambda q: real_rs(q, fetcher=lambda u: ddg, env={})):
         j = app.test_client().post(
             "/api/query", json={"query": "what does the document say"}).get_json()
+        # Default: no unasked internet — conversational ask.
+        assert j["awaiting_search"] is True
+        assert "Want me to find" in j["rag_response"]["text"]
+        assert j["internet_search_response"] is None
+        j = app.test_client().post(
+            "/api/query", json={"query": "what does the document say",
+                                "use_internet_search": True}).get_json()
     text = j["rag_response"]["text"]
     assert text.startswith("Here's what I found")
     assert not text.lower().startswith("i don't know")

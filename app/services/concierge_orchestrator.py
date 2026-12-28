@@ -161,8 +161,9 @@ def intent_of(text):
         return "where"
     if low.startswith(("park:", "note:")) or low in ("parked", "parked thoughts"):
         return "park"
-    if low in ("confirm", "yes", "yes please", "do it", "go ahead"):
-        return "confirm"
+    if low in ("confirm", "yes", "yes please", "do it", "go ahead",
+               "no", "no thanks", "not now", "skip", "never mind"):
+        return "confirm"  # yes/no answer: meta, no new info
     # One thread context (Deo 2026-12-27): "i dont see them" after
     # board/snapshot refers to what Dee just showed — re-show it in
     # this thread, never internet-search the fragment.
@@ -176,21 +177,41 @@ def intent_of(text):
         return "capabilities"
     from app.services.dee_self import (is_analyse_question,
                                        is_files_question,
-                                       is_self_question)
+                                       is_self_question,
+                                       is_status_question)
+    # Where/status is self-knowledge (Deo 2026-12-27): answered
+    # from RAG/self operations first, never internet-inferred.
+    if is_status_question(text):
+        return "status"
     if is_analyse_question(text):
         return "self-analyse"
     if is_files_question(text) or is_self_question(text) or re.search(
             r"\b(list|name|show|read)\b.*\byour (own )?(files?|system files?|instructions?)\b|"
             r"\byour (own )?(files?|system files?)\b|\bself[- ]?map\b", low):
         return "self"
-    if low.startswith(("search ", "google ")) or re.match(
-            r"(and|what about|how about)\b", low):
+    if wants_internet(text):
         return "search"
     if smalltalk_reply(text):
         return "smalltalk"
     if route_app(text):
         return "routed"
     return "general"
+
+def wants_internet(text):
+    """Deo asked to find it on the internet — the only door to
+    internet search (2026-12-27: wait for me to ask). 'search X',
+    'google X', 'find/look up X online/on the internet/web'.
+    A bare question, a local miss, or a follow-up fragment is
+    NOT permission: Dee answers locally first, then asks."""
+    low = str(text or "").lower().strip(" ?.!")
+    return bool(
+        low.startswith(("search ", "search internet", "google "))
+        or re.search(r"\b(find|look up|search|check)\b.*"
+                     r"\b(on the internet|online|on the web|"
+                     r"on google)\b", low)
+        or low in ("search it", "search that", "go search",
+                   "find it online", "search the internet"))
+
 
 def _topic_of(text):
     """The subject of this turn, for a specific inference — never
@@ -239,7 +260,7 @@ def conclusion_of(text, reply=""):
 # No inference metadata, no next-step row, no timeline dump in
 # the thread for these (Deo 2026-12-27).
 NO_NEW_INFO_INTENTS = ("where", "park", "confirm", "smalltalk",
-                       "capabilities")
+                       "capabilities", "status")
 
 
 def infer_next(text, app="DeoistHost (Dee)", ok=True, reply=""):
@@ -262,6 +283,8 @@ def next_step_for(text, ok=True, reply=""):
     m = re.search(r"Next, just this: ([^.]+)\.", body)
     if m:
         return m.group(1).strip()
+    if intent == "status":
+        return "ask about my files, or say search internet for a topic"
     if intent == "where":
         return "say continue to carry on, or tell me a new goal"
     if intent == "park":
@@ -312,8 +335,9 @@ def _auth_http(url, payload=None, headers=None, timeout=2):
             return e.code, {}
 
 class Orchestrator:
-    def __init__(self, admin, comms, fetcher=None, http=_http_json, llm=None):
+    def __init__(self, admin, comms, fetcher=None, http=_http_json, llm=None, rag=None):
         self.admin, self.comms, self.http, self.llm = admin, comms, http, llm
+        self.rag = rag  # injectable RAG-first door (tests/stub)
         self.fetcher = fetcher or self._fetch
         self.tasks = {}
         self.pending_confirm = None
@@ -459,7 +483,12 @@ class Orchestrator:
         if inference and inference not in reply:
             inference = conclusion_of(title, reply)
         nxt = ""
-        if new_info or not ok:
+        if task.get("awaiting_search"):
+            # Conversational ask-before-search: no inference
+            # metadata, but one real next step — confirm searches.
+            new_info, inference = False, ""
+            nxt = next_step or "confirm to search the internet, or keep talking"
+        elif new_info or not ok:
             nxt = next_step or next_step_for(title, ok=ok, reply=reply)
         task["internal_attribution"] = (
             app if app != DEE_IDENTITY else task.get("internal_attribution"))
@@ -629,7 +658,9 @@ class Orchestrator:
     # --- resource search: inference first, then internet -----------
     def resource_fallback(self, task, text, why, provider=None,
                           llm_trace=None):
-        """Deo 2026-12-25: local miss or asked -> search the internet.
+        """Internet door, explicit-ask only (Deo 2026-12-27):
+        callers reach here only when Deo asked to search/find
+        online, or confirmed Dee's ask-before-search question.
 
         Inference first, never an answer beginning "I don't know";
         then Google catch-all + matching free APIs, relevant-only
@@ -837,6 +868,61 @@ class Orchestrator:
                        if conflicts else
                        "act on the one answer above, or send me the next report"))
 
+    def ask_before_search(self, task, query, why_local="",
+                          provider=None, llm_trace=None):
+        """Conversational interface (Deo 2026-12-27): local/RAG/
+        self first; if that does not settle it, ASK — wait for
+        his word before any internet search. Confirm/yes runs
+        the carried query; anything else moves on, pending dies."""
+        self.pending_confirm = {"action": "search", "query": query,
+                                "provider": provider,
+                                "llm_trace": llm_trace}
+        task["awaiting_search"] = True
+        task["pending_search_query"] = query
+        task["provider"] = provider  # None is honest, key present
+        if llm_trace:
+            task["llm_trace"] = list(llm_trace)
+        self.step(task, "DeoistHost (Dee)",
+                  "local first; asking before internet search",
+                  "done", 90)
+        self.last_topic = _topic_of(query)
+        lead = (why_local + " " if why_local else "")
+        return self.finish(
+            task,
+            lead + f"Want me to find '{query}' on the internet, "
+            "Deo? Say yes and I'll search it cited — or keep "
+            "talking and we stay right here.",
+            next_step=(f"confirm to search the internet for "
+                       f"{query}, or keep talking"))
+
+    def _local_rag_answer(self, text):
+        """RAG operations first: ingested documents answer before
+        LLM/internet when the store is actually available.
+        Returns (reply, sources) or None — a miss is data, then
+        Dee asks before searching. Never forces internet."""
+        try:
+            if self.rag is not None:
+                out = self.rag(text)
+            else:
+                from app.services.rag_manager import _rag_manager_instance
+                mgr = _rag_manager_instance
+                if mgr is None or not getattr(mgr, "chroma_service", None):
+                    return None  # store not up: self/LLM door, plain
+                out = mgr.query_documents(
+                    text, n_results=3, force_internet_search=False)
+            rag = (out or {}).get("rag_response", out) or {}
+            body = str(rag.get("text") or "").strip()
+            sources = rag.get("sources") or []
+            from app.services.resource_search import looks_like_unknown
+            if not body or rag.get("error") or not sources \
+                    or looks_like_unknown(body):
+                return None
+            names = ", ".join(str(x) for x in sources[:4])
+            return (body + f"\nFrom your documents in my RAG: {names}.",
+                    sources)
+        except Exception:
+            return None
+
     def board_reply(self, task, referential=False):
         """Board visible IN this thread (Deo 2026-12-27): projects,
         threads and timeline counts right here — not opened above,
@@ -879,6 +965,30 @@ class Orchestrator:
         task = self.new_task(text)
         self.step(task, "DeoistHost (Dee)", f"heard: {text}", "done", 10)
         low = text.lower()
+        # Ask-before-search answer (Deo 2026-12-27): yes/confirm
+        # runs the carried internet query; no declines plainly;
+        # any other turn moves on and the pending search dies.
+        _pend = self.pending_confirm or {}
+        if _pend.get("action") == "search":
+            if low.strip(" ?.!") in (
+                    "yes", "yes please", "confirm", "do it",
+                    "go ahead", "search it", "search that",
+                    "go search", "find it online",
+                    "search the internet", "yes search"):
+                self.pending_confirm = None
+                return self.resource_fallback(
+                    task, _pend["query"],
+                    "You said yes, so I searched the internet and "
+                    "inferred only from what came back cited.",
+                    provider=_pend.get("provider"),
+                    llm_trace=_pend.get("llm_trace"))
+            if low.strip(" ?.!") in ("no", "no thanks", "not now",
+                                     "skip", "never mind"):
+                self.pending_confirm = None
+                return self.finish(
+                    task, "Staying right here, Deo — no search. "
+                    "What else is on your mind?")
+            self.pending_confirm = None  # moved on; no stale search
         # No regressive conversation (Deo 2026-12-27): asking the
         # same thing again gets the same conclusion, short — no
         # re-search, no metadata wall about no new info.
@@ -901,10 +1011,11 @@ class Orchestrator:
             topic = self.last_topic or (
                 _topic_of(self.last_user_text) if self.last_user_text else "")
             if topic and topic != "that":
-                return self.resource_fallback(
+                return self.ask_before_search(
                     task, f"{topic} {text.strip(' ?.')} explanation",
-                    f"Follow-up on '{topic}' — carried the topic "
-                    "forward instead of searching the fragment.")
+                    f"Still on '{topic}', Deo — I carried the "
+                    "topic forward, and I won't search the "
+                    "fragment (or the internet) unasked.")
             return self.finish(
                 task, "More on what, Deo? Name the topic and I'll "
                 "stay on it — I won't guess one for you.")
@@ -916,6 +1027,13 @@ class Orchestrator:
                 return self.finish(task, "Nothing is waiting on a confirm, Deo. "
                                    "Next, just this: point me at a PocketPro, "
                                    "or keep talking.")
+            if pend.get("action") == "search":
+                return self.resource_fallback(
+                    task, pend["query"],
+                    "You confirmed, so I searched the internet "
+                    "and inferred only from what came back cited.",
+                    provider=pend.get("provider"),
+                    llm_trace=pend.get("llm_trace"))
             if pend.get("action") == "start":
                 return self.start_app(pend["app"], confirmed=True)
             if pend.get("action") == "fill":
@@ -946,6 +1064,20 @@ class Orchestrator:
             park(m.group(1))
             return self.finish(task, f"Parked: {m.group(1).strip()} — saved, "
                                "not lost. Say 'parked' to see it anytime.")
+        if intent_of(text) == "status":
+            # Where/status from self operations (Deo 2026-12-27):
+            # identity, place, focus, instructions, house, RAG
+            # documents, LLM rungs, registered apps — local,
+            # cited to her own operations, zero internet.
+            from app.services.dee_self import status_plain
+            self.step(task, "DeoistHost (Dee)",
+                      "status from self/RAG operations, no internet",
+                      "done", 90)
+            task["self_status"] = True
+            return self.finish(task, status_plain(
+                last_topic=self.last_topic,
+                registered=sorted(
+                    (self.comms.state.get("concierges") or {}).keys())))
         if intent_of(text) == "board":
             return self.board_reply(
                 task, referential=bool(re.search(
@@ -958,10 +1090,11 @@ class Orchestrator:
         if m and self.last_topic and len(text.split()) <= 6:
             frag = m.group(1).strip(" ?.")
             query = f"{self.last_topic} {frag}"
-            return self.resource_fallback(
+            return self.ask_before_search(
                 task, query,
-                f"I carried the topic forward from '{self.last_topic}' "
-                f"into '{frag}' instead of searching the fragment alone.")
+                f"I carried the topic forward from "
+                f"'{self.last_topic}' into '{frag}', Deo — "
+                "topical, and still your call on the internet.")
         if low.strip(" ?.!") in ("parked", "parked thoughts", "parking lot"):
             from app.services.focus import load
             items = load().get("parked") or []
@@ -1115,12 +1248,18 @@ class Orchestrator:
                                ", ".join(mds) + ". Say read file " + mds[0] +
                                " and I'll read it back here — no internet "
                                "search needed for my own instructions.")
-        if low.startswith(("search ", "search internet", "google ")):
-            query = re.sub(r"^(search internet( for)?|search( for)?|google)\s*", "", text, flags=re.I)
+        if wants_internet(text):
+            query = re.sub(
+                r"^(search internet( for)?|search( for)?|google|"
+                r"find|look up)\s+", "", text, flags=re.I)
+            query = re.sub(
+                r"\s+(on the internet|online|on the web|on google)$",
+                "", query, flags=re.I).strip(" ?.") or text
             return self.resource_fallback(
                 task, query,
-                "You asked me to search, so I went to current evidence "
-                "first and inferred only from what came back cited.")
+                "You asked me to find it on the internet, so I "
+                "went to current evidence and inferred only from "
+                "what came back cited.")
         if "dashboard" in low or "single auth" in low or "auth status" in low or low.strip() in ("apps", "builds", "list apps", "init"):
             from app.services.app_dashboard import dashboard
             from app.services.single_auth import DeeApiClient
@@ -1159,6 +1298,18 @@ class Orchestrator:
         app = route_app(text)
         if app and app != "PocketProRoot":
             return self.ask_app(task, app, text)
+        # RAG operations first (Deo 2026-12-27): ingested
+        # documents settle it locally before LLM or internet.
+        _rag_hit = self._local_rag_answer(text)
+        if _rag_hit:
+            self.step(task, "Root RAG",
+                      "answered from ingested documents, cited",
+                      "done", 90)
+            task["provider"] = "rag"
+            task["internal_attribution"] = "rag"
+            self.last_topic = _topic_of(text)
+            return self.finish(task, _rag_hit[0],
+                               app="DeoistHost (Dee)")
         # General chat/discussion: Dee answers via the LLM chain,
         # attributed to the rung that answered. No key -> honest setup.
         self.step(task, "DeoistHost (Dee)", "asking LLM chain free-first (Ollama → Groq → Gemini paid fallback)", "running", 40)
@@ -1184,15 +1335,16 @@ class Orchestrator:
         if text_out:
             from app.services.resource_search import looks_like_unknown
             if looks_like_unknown(text_out):
-                # Local/LLM evidence did not settle it: search instead,
-                # inference first, never an "I don't know" opening.
-                # Provider + trace ride along so talk and status agree.
+                # Local evidence did not settle it: ASK before
+                # internet (Deo 2026-12-27), never search unasked
+                # and never open with "I don't know". Provider +
+                # trace ride along so talk and status agree.
                 from app.services.chain_llm import ChainLLM as _C2
-                return self.resource_fallback(
+                return self.ask_before_search(
                     task, text,
-                    f"Local evidence via {provider} did not settle this, "
-                    "so I searched current sources and inferred from "
-                    "the cited results above.",
+                    f"From my side, Deo, my documents and local "
+                    f"evidence via {provider} don't settle that "
+                    "one yet — unknown, not a no.",
                     provider=provider, llm_trace=list(_C2.last_trace))
             self.step(task, provider or "LLM", "answered via LLM chain", "done", 90)
             task["provider"] = provider
@@ -1205,10 +1357,12 @@ class Orchestrator:
         # Boiled-down why (Denise LLM flag): one honest line, trace
         # on the chip + /api/llm/status — not the full setup wall
         # and route list on every search turn.
-        return self.resource_fallback(
+        return self.ask_before_search(
             task, text,
-            "No LLM answered, so I won't fake one — free-first chain "
-            "trace is on the chip and /api/llm/status.",
+            "From my side, Deo, no LLM answered and my local "
+            "evidence doesn't settle that one — I won't fake an "
+            "answer, and I won't search unasked either. (Chain "
+            "trace is on the chip and /api/llm/status.)",
             provider=None, llm_trace=list(ChainLLM.last_trace))
 
     # --- voice: start apps + scan into RAG (confirm-gated) ----------

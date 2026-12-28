@@ -709,3 +709,89 @@ keyboard focus, reduced-motion.
       tap 📁 My files, ⬆ Load file preview/confirm, talk to Dee)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 8/11 = 73% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot optimized workflow batch — checklist
+Base: main 95fe603a (PR #72 dialogue flow, verified live 2026-12-27,
+dojo blobs 15/15 matched dialogue-flow manifest before building)
+Deo: "Optimize root and pass to all pocketpro on next touch."
+Metrics this batch: cycle ask->ready same session; approval cards
+so far 0 (merge separate go, target 1); defects pre-merge 1 (fixture literal, caught by preflight) live 0;
+full suite 295 passed / 1 known avatar environmental.
+- [x] Fresh main verified live first; dojo synced, divergence none
+- [x] Design/build workflow optimized + written: docs/BUILD_WORKFLOW.md
+      (scope lock, fresh main, design before code, smaller batches,
+      targeted-then-full-once, Denise evidence, preflight, merge
+      once, live proof verdict, reclaim last, metrics, anti-patterns)
+- [x] Preflight before one approval: scripts/workflow_preflight.py
+      manifest blobs + compile all py + bash -n all sh + secret scan
+      + checklist percent, dynamic counts, READY only merge/live/
+      reclaim unchecked, prints exact Git Bash live-proof lines
+- [x] Template standard 11 pass to all PocketPro on next touch, no
+      sweep: NEXT_TOUCH.md standard 11, template CHECKLIST.md gate,
+      backend/checklist.py WORKFLOW_ACTIONS in STANDARD_ACTIONS,
+      drop-in scripts/workflow_preflight.py + docs/BUILD_WORKFLOW.md
+      (stamped sample verified carries both)
+- [x] Tests: Root new workflow 8 passed; full suite 295 passed /
+      1 known avatar video-loop environmental (287 baseline + 8),
+      zero regression; template new 5, template runnable 42 passed
+      (3 app/clones/focus collection errors pre-existing
+      {{ENDPOINTS_JSON}} stamp placeholder, untouched)
+- [x] Denise walk real app no-key: / 200 identity PocketProRoot
+      69 controls dynamic, /health 200, /classic 200 41 controls;
+      no UI change this batch; flag: preflight secret-scan caught test
+      fixture fake-key literal — fixed (built dynamically), re-walked
+      preflight READY read back
+- [x] Dynamic counts everywhere; no hardcoded expected counts;
+      secrets placeholders only, real keys local .env
+- [x] Manifest + tracker updated; present verified, merge separate go
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      talk to Dee; preflight prints exact lines)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 8/11 = 73% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot optimized workflow + status/ask-before-search batch
+Base: main 95fe603a (PR #72 dialogue flow, verified live 2026-12-27)
+Deo: optimize Root, pass to all PocketPro on next touch; then
+"Root still doesnt know where it is, status infers via internet
+instead of RAG operations first, wait for me to ask find info on
+internet — better conversational interface." Accumulated, one merge.
+- [x] Fresh main verified live first; dojo synced, divergence none
+- [x] Optimized workflow: docs/BUILD_WORKFLOW.md +
+      scripts/workflow_preflight.py (manifest blobs, compile,
+      bash -n, secret scan, checklist %, dynamic counts);
+      template standard 11 next-touch all PocketPro, no sweep
+- [x] Dee knows where it is: where-are-you/status intent from
+      self operations — identity I AM PocketProRoot, main chat
+      thread place, focus/where, instructions sections, self-map
+      house count, ingested RAG documents, LLM rungs configured,
+      registered apps; zero internet, no metadata wall
+- [x] RAG/self first: ingested documents settle general asks
+      locally cited before LLM; status/where never searched;
+      classic /api/query status door same answer, internet None
+- [x] Ask-before-search conversation: local/LLM miss, follow-up
+      fragment and and-in-Brooklyn carry topic into the ASK,
+      wait for his word; yes/confirm/tap searches cited,
+      no declines plainly, move-on kills pending search
+- [x] Internet explicit-ask only: search/google/find-look-up
+      online/on-the-internet, confirmed ask, or explicit
+      use_internet_search toggle; RAG manager miss/chroma-down
+      never forces internet; design-pillar guardrail updated
+- [x] Tests: new status/ask 6; affected 80; full suite 301
+      passed / 1 known avatar video-loop environmental
+      (295 optimized baseline + 6), zero regression; stale
+      auto-search assertions updated to ask-then-yes contract
+- [x] Denise walk real app no-key: /health 200 PocketProRoot;
+      where-are-you + status full self-ops answer (50 instruction
+      sections, 126 system files dynamic, 0 ingested, no LLM
+      rungs, 0 registered); general ask -> conversational
+      ask-before-search with confirm next step; no-thanks flag
+      found (new_info/next-step wall) fixed + re-walked in tests;
+      classic status internet None
+- [x] Dynamic counts; secrets placeholders only
+- [x] Manifest + tracker updated; present verified, merge separate go
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      where are you / status / general ask / yes)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 10/13 = 77% — Denise not HAPPY until 100%, dojo kept.

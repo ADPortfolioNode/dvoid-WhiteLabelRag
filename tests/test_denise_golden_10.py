@@ -23,8 +23,10 @@ QUESTIONS = [
     "what was i doing",
     "confirm",
 ]
+# Q6 fragment is NOT a search order (2026-12-27): topical
+# ask-before-search, intent general until he confirms.
 INTENTS = ["smalltalk", "where", "capabilities", "routed", "search",
-           "search", "where", "park", "where", "confirm"]
+           "general", "where", "park", "where", "confirm"]
 
 def orch(tmp_path, monkeypatch):
     monkeypatch.setenv("ROOT_ADMIN_DATA", str(tmp_path / "data"))
@@ -55,7 +57,13 @@ def test_golden_10_questions(tmp_path, monkeypatch):
         if t["inference"]:
             assert t["inference"] in t["reply"], q
         else:
-            assert t["new_info"] is False and t["next_step"] == "", q
+            assert t["new_info"] is False, q
+            # No metadata wall — except the one real next step
+            # on an ask-before-search turn (confirm = search).
+            if t.get("awaiting_search"):
+                assert "confirm to search the internet" in t["next_step"], q
+            else:
+                assert t["next_step"] == "", q
         assert not t["reply"].lower().startswith("i don't know"), q
         assert t["next_step"] != "tell me the follow-up", q
         if "Next, just this:" in t["reply"]:
@@ -68,7 +76,9 @@ def test_golden_10_questions(tmp_path, monkeypatch):
     # Q3 capabilities answered from registry, never searched.
     assert "DeoShop" in replies[2]["reply"]
     assert "searched the internet" not in replies[2]["reply"]
-    # Q6 topic carried, Q7 continue resumes without searching the word.
+    # Q6 topic carried into the ASK, zero unasked internet;
+    # Q7 continue resumes without searching the word.
+    assert replies[5]["awaiting_search"] is True
     assert "queens fair market rent" in replies[5]["reply"]
     assert "Continuing" in replies[6]["reply"]
     assert "searched the internet" not in replies[6]["reply"]

@@ -43,8 +43,12 @@ def test_followup_carries_topic(tmp_path, monkeypatch):
         seen.append(u); raise OSError("off")
     o = orch(tmp_path, monkeypatch, fetcher=fetch)
     o.ask("search queens fair market rent")
+    seen.clear()
     t = o.ask("and in Brooklyn?")
-    assert "carried the topic forward" in t["search_why"]
+    # Ask-before-search (2026-12-27): topic carried into the
+    # ask, zero internet until he confirms.
+    assert seen == [] and t["awaiting_search"] is True
+    assert "carried the topic forward" in t["reply"]
     assert "queens fair market rent" in t["reply"] and "Brooklyn" in t["reply"]
 
 def test_where_park_specific_no_nesting_no_goal_inflation(tmp_path, monkeypatch):
