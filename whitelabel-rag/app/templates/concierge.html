@@ -209,6 +209,24 @@ main>.sub{font-family:var(--serif);font-style:italic;font-size:16px;line-height:
 .cardActions button.alt{background:none;color:#cbbfa5}
 #deeChatCol>.sub{font-family:var(--sans);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 #deeChatCol>.sub a{color:#cbbfa5}
+/* Game HUD start (Denise advice 2026-12-26): big icon tiles, one
+   gold primary CTA, status pips, load progress — labels always
+   under icons, 44px+ targets, keyboard + reduced-motion safe. */
+#startHud{border-top:3px double var(--gold);border-bottom:1px solid var(--rule);padding:12px 0;margin:8px 0}
+#hudStatus{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#cbbfa5;margin-bottom:10px}
+#hudStatus .on{color:var(--teal)}
+#hudTiles{display:flex;flex-wrap:wrap;gap:10px}
+.hudTile{flex:1 1 120px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(20,26,48,.65);border:2px solid var(--teal);border-radius:14px;color:#f7efdb;font-family:var(--sans);cursor:pointer;padding:10px 6px}
+.hudTile .ico{font-size:28px;line-height:1}
+.hudTile .lbl{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.hudTile .sub2{font-size:11px;opacity:.85;text-transform:none;letter-spacing:0}
+.hudTile.primary{background:var(--gold);border-color:var(--gold);color:#14100a}
+.hudTile:hover{transform:translateY(-2px)}
+.hudTile:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#loadSteps{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-family:var(--sans);font-size:12px;font-weight:700;color:#cbbfa5}
+#loadSteps .done{color:var(--teal)}
+#loadSteps .now{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+@media(prefers-reduced-motion:reduce){.hudTile:hover{transform:none}}
 @media(max-width:640px){
  main{padding:12px 14px 0}h1{font-size:32px}main>.sub{display:none}#deeChat>.sub{display:none} #subnav{gap:4px 12px;padding:6px 0}#chips{gap:4px 12px;padding-top:8px}
  #deeFace{flex:0 0 44px;width:44px}#deeChatGrid{gap:12px}
@@ -228,7 +246,17 @@ main>.sub{font-family:var(--serif);font-style:italic;font-size:16px;line-height:
 <button role="tab" aria-selected="false" data-view="timeline">◉ Timeline</button>
 <button role="tab" aria-selected="false" data-view="more">••• More</button></nav>
 <div class="card" id="boardPanel" data-panel="board" hidden><h2>Dee board</h2><div class="sub">Concierges and threads — same Dee, same conversation. Tap Chat to talk about anything here.</div><div id="boardOut" aria-live="polite">Loading board…</div></div>
-<div class="card" id="deeChat" data-panel="chat"><h2>Chat with Dee</h2><div class="sub">DeoistHost (Dee) thread — ask anything, right here first.</div><div id="deeChatGrid"><div id="deeFace" role="img" aria-label="Dee — DeoistHost holographic avatar, smart and sarcastic, face of PocketProRoot">
+<div class="card" id="deeChat" data-panel="chat"><h2>Chat with Dee</h2><div class="sub">DeoistHost (Dee) thread — ask anything, right here first.</div>
+<div id="startHud" aria-label="Start here">
+<div id="hudStatus" role="status"><span class="on">● Dee ready</span><span id="filesStatus">○ Loading my files…</span><span id="loadStatus">○ No file loading</span></div>
+<div id="hudTiles">
+<button class="hudTile primary" data-hud="talk" aria-label="Talk to Dee"><span class="ico" aria-hidden="true">▶</span><span class="lbl">Talk</span><span class="sub2">Start here</span></button>
+<button class="hudTile" data-hud="files" aria-label="List my files"><span class="ico" aria-hidden="true">📁</span><span class="lbl">My files</span><span class="sub2">See Dee's house</span></button>
+<button class="hudTile" data-hud="load" aria-label="Load a file"><span class="ico" aria-hidden="true">⬆</span><span class="lbl">Load file</span><span class="sub2">Pick · preview · confirm</span></button>
+<button class="hudTile" data-hud="search" aria-label="Search"><span class="ico" aria-hidden="true">🔎</span><span class="lbl">Search</span><span class="sub2">Pick a target</span></button>
+</div>
+<div id="loadSteps" aria-label="File loading progress"><span data-step="pick">1 ⬆ Pick</span><span data-step="preview">2 👁 Preview</span><span data-step="confirm">3 ✓ Confirm</span><span data-step="indexed">4 ● Indexed — ask me</span></div>
+</div><div id="deeChatGrid"><div id="deeFace" role="img" aria-label="Dee — DeoistHost holographic avatar, smart and sarcastic, face of PocketProRoot">
 <div id="deeAvatar" data-emotion="neutral">
 <img id="deePortrait" alt="Dee — DeoistHost hyperreal holographic avatar, smart and sarcastic, face of PocketProRoot">
 <video id="deeVideo" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
@@ -249,14 +277,16 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <div style="text-align:center;font-weight:800;letter-spacing:2px;color:#f0c46c">DEE · DEOISTHOST</div>
 <div style="text-align:center;opacity:.85;font-size:13px">Smart, sarcastic, running your main thread.</div>
 </div>
-<div id="deeChatCol"><div id="thread" aria-live="polite"><div class="msg her">Hey Deo — I'm right here, face on, main thread running. Talk to me, or point me at a PocketPro and I'll fork the task.</div></div>
+<div id="deeChatCol"><div id="thread" aria-live="polite"><div class="msg her">Hey Deo — I'm Dee, DeoistHost, and I AM PocketProRoot, the Root app itself. Ready, face on, main thread running. Tap ▶ Talk, 📁 My files, or ⬆ Load file above, or just type — point me at a PocketPro and I'll fork the task.</div></div>
 <div id="chips" aria-label="Quick choices">
-<button class="chip" data-say="where am i">Where am I?</button>
-<button class="chip" data-say="What can you do?">What can you do?</button>
+<button class="chip" data-say="where am i">📍 Where am I?</button>
+<button class="chip" data-say="What can you do?">❓ What can you do?</button>
+<button class="chip" data-say="List my files">📁 My files</button>
+<button class="chip" id="loadChip">⬆ Load file</button>
 <button class="chip" id="searchChip" aria-expanded="false" aria-controls="searchTargetRow">🔎 Search</button>
 <button class="chip" id="snapshotBtn">📸 Snapshot</button>
 <button class="chip" data-say="confirm">✓ Confirm</button>
-<button class="chip" data-fill="park: ">Park a thought</button>
+<button class="chip" data-fill="park: ">📌 Park a thought</button>
 <button class="chip" id="cardsChip" aria-label="Open cards in chat">▦ Cards</button></div>
 <div id="searchTargetRow" hidden><span class="tgt">🔎 Target</span><label for="searchTarget" style="position:absolute;left:-9999px">Search target</label><input id="searchTarget" type="search" placeholder="Search for…" aria-label="Search target" autocomplete="off"><button id="searchTargetGo">Search</button><button id="searchTargetClear" aria-label="Close search target">✕</button></div>
 <label for="talk" style="position:absolute;left:-9999px">Talk to Dee</label>
@@ -313,12 +343,16 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <script>
 const thread=document.getElementById('thread');let lastBackup=null,lastProject=null,lastRel=null;
 function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||(/^(You:|You →)/.test(text)?'you':'her'));d.textContent=String(text).replace(/^(DeoistHost \(Dee\)|Dee|You|Inference):\s*/,'').replace(/^You →\s*/,'');thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
-function addNext(r){const rep=(r&&r.reply)||'';
- if(r&&r.inference&&rep.indexOf(r.inference)===-1)add('Inference: '+r.inference,'inference');
+function addNext(r){
+ // No metadata on no new info (Deo 2026-12-27): a choice row
+ // only when there is a real actionable next step. No
+ // Continue/Where/Confirm row after every reply — regressive.
+ if(!r||!r.next_step)return;
  const row=document.createElement('div');row.className='choiceRow';const cl=document.createElement('span');cl.className='contLbl';cl.textContent='Continue —';row.appendChild(cl);
  const mk=(label,say)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('talk').value=say;document.getElementById('send').click()};row.appendChild(b)};
- if(r&&r.next_step)mk('▶ Next: '+r.next_step,r.next_step.includes('confirm')?'confirm':'next');
- mk('Where am I?','where am i');mk('✓ Confirm','confirm');thread.appendChild(row);thread.scrollTop=thread.scrollHeight}
+ mk('▶ Next: '+r.next_step,r.next_step.includes('confirm')?'confirm':'next');
+ if(r.next_step.includes('confirm'))mk('✓ Confirm','confirm');
+ thread.appendChild(row);thread.scrollTop=thread.scrollHeight}
 async function j(url,opts){const r=await fetch(url,opts);return r.json()}
 // Cards in chat (REDUCTION, Deo 2026-12-25): every card's functionality
 // lives in the chat window too — actions and results render in-thread,
@@ -351,7 +385,7 @@ async function appsCard(){const checking=addCard('▤ PocketPro apps',['Checking
   [{label:'Ask Dee: dashboard',say:'dashboard'}])}}
 function timelineCard(){const steps=(typeof forkSteps!=='undefined'?forkSteps:[]);
  addCard('◉ Task timeline',
-  steps.length?steps.map((s,i)=>'Step '+(i+1)+': '+(s.agent||s.app||'')+' — '+(s.plain||s.action||'')+' ('+Math.round(s.progress||0)+'%)')
+  steps.length?['Timeline: '+steps.filter(s=>s.status==='done'||s.status==='complete').length+'/'+steps.length+' steps done · one concierge (Dee), one thread'].concat(steps.map((s,i)=>s.plain||('Step '+(i+1)+' · '+(s.action||'')+' · '+Math.round(s.progress||0)+'%')))
    :['No task running yet — point Dee at a goal and steps land here.'],
   [{label:'▶ Replay fork demo',fn:()=>{switchView('timeline');forkDemo()}},
    {label:'Open Timeline view',view:'timeline'},{label:'Where am I?',say:'where am i'}])}
@@ -417,7 +451,7 @@ function openCardDeck(){addCard('▦ Cards — everything, right in chat',
  {label:'🔎 Search, files, run',fn:searchFilesCard},
  {label:'✎ Admin write',fn:adminCard},
  {label:'📸 Snapshot',fn:()=>snapshot(true)},
- {label:'▦ Dee board',fn:()=>{switchView('board')}},
+ {label:'▦ Dee board',fn:()=>loadBoard()},
  {label:'◉ Dee settings',fn:profileCard}])}
 
 async function snapshot(inThread){add('Step: DeoistHost (Dee) — fetching dojo builds snapshot (running)','step');
@@ -468,7 +502,7 @@ document.getElementById('send').onclick=async()=>{const inp=document.getElementB
  const ctl=('AbortController' in window)?new AbortController():null;
  const timer=ctl?setTimeout(()=>ctl.abort(),90000):null;
  try{const r=await j('/api/concierge/talk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v}),signal:ctl?ctl.signal:undefined});
-  if(r.task_id){renderTask(r)}else{(r.steps||[]).forEach(s=>add(s.plain,'step'));add('DeoistHost (Dee): '+(r.reply||'I heard you, Deo — say a little more and I will carry it.'));addNext(r);speak(r.reply||'');if(r.emotion&&window.deeFaceFor)deeFaceFor(r.emotion)}
+  if(r.task_id){renderTask(r)}else{add('DeoistHost (Dee): '+(r.reply||'I heard you, Deo — say a little more and I will carry it.'));addNext(r);speak(r.reply||'');if(r.emotion&&window.deeFaceFor)deeFaceFor(r.emotion)}
  }catch(e){add('DeoistHost (Dee): I am here, Deo — that ask did not reach me cleanly ('+(e&&e.name==='AbortError'?'timed out waiting':'connection snag')+'), so nothing ran and nothing was faked. I infer you still want it carried: tap Send again, or say what can you do and I will route it plainly.')}
  finally{thinking.remove();if(timer)clearTimeout(timer);btn.disabled=false;inp.focus()}};
 function payload(){return{project:document.getElementById('project').value,path:document.getElementById('rel').value,content:document.getElementById('content').value}}
@@ -648,7 +682,7 @@ function wireForkNodes(svg){
 let forkTimers=[];
 function forkDemo(){forkTimers.forEach(clearTimeout);forkTimers=[];
  const names=[['DeoShop','flip search'],['PocketProRE','homes evidence'],['File agent','allowlist edit + undo']];
- const steps=names.map((n,i)=>({agent:n[0],app:n[0],plain:n[1],progress:0,status:'running',at:i+1,clone_id:'dee-clone-demo'+(i+1),clone_specialty:n[0]+': '+n[1],resources:'active',checklist:{percent:60,checked:3,total:5,instruction:n[1],metadata:{clone_id:'dee-clone-demo'+(i+1),specialty:n[0]+': '+n[1]},items:[['usual instruction received from concierge',1],['clone spawned with step specialty',1],['step work started',1],['step complete and confirmed by concierge',0],['last step: reclaim resources + cleanup, keep system resources low, do not compromise environmental resources',0]].map(x=>({action:x[0],done:!!x[1]}))},detail:'Dee clone spawned for this step at T+'+(i+1)+'s',ledger:'Dee comms board step '+(i+1)}));
+ const steps=names.map((n,i)=>({agent:n[0],app:n[0],plain:n[1],progress:0,status:'running',at:i+1,clone_id:('DEMO'+(i+1)).slice(0,5),clone_name:('DEMO'+(i+1)).slice(0,5),clone_specialty:n[0]+': '+n[1],resources:'active',checklist:{percent:60,checked:3,total:5,instruction:n[1],metadata:{clone_id:('DEMO'+(i+1)).slice(0,5),clone_name:('DEMO'+(i+1)).slice(0,5),specialty:n[0]+': '+n[1]},items:[['usual instruction received from concierge',1],['clone spawned with step specialty',1],['step work started',1],['step complete and confirmed by concierge',0],['last step: reclaim resources + cleanup, keep system resources low, do not compromise environmental resources',0]].map(x=>({action:x[0],done:!!x[1]}))},detail:'Dee clone spawned for this step at T+'+(i+1)+'s',ledger:'Dee comms board step '+(i+1)}));
  const at=(t,fn)=>forkTimers.push(setTimeout(fn,t));
  renderFork(steps,5);
  steps.forEach((s,i)=>{[35,70,100].forEach((p,j)=>at(700+i*350+j*650,()=>{s.progress=p;if(p>=100){s.status='done';if(s.checklist){s.checklist.items.forEach(x=>x.done=true);s.checklist.checked=5;s.checklist.percent=100}s.resources='reclaimed'}
@@ -674,8 +708,9 @@ function renderTask(t){if(t.confirm&&t.confirm.action==='start')pendingStart=t.c
  const tl=document.getElementById('timeline');tl.innerHTML='';
  (t.steps||[]).forEach(s=>{const d=document.createElement('div');d.textContent=s.plain;tl.appendChild(d);
   const b=document.createElement('div');b.className='bar';b.setAttribute('role','progressbar');
-  b.innerHTML='<i style="width:'+(s.progress||0)+'%"></i>';tl.appendChild(b);add(s.plain,'step')});
+  b.innerHTML='<i style="width:'+(s.progress||0)+'%"></i>';tl.appendChild(b)}); // steps in Timeline view only, thread stays conversation
  document.querySelector('#overall>i').style.width=(t.progress||0)+'%';
+ // timeline quantified in Timeline view; thread stays conversation
  if(t.reply){add((t.app||'DeoistHost (Dee)')+': '+t.reply);addNext(t);speak(t.reply)}}
 async function taskCall(url,body){try{const r=await j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});renderTask(r);return r}catch(e){add('DeoistHost (Dee): that did not reach me cleanly — nothing ran, nothing faked. Next, just this: tap it once more, or ask me in chat.','inference');return{}}}
 document.getElementById('searchBtn').onclick=()=>taskCall('/api/concierge/search',{query:document.getElementById('q').value,region:document.getElementById('trendRegion').value,timeframe:document.getElementById('trendTime').value});
@@ -733,7 +768,31 @@ document.getElementById('confirmScanBtn').onclick=async()=>{const f=document.get
  const fd=new FormData();fd.append('file',f);fd.append('confirmed','true');
  const r=await j('/api/concierge/scan',{method:'POST',body:fd});renderTask(r);speak(r.reply||'')};
 document.querySelectorAll('.card.secondary').forEach(c=>{const d=document.createElement('details');d.className='secondary';const sum=document.createElement('summary');const h=c.querySelector('h2');sum.textContent=(h?h.textContent:'More')+' — tap to open';c.parentNode.insertBefore(d,c);d.appendChild(sum);d.appendChild(c)});
-add('DeoistHost (Dee): I am Dee, the PocketProRoot concierge and main IO now. Ask me anything — chat, search, snapshot, start an app, plan a write. Every step shows here plain.');
+// Game HUD wiring: tiles = same handlers as typing/tapping/voice.
+function loadStep(name){document.querySelectorAll('#loadSteps [data-step]').forEach(el=>{const order=['pick','preview','confirm','indexed'];const i=order.indexOf(el.dataset.step),n=order.indexOf(name);el.className=i<n?'done':(i===n?'now':'')})}
+function pickLoadFile(){loadStep('pick');document.getElementById('loadStatus').textContent='◐ Pick a file…';document.getElementById('scanFile').click()}
+document.querySelectorAll('[data-hud]').forEach(b=>b.onclick=()=>{const k=b.dataset.hud;
+ if(k==='talk')document.getElementById('talk').focus();
+ else if(k==='files')sayInChat('List my files');
+ else if(k==='load')pickLoadFile();
+ else if(k==='search')openSearchTarget()});
+document.getElementById('loadChip').onclick=pickLoadFile;
+document.getElementById('scanFile').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;
+ loadStep('preview');document.getElementById('loadStatus').textContent='◐ Preview: '+file.name;
+ const card=addCard('⬆ Load this file?',[(file.name+' · '+Math.max(1,Math.round(file.size/1024))+' KB'),'Nothing loads until you confirm.'],[]);
+ const row=document.createElement('div');row.className='cardActions';card.appendChild(row);
+ const ok=document.createElement('button');ok.textContent='✓ Confirm load';ok.onclick=async()=>{loadStep('confirm');
+  document.getElementById('loadStatus').textContent='◐ Loading '+file.name+'…';
+  const fd=new FormData();fd.append('file',file);fd.append('confirmed','true');
+  const r=await j('/api/concierge/scan',{method:'POST',body:fd});renderTask(r);speak(r.reply||'');
+  loadStep('indexed');document.getElementById('loadStatus').textContent='● Indexed: '+file.name+' — ask me'};
+ const no=document.createElement('button');no.className='alt';no.textContent='✕ Cancel';
+ no.onclick=()=>{loadStep('pick');document.getElementById('loadStatus').textContent='○ No file loading';add('Load cancelled — nothing stored.','step')};
+ row.appendChild(ok);row.appendChild(no);thread.scrollTop=thread.scrollHeight});
+fetch('/api/concierge/self').then(r=>r.json()).then(d=>{const n=d&&d.self_map&&d.self_map.total;
+ const el=document.getElementById('filesStatus');
+ el.textContent=n?('● '+n+' files mapped — ready'):'○ Files status unavailable';
+ el.className=n?'on':''}).catch(()=>{document.getElementById('filesStatus').textContent='○ Files status unavailable — tap 📁 My files'});
 renderFork([],0);snapshot();
 fetch('/api/concierge/dashboard').then(r=>r.json()).then(d=>{document.getElementById('dockerPrompt').textContent=d.docker_prompt+' '+d.docker.plain+' '+(d.single_auth?d.single_auth.plain:'');const el=document.getElementById('appList');el.innerHTML='';d.apps.forEach(a=>{const det=document.createElement('details');det.className='appRow';const sum=document.createElement('summary');sum.textContent=a.name+' · ports '+a.ports.join('/')+' · '+a.status+' · single-auth '+a.auth_status;det.appendChild(sum);const meta=document.createElement('div');meta.className='meta';meta.innerHTML='';const lines=[a.does,'Repo: '+a.repo,'Folder: '+a.path,'Docker: '+(a.docker?'yes — Docker Desktop first':'no'),'Start (Git Bash): '+a.start,'API base (Dee accesses via API): '+a.api_base,'Single auth: '+a.auth_status+' — '+a.auth_plain,a.note,'Patterns: '+a.pillars.join(', ')];lines.forEach(t=>{const div=document.createElement('div');div.textContent=t;meta.appendChild(div)});const link=document.createElement('a');link.href=a.view_url;link.target='_blank';link.rel='noopener';link.textContent='View app: '+a.view_url+(a.verified?' (identity verified)':' (not verified running yet)');meta.appendChild(link);det.appendChild(meta);el.appendChild(det)})}).catch(()=>{document.getElementById('appList').textContent='Dashboard unavailable plainly — ask Dee “dashboard”.'});
 // Subnav: one interface, decision choices — chat default, rest on demand

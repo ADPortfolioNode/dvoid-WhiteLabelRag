@@ -4,6 +4,7 @@ Every requested action is a checkbox; the list is completed only at 100%.
 Denise uses the checklist as the litmus: under 100% no HAPPY, no merge.
 """
 from dataclasses import dataclass, field
+import re
 
 
 @dataclass
@@ -109,6 +110,31 @@ CLONE_ACTIONS = [
 ]
 
 
+def clone_name(task, existing=()):
+    """Standard 10 (Deo 2026-12-25): clone name = task, exactly 5 chars.
+
+    Derived from the task words (first letters, then consonants of the
+    first word), uppercase; same-task clones disambiguate with a
+    trailing digit inside the 5 chars, never by growing the name.
+    Full task text stays in checklist metadata/instruction.
+    """
+    words = re.findall(r"[A-Za-z0-9]+", str(task or ""))
+    base = "".join(w[0] for w in words).upper()
+    if len(base) < 5 and words:
+        base += re.sub(r"[^A-Za-z0-9]", "", words[0][1:]).upper()
+    if len(base) < 5:
+        base = (base + "DEE12")[:5]
+    base = base[:5]
+    taken = {str(e).upper() for e in (existing or ())}
+    if base not in taken:
+        return base
+    for d in "123456789":
+        cand = base[:4] + d
+        if cand not in taken:
+            return cand
+    return base[:4] + "0"
+
+
 def clone_checklist(clone_id, specialty, instruction, metadata=None):
     """Populate the checklist a fresh concierge clone must follow."""
     cl = Checklist(f"Clone {clone_id}: {specialty}")
@@ -117,7 +143,7 @@ def clone_checklist(clone_id, specialty, instruction, metadata=None):
     return {
         "title": cl.title,
         "instruction": instruction,
-        "metadata": {"clone_id": clone_id, "specialty": specialty,
+        "metadata": {"clone_id": clone_id, "clone_name": clone_id, "specialty": specialty,
                      **(metadata or {})},
         "items": [{"action": i.action, "done": i.done,
                    "evidence": i.evidence} for i in cl.items],

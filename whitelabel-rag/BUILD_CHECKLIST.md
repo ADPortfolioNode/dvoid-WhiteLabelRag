@@ -669,3 +669,162 @@ merged; dojo blobs 6/6 matched self-analyse manifest pre-build).
       read the conversation, tap Cards)
 - [ ] Reclaim dojo resources (last, only at 100%)
 Checklist: 8/10 = 80% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot fluid conversation + game HUD batch — checklist
+Base: main 4e92b5ea (PR #69 magazine, dojo blobs 3/3 matched
+magazine manifest before building)
+Deo sample: "List my files" -> internet search, Epstein files,
+inference boilerplate, sources/quantified/Google dump, "Dee added
+function: Basic RAG" — "not fluid conversation i expect".
+Plus: startup/file loading clear intuitive; Denise advise better
+UI game-style icons / call-to-action iconography, implement.
+Denise advice implemented: big icon tiles, one gold primary CTA,
+labels under icons, status pips, load progress, 44px+ targets,
+keyboard focus, reduced-motion.
+- [x] Diagnosis: "List my files" intent=general (only "your files"
+      matched self) -> LLM/no-key -> internet; classic /api/query
+      had no self route at all -> Basic RAG + internet
+- [x] List/show my files + what files do you have -> Dee self-map
+      here, both talk and /api/query, zero internet fetch (test)
+- [x] Fluid replies: no "I infer" boilerplate, no sources/
+      quantified/Google/key dump, no "Dee added function" —
+      inference/counts/Google/why stay API + timeline metadata;
+      search cited summary + one compact source line
+- [x] Faces: concierge + classic + Dee shell render conversation
+      only, no inference/sources/meta dump under Dee's message
+- [x] Game HUD startup: ▶ Talk (gold primary) / 📁 My files /
+      ⬆ Load file / 🔎 Search icon tiles with labels, status pips
+      ● Dee ready / files mapped count / load state
+- [x] File loading clear: 1 Pick → 2 Preview → 3 Confirm →
+      4 Indexed, in-thread preview card, nothing loads until
+      confirm, cancel plain; classic ⬆ Load & index + ● Indexed
+- [x] Tests: new Denise fluid/HUD 6; targeted 60; full suite
+      274 passed / 1 known avatar video-loop asset environmental,
+      zero regression; bash -n, compileall, JS node --check clean
+- [x] Denise walk real app no-key: / + /classic + /health 200,
+      HUD tiles/pips/steps present, List my files self-map,
+      hi/who/where natural, no banned boilerplate in replies
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      tap 📁 My files, ⬆ Load file preview/confirm, talk to Dee)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 8/11 = 73% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot optimized workflow batch — checklist
+Base: main 95fe603a (PR #72 dialogue flow, verified live 2026-12-27,
+dojo blobs 15/15 matched dialogue-flow manifest before building)
+Deo: "Optimize root and pass to all pocketpro on next touch."
+Metrics this batch: cycle ask->ready same session; approval cards
+so far 0 (merge separate go, target 1); defects pre-merge 1 (fixture literal, caught by preflight) live 0;
+full suite 295 passed / 1 known avatar environmental.
+- [x] Fresh main verified live first; dojo synced, divergence none
+- [x] Design/build workflow optimized + written: docs/BUILD_WORKFLOW.md
+      (scope lock, fresh main, design before code, smaller batches,
+      targeted-then-full-once, Denise evidence, preflight, merge
+      once, live proof verdict, reclaim last, metrics, anti-patterns)
+- [x] Preflight before one approval: scripts/workflow_preflight.py
+      manifest blobs + compile all py + bash -n all sh + secret scan
+      + checklist percent, dynamic counts, READY only merge/live/
+      reclaim unchecked, prints exact Git Bash live-proof lines
+- [x] Template standard 11 pass to all PocketPro on next touch, no
+      sweep: NEXT_TOUCH.md standard 11, template CHECKLIST.md gate,
+      backend/checklist.py WORKFLOW_ACTIONS in STANDARD_ACTIONS,
+      drop-in scripts/workflow_preflight.py + docs/BUILD_WORKFLOW.md
+      (stamped sample verified carries both)
+- [x] Tests: Root new workflow 8 passed; full suite 295 passed /
+      1 known avatar video-loop environmental (287 baseline + 8),
+      zero regression; template new 5, template runnable 42 passed
+      (3 app/clones/focus collection errors pre-existing
+      {{ENDPOINTS_JSON}} stamp placeholder, untouched)
+- [x] Denise walk real app no-key: / 200 identity PocketProRoot
+      69 controls dynamic, /health 200, /classic 200 41 controls;
+      no UI change this batch; flag: preflight secret-scan caught test
+      fixture fake-key literal — fixed (built dynamically), re-walked
+      preflight READY read back
+- [x] Dynamic counts everywhere; no hardcoded expected counts;
+      secrets placeholders only, real keys local .env
+- [x] Manifest + tracker updated; present verified, merge separate go
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      talk to Dee; preflight prints exact lines)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 8/11 = 73% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot optimized workflow + status/ask-before-search batch
+Base: main 95fe603a (PR #72 dialogue flow, verified live 2026-12-27)
+Deo: optimize Root, pass to all PocketPro on next touch; then
+"Root still doesnt know where it is, status infers via internet
+instead of RAG operations first, wait for me to ask find info on
+internet — better conversational interface." Accumulated, one merge.
+- [x] Fresh main verified live first; dojo synced, divergence none
+- [x] Optimized workflow: docs/BUILD_WORKFLOW.md +
+      scripts/workflow_preflight.py (manifest blobs, compile,
+      bash -n, secret scan, checklist %, dynamic counts);
+      template standard 11 next-touch all PocketPro, no sweep
+- [x] Dee knows where it is: where-are-you/status intent from
+      self operations — identity I AM PocketProRoot, main chat
+      thread place, focus/where, instructions sections, self-map
+      house count, ingested RAG documents, LLM rungs configured,
+      registered apps; zero internet, no metadata wall
+- [x] RAG/self first: ingested documents settle general asks
+      locally cited before LLM; status/where never searched;
+      classic /api/query status door same answer, internet None
+- [x] Ask-before-search conversation: local/LLM miss, follow-up
+      fragment and and-in-Brooklyn carry topic into the ASK,
+      wait for his word; yes/confirm/tap searches cited,
+      no declines plainly, move-on kills pending search
+- [x] Internet explicit-ask only: search/google/find-look-up
+      online/on-the-internet, confirmed ask, or explicit
+      use_internet_search toggle; RAG manager miss/chroma-down
+      never forces internet; design-pillar guardrail updated
+- [x] Tests: new status/ask 6; affected 80; full suite 301
+      passed / 1 known avatar video-loop environmental
+      (295 optimized baseline + 6), zero regression; stale
+      auto-search assertions updated to ask-then-yes contract
+- [x] Denise walk real app no-key: /health 200 PocketProRoot;
+      where-are-you + status full self-ops answer (50 instruction
+      sections, 126 system files dynamic, 0 ingested, no LLM
+      rungs, 0 registered); general ask -> conversational
+      ask-before-search with confirm next step; no-thanks flag
+      found (new_info/next-step wall) fixed + re-walked in tests;
+      classic status internet None
+- [x] Dynamic counts; secrets placeholders only
+- [x] Manifest + tracker updated; present verified, merge separate go
+- [ ] Single merge on Deo's go
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build,
+      where are you / status / general ask / yes)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 10/13 = 77% — Denise not HAPPY until 100%, dojo kept.
+
+# PocketProRoot next-touch standards sweep batch
+Base: main cbe43700 (PR #73, verified live 2026-12-30)
+Deo 2026-12-30: touch all PocketPro, complete next-touch standards
+incl WiFi, one merge this repo. Audit std 1-11: brain/clones/
+inference/checklist/ADD/verbose/Denise-verbose/chat-inspection/
+preflight already in; gaps were std3/7 start + std10 clone names.
+- [x] Fresh main verified live first; dojo models main, divergence none
+- [x] Std10 clone names: exactly 5 chars task-derived (clone_name),
+      same-task trailing-digit disambiguation inside 5, clone_name on
+      step/clones/checklist metadata + demo board; generic dee-clone- gone
+- [x] Std3/7 WiFi start: bind-test wildcard+127.0.0.1+::1, plain busy
+      + next port holder untouched; LAN detect 192.168/10/172.16-31
+      (ipconfig/hostname/ip route/ifconfig, LAN_IP override); network
+      WiFi link PRIMARY identity-probed via /health, honest firewall/
+      not-verified, anyone-on-WiFi warning, local 127.0.0.1 second,
+      never localhost, total start time; compose 0.0.0.0 publish kept
+- [x] Native run.py: bind 0.0.0.0, network link first, local second
+- [x] Tests: new next-touch 6; targeted 42 passed (start/clone/
+      orchestrator/board); full suite once (see tracker)
+- [x] Denise verbose walk: real app no-key / 200 (69 controls dynamic),
+      /health PocketProRoot, /classic 200 (41 controls); chat dialogue
+      hello/identity/where/what-can-you-do/park/recall/continue/
+      nonsense honest-none all 200 one Dee identity; flag: clone names
+      all DD-prefixed (agent dominated task) — fixed action-derived,
+      re-walked HHEAR/CONVE/HPXEA; held non-HTTP 5000 bind-test BUSY,
+      free port FREE, holder untouched
+- [x] Dynamic counts; secrets placeholders only
+- [ ] Single merge on Deo's go (authorized this sweep)
+- [ ] Live proof on Deo's machine (pull, ./start.sh --build, phone
+      WiFi link, talk to Dee, clone names on board)
+- [ ] Reclaim dojo resources (last, only at 100%)
+Checklist: 7/10 = 70% — not complete, Denise not HAPPY until 100%, dojo kept.
