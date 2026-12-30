@@ -67,7 +67,22 @@ if __name__ == '__main__':
         port = int(os.environ.get('PORT', 5000))
         debug = os.environ.get('FLASK_DEBUG', 'True').lower() == 'true'
         
-        print(f"🌐 Starting server on http://localhost:{port}")
+        lan = os.environ.get('LAN_IP', '')
+        if not lan:
+            try:
+                import socket
+                _s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                _s.connect(('8.8.8.8', 80)); lan = _s.getsockname()[0]; _s.close()
+                if lan.startswith(('127.', '169.254.')):
+                    lan = ''
+            except Exception:
+                lan = ''
+        if lan:
+            print(f"📱 Network (WiFi, open from your phone): http://{lan}:{port}/")
+            print("   Anyone on the same WiFi can open that link too — only use it on a network you trust.")
+        else:
+            print("📱 Network link: not available (no LAN IP detected; set LAN_IP to force).")
+        print(f"🌐 Local: http://127.0.0.1:{port}/")
         print(f"🔧 Debug mode: {debug}")
         print("🛑 Press Ctrl+C to stop the server")
         print()
@@ -84,7 +99,7 @@ if __name__ == '__main__':
         
         socketio.run(
             app,
-            host='127.0.0.1',
+            host='0.0.0.0',  # WiFi link must reach it; never 127.0.0.1-only
             port=port,
             debug=debug,
             use_reloader=False,
