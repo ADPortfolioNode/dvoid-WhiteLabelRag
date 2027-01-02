@@ -2,7 +2,7 @@
    (Deo 2026-12-22). Every PocketProRoot page opens with Dee first;
    the page's own tools sit below her, and the concierge adds the
    function (RAG, routing, search) inside the conversation.
-   Same handler typed or voice; inference stays metadata (fluid).
+   Same handler typed or voice; inference visible on every reply;
    never silence. Home (native Chat with Dee card) and classic
    (its chat IS Dee, RAG her function) already carry her, so the
    shell stands down there instead of duplicating her. */
@@ -93,12 +93,14 @@
         reply = reply.replace(data.inference, '').trim();
       add('Dee: ' + reply, 'deeMsg deeHer');
       if (data.provider || (data.llm_trace||[]).length) add((data.provider ? 'answered via ' + data.provider : 'llm trace') + ((data.llm_trace||[]).length ? ' · ' + data.llm_trace.map(function(t){return t.provider+': '+t.outcome;}).join(' → ') : ''), 'deeChip');
+      if (data.inference) add(data.inference, 'deeInference');
     } catch (e) {
       pending.remove();
       add('DeoistHost (Dee): I am here, Deo — that ask did not reach me cleanly (' +
         (e && e.name === 'AbortError' ? 'timed out waiting' : 'connection snag') +
         '), so nothing ran and nothing was faked.');
-      add('Tap Send again, or say what can you do and I will route it plainly.');
+      add('I infer you still want it carried: tap Send again, or say what can you do and I will route it plainly.',
+        'deeInference');
     } finally {
       if (timer) clearTimeout(timer);
       btn.disabled = false;
@@ -113,7 +115,7 @@
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
       add('DeoistHost (Dee): voice is not supported in this browser — type to me here, same handler, same Dee.');
-      add('Typing above reaches me exactly the same way.');
+      add('I infer you wanted hands-free: typing above reaches me exactly the same way.', 'deeInference');
       input.focus();
       return;
     }

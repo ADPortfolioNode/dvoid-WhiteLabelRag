@@ -2,11 +2,10 @@
 
 The rule, for Dee and every PocketPro concierge (Deo 2026-12-25):
 when local evidence does not settle a question, or Deo asks for a
-search, search the internet and answer like a person — never
-begin with "I don't know", and never open with inference
-boilerplate or a sources/quantified dump (Deo 2026-12-26: fluid
-conversation). Counts, checklist and the Google catch-all stay
-in the result dict for API consumers, not in Dee's reply.
+search, infer first and search the internet — never begin the
+answer with "I don't know":
+
+    "I infer this needs current evidence, so I searched the internet"
 
 then search the Google catch-all plus the free APIs that match the
 topic, quantify what came back, relevance-compare every result
@@ -29,7 +28,7 @@ import re
 import urllib.parse
 import urllib.request
 
-OPENING_LINE = "I looked into that for you, Deo"
+OPENING_LINE = "I infer this needs current evidence, so I searched the internet"
 CHECKLIST_INSTRUCTION = (
     "Populated checklist: check each box only with evidence; "
     "completed only at 100% — Denise litmus, no HAPPY under 100%.")
@@ -473,7 +472,7 @@ def resource_search(query, fetcher=None, env=None):
     quantified["spider_cycles"] = spider["counts"]["cycles"]
     honest_none = not consumed
     checklist = [
-        {"action": "natural opening, never begins with I don't know",
+        {"action": "inference-first opening, never begins with I don't know",
          "done": True, "evidence": OPENING_LINE},
         {"action": "Google catch-all searched by hand via link (never faked)",
          "done": True, "evidence": google_url},
@@ -515,19 +514,31 @@ def resource_search(query, fetcher=None, env=None):
 
 
 def render(result):
-    """Dee's reply, fluid (Deo 2026-12-26): a natural sentence,
-    the cited summary, one compact source line. Quantified counts,
-    Google catch-all, checklist and key setup stay in the result
-    dict / timeline detail — not dumped into the conversation."""
+    """Plain-words reply, boiled down for reading (Denise LLM flag):
+    inference first, cited summary, ONE quantified line, Google
+    catch-all. Full counts/checklist/setup stay in the result dict
+    for API consumers — not a wall in Dee's reply every turn."""
+    q = result["quantified"]
+    lines = [result["opening_line"] + f" for: {result['query']}."]
     if result["honest_none"]:
-        return (f"I looked, Deo, and nothing relevant came back on "
-                f"{result['query']} — the sources I can read do not "
-                "settle this yet, and I won't dress that up as an "
-                "answer. Give me a sharper target and I'll look again.")
-    lines = [f"Here's what I found on {result['query']}, Deo: "
-             + result["summary"]]
-    if result["citations"]:
-        lines.append("Source: " + "; ".join(
+        lines.append("I infer the sources I can read do not settle this yet — "
+                     "nothing relevant came back, and I won't dress that "
+                     "up as an answer.")
+    else:
+        lines.append("I infer from the relevant evidence: " + result["summary"])
+        lines.append("Sources: " + "; ".join(
             f"[{c['n']}] {c['title']} — {c['url']}"
             for c in result["citations"]))
+    acc = (f", {q['accuracy_percent']}% relevant"
+           if q["accuracy_percent"] is not None else "")
+    lines.append(
+        f"Quantified: {q['sources_checked']} sources checked "
+        f"({q['sources_searched']} live, {q['sources_needs_key']} needs-key), "
+        f"{q['results_found']} found, {q['results_relevant']} relevant{acc}. "
+        f"Google catch-all (open by hand): {result['google_url']}")
+    needs = [c for c in result["sources_checked"] if c["status"] == "needs-key"]
+    if needs:
+        lines.append("Free key waiting: " + "; ".join(
+            f"{c['name']} — put its key in the local .env" for c in needs)
+            + ".")
     return "\n".join(lines)

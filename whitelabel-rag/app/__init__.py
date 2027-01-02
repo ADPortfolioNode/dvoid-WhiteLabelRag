@@ -80,8 +80,8 @@ def create_app(config_name=None):
         from flask import jsonify, request
         if request.path.startswith("/api/"):
             return jsonify({"ok": False, "error": "Not found — Dee has no such function. Ask Dee: what can you do?",
-                            "new_info": False, "always_infers": False,
-                            "inference": ""}), 404
+                            "always_infers": True,
+                            "inference": "Unknown route, not a dead end. Next: ask Dee what can you do."}), 404
         return ("<h1>PocketProRoot</h1><p>Dee: that page isn't here. "
                 "<a href='/'>Back to Chat with Dee</a> — one tap.</p>"), 404
 
@@ -90,8 +90,8 @@ def create_app(config_name=None):
         from flask import jsonify, request
         if request.path.startswith("/api/"):
             return jsonify({"ok": False, "error": "Dee hit a snag — nothing faked. Ask again.",
-                            "new_info": False, "always_infers": False,
-                            "inference": ""}), 500
+                            "always_infers": True,
+                            "inference": "Server snag named plainly. Next: ask Dee again."}), 500
         return ("<h1>PocketProRoot</h1><p>Dee hit a snag — nothing faked. "
                 "<a href='/'>Back to Chat with Dee</a>.</p>"), 500
     
