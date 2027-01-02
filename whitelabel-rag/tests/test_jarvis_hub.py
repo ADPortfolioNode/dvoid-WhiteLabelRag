@@ -30,8 +30,10 @@ def test_hub_honest_states_and_localhost_only(app):
     assert b"names itself" in data or b"name itself" in data
     assert b"this laptop only" in data
     assert b"no outside scanning" in data
-    # Probing targets localhost only.
-    assert b"http://localhost:" in data
+    # Probing targets this laptop only: same host as the page on a
+    # private-LAN WiFi origin, 127.0.0.1 otherwise — never localhost
+    # (on the phone that is the phone itself; Deo 2027-01-01).
+    assert b"hubHost()" in data and b"http://localhost:" not in data
     assert b"Jarvis cannot start apps for you" in data
 
 

@@ -62,6 +62,14 @@ def create_app(config_name=None):
 
     @app.after_request
     def _security_headers(resp):
+        # Dynamic WiFi fix (Deo 2027-01-01, SBA PR #42 pattern adapted
+        # to this Flask single-origin stack): HTML is never stored, so
+        # a rebuild cannot serve a stale page/bundle on the LAN link.
+        # The page always calls same-origin /api (relative fetch), so a
+        # private-LAN origin (192.168/10/172.16-31) reaches this same
+        # host — no baked/stale API URL or backend_host to ignore.
+        if resp.mimetype == "text/html":
+            resp.headers["Cache-Control"] = "no-store"
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         resp.headers.setdefault("Referrer-Policy", "no-referrer")

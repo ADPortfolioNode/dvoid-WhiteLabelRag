@@ -114,6 +114,7 @@ main{max-width:920px;margin:0 auto;padding:10px 12px 0;display:flex;flex-directi
 .msg.you{align-self:flex-end;background:#0f766e;color:#fff;border-bottom-right-radius:4px}
 .msg.her{align-self:flex-start;background:#1b2342;border:1px solid rgba(46,224,196,.35);border-bottom-left-radius:4px}
 .msg.step{align-self:flex-start;font-size:13px;opacity:.92}
+.msgMeta{display:block;font-size:11px;opacity:.75;margin-bottom:2px}
 .inference{align-self:flex-start}
 #subnav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #subnav button{flex:1 1 auto;background:#141a30;color:#f5eeda;border:1px solid #2a3358;border-radius:999px;padding:9px 12px}
@@ -342,7 +343,16 @@ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.
 <div class="card secondary"><h2>Dojo builds PM snapshot</h2><div id="snap">Tap snapshot.</div></div>
 <script>
 const thread=document.getElementById('thread');let lastBackup=null,lastProject=null,lastRel=null;
-function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||(/^(You:|You →)/.test(text)?'you':'her'));d.textContent=String(text).replace(/^(DeoistHost \(Dee\)|Dee|You|Inference):\s*/,'').replace(/^You →\s*/,'');thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
+function add(text,cls){const d=document.createElement('div');const kind=cls||(/^(You:|You →)/.test(text)?'you':'her');d.className='msg '+kind;
+ // Thread scrolls over time (Deo 2026-12-31): every append carries
+ // its own fixed label + timestamp, set once at append and never
+ // relabelled by a later snapshot/render. Earlier entries stay as
+ // they were; new entries append below and the thread scrolls.
+ const label=kind==='you'?'You':kind==='step'?'Step':'Dee';const when=new Date();
+ d.dataset.label=label;d.dataset.time=when.toISOString();
+ const meta=document.createElement('span');meta.className='msgMeta';meta.textContent=label+' · '+when.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});d.appendChild(meta);
+ d.appendChild(document.createTextNode(String(text).replace(/^(DeoistHost \(Dee\)|Dee|You|Inference):\s*/,'').replace(/^You →\s*/,'')));
+ thread.appendChild(d);thread.scrollTop=thread.scrollHeight;return d}
 function addNext(r){
  // No metadata on no new info (Deo 2026-12-27): a choice row
  // only when there is a real actionable next step. No

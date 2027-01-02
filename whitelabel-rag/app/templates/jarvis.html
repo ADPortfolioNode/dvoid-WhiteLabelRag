@@ -516,10 +516,20 @@
      health:"/api/health", expect:"PocketProSBA", start:"cd PocketProSBA\n./start.sh --build", aliases:["sba","grants","small business"]}
   ];
   var appState = {}; /* name -> {status, port} */
+  /* Dynamic WiFi fix (Deo 2027-01-01): on a private-LAN page origin
+     (192.168/10/172.16-31, the phone WiFi link) probe/open the SAME
+     host the page came from — never localhost, which on the phone is
+     the phone itself. Loopback page -> 127.0.0.1. Other origins fall
+     back to 127.0.0.1 (this laptop only, no outside scanning). */
+  function hubHost(){
+    var h = window.location.hostname || "";
+    if (/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return h;
+    return "127.0.0.1";
+  }
 
   function probeOnce(app, offset){
     var port = app.probePort + offset;
-    var url = "http://localhost:" + port + app.health;
+    var url = "http://" + hubHost() + ":" + port + app.health;
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 1600) : null;
     return fetch(url, {signal: ctrl ? ctrl.signal : undefined})
@@ -570,7 +580,7 @@
         '<span class="pill ' + st.status + '">' + statusWords(st.status) + '</span>' +
         '<div class="app-what">' + app.what + '</div>';
       if (st.status === "running" || st.status === "answering"){
-        html += '<a class="open-btn" target="_blank" rel="noopener" href="http://localhost:' +
+        html += '<a class="open-btn" target="_blank" rel="noopener" href="http://' + hubHost() + ':' +
                 openPort + '">Open ' + app.name + '</a>';
       } else if (st.status === "not-running"){
         html += '<span class="open-btn disabled">Open ' + app.name + '</span>' +
@@ -644,7 +654,7 @@
           if (r.status === "running" || r.status === "answering"){
             msg = app.name + " is " + (r.status === "running" ? "running" : "answering") +
                   " — opening it in a new tab.";
-            window.open("http://localhost:" + openPort, "_blank", "noopener");
+            window.open("http://" + hubHost() + ":" + openPort, "_blank", "noopener");
           } else {
             msg = app.name + " is not running, so there is nothing to open yet. Start it in Git Bash with: " +
                   app.start.replace("\n", "  then  ") + ". The card below shows it too.";

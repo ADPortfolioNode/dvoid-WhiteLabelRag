@@ -22,6 +22,7 @@
     '#deeShellThread .deeHer{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(46,224,196,.35)}' +
     '#deeShellThread .deeChip{align-self:flex-start;font-size:.78rem;color:#f0c46c;border:1px solid rgba(240,196,108,.5);border-radius:999px;padding:2px 10px}' +
     '#deeShellThread .deeMsg{margin:6px 0;white-space:pre-wrap}' +
+    '#deeShellThread .deeMsgMeta{display:block;font-size:.72rem;opacity:.75;margin-bottom:2px}' +
     '#deeShellThread .deeInference{color:#2ee0c4;border-left:3px solid #e8c15a;' +
     'padding:4px 10px;margin:4px 0 10px;font-size:.92rem}' +
     '#deeShellRow{display:flex;gap:8px;flex-wrap:wrap}' +
@@ -56,7 +57,17 @@
   function add(text, cls) {
     var d = document.createElement('div');
     d.className = cls || 'deeMsg';
-    d.textContent = text;
+    /* Thread scrolls over time (Deo 2026-12-31): fixed label +
+       timestamp set once at append, never relabelled later. */
+    var label = /deeYou/.test(d.className) ? 'You' : 'Dee';
+    var when = new Date();
+    d.dataset.label = label; d.dataset.time = when.toISOString();
+    var meta = document.createElement('span');
+    meta.className = 'deeMsgMeta';
+    meta.textContent = label + ' \u00b7 ' +
+      when.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+    d.appendChild(meta);
+    d.appendChild(document.createTextNode(text));
     thread.appendChild(d);
     thread.scrollTop = thread.scrollHeight;
     return d;
