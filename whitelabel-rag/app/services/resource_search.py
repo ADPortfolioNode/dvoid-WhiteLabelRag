@@ -2,10 +2,11 @@
 
 The rule, for Dee and every PocketPro concierge (Deo 2026-12-25):
 when local evidence does not settle a question, or Deo asks for a
-search, infer first and search the internet — never begin the
-answer with "I don't know":
-
-    "I infer this needs current evidence, so I searched the internet"
+search, search the internet and answer like a person — never
+begin with "I don't know", and never open with inference
+boilerplate or a sources/quantified dump (Deo 2026-12-26: fluid
+conversation). Counts, checklist and the Google catch-all stay
+in the result dict for API consumers, not in Dee's reply.
 
 then search the Google catch-all plus the free APIs that match the
 topic, quantify what came back, relevance-compare every result
@@ -28,7 +29,7 @@ import re
 import urllib.parse
 import urllib.request
 
-OPENING_LINE = "I infer this needs current evidence, so I searched the internet"
+OPENING_LINE = "I looked into that for you, Deo"
 CHECKLIST_INSTRUCTION = (
     "Populated checklist: check each box only with evidence; "
     "completed only at 100% — Denise litmus, no HAPPY under 100%.")
@@ -268,6 +269,97 @@ def _parse_json_rows(page, src):
     return out
 
 
+
+def spider_tree(roots, expand, max_depth=3):
+    """Recursive spider over remote-endpoint nodes (Deo 2026-12-31).
+
+    Children can be parents: ``expand(node)`` returns child node
+    dicts (id/label/kind/access/status/url), and every child is
+    itself expanded the same way. Nodes are path-addressed
+    (``query/source/result/...``), a node id already on its own
+    ancestor path is a cycle (kept, marked, never re-expanded),
+    and expansion stops plainly at ``max_depth``. Counts are
+    derived from the tree actually built — never hardcoded.
+    Open-by-hand / needs-key nodes are carried as nodes only;
+    this spider fetches nothing and invents no data."""
+    counts = {"nodes": 0, "leaves": 0, "open_by_hand": 0,
+              "needs_key": 0, "cycles": 0, "depth_limited": 0,
+              "max_depth_reached": 0}
+
+    def walk(node, path, depth, ancestors):
+        nid = str(node.get("id") or node.get("label") or path)
+        here = path + "/" + nid if path else nid
+        out = {"path": here, "id": nid,
+               "label": str(node.get("label") or nid),
+               "kind": node.get("kind", ""), "access": node.get("access", ""),
+               "status": node.get("status", ""), "url": node.get("url", ""),
+               "depth": depth, "children": [], "truncated": None}
+        counts["nodes"] += 1
+        counts["max_depth_reached"] = max(counts["max_depth_reached"], depth)
+        if out["access"] == "open-by-hand" or out["status"] == "open-by-hand":
+            counts["open_by_hand"] += 1
+        if out["status"] == "needs-key":
+            counts["needs_key"] += 1
+        if nid in ancestors:
+            out["truncated"] = "cycle"
+            counts["cycles"] += 1
+            counts["leaves"] += 1
+            return out
+        if depth >= max_depth:
+            # Only a limit if it would have had children; expand is
+            # in-memory here, so asking is free and honest.
+            if expand(node):
+                out["truncated"] = "depth"
+                counts["depth_limited"] += 1
+            counts["leaves"] += 1
+            return out
+        for child in expand(node) or []:
+            out["children"].append(
+                walk(child, here, depth + 1, ancestors | {nid}))
+        if not out["children"]:
+            counts["leaves"] += 1
+        return out
+
+    tree = [walk(r, "", 0, set()) for r in roots or []]
+    return {"tree": tree, "counts": counts, "max_depth": max_depth}
+
+
+def _spider_for(query, checked, results):
+    """Spider the search that just ran, from memory only: query ->
+    sources checked -> results each source returned -> sources a
+    result's own words match (a child becoming a parent; the cycle
+    guard stops a result leading straight back to its own source).
+    No extra fetching: open-by-hand stays open-by-hand, needs-key
+    stays uncalled, nothing is invented."""
+    by_key = {c["key"]: c for c in checked}
+    found_by = {}
+    for r in results:
+        found_by.setdefault(r["source_key"], []).append(r)
+
+    def source_node(src):
+        entry = by_key.get(src["key"], {})
+        return {"id": src["key"], "label": src["name"], "kind": "source",
+                "access": src["access"],
+                "status": entry.get("status", "not-checked"),
+                "url": google_search_url(query) if src["key"] == "google" else ""}
+
+    def expand(node):
+        if node.get("kind") == "query":
+            return [source_node(s) for s in matching_sources(query)]
+        if node.get("kind") == "source":
+            return [{"id": f"{node['id']}#{i}", "label": r["title"],
+                     "kind": "result", "access": node.get("access", ""),
+                     "status": "found", "url": r.get("url", ""),
+                     "_text": r["title"] + " " + r.get("snippet", "")}
+                    for i, r in enumerate(found_by.get(node["id"], []))]
+        if node.get("kind") == "result":
+            return [source_node(s)
+                    for s in matching_sources(node.get("_text", ""))]
+        return []
+
+    return spider_tree(
+        [{"id": "query", "label": query, "kind": "query"}], expand)
+
 def resource_search(query, fetcher=None, env=None):
     """Search catch-all + matching free APIs; quantify; cite; honest none."""
     query = str(query).strip()
@@ -376,9 +468,12 @@ def resource_search(query, fetcher=None, env=None):
         # Every summary statement carries a citation, by construction.
         "citation_coverage_percent": 100 if consumed else None,
     }
+    spider = _spider_for(query, checked, results)
+    quantified["spider_nodes"] = spider["counts"]["nodes"]
+    quantified["spider_cycles"] = spider["counts"]["cycles"]
     honest_none = not consumed
     checklist = [
-        {"action": "inference-first opening, never begins with I don't know",
+        {"action": "natural opening, never begins with I don't know",
          "done": True, "evidence": OPENING_LINE},
         {"action": "Google catch-all searched by hand via link (never faked)",
          "done": True, "evidence": google_url},
@@ -412,38 +507,27 @@ def resource_search(query, fetcher=None, env=None):
             "google_url": google_url, "sources_checked": checked,
             "results": results, "relevant": relevant,
             "summary": summary, "citations": citations,
-            "quantified": quantified, "honest_none": honest_none,
+            "quantified": quantified, "spider": spider,
+            "honest_none": honest_none,
             "checklist": checklist, "checklist_percent": percent,
             "checklist_instruction": CHECKLIST_INSTRUCTION,
             "checklist_complete": percent == 100}
 
 
 def render(result):
-    """Plain-words reply, boiled down for reading (Denise LLM flag):
-    inference first, cited summary, ONE quantified line, Google
-    catch-all. Full counts/checklist/setup stay in the result dict
-    for API consumers — not a wall in Dee's reply every turn."""
-    q = result["quantified"]
-    lines = [result["opening_line"] + f" for: {result['query']}."]
+    """Dee's reply, fluid (Deo 2026-12-26): a natural sentence,
+    the cited summary, one compact source line. Quantified counts,
+    Google catch-all, checklist and key setup stay in the result
+    dict / timeline detail — not dumped into the conversation."""
     if result["honest_none"]:
-        lines.append("I infer the sources I can read do not settle this yet — "
-                     "nothing relevant came back, and I won't dress that "
-                     "up as an answer.")
-    else:
-        lines.append("I infer from the relevant evidence: " + result["summary"])
-        lines.append("Sources: " + "; ".join(
+        return (f"I looked, Deo, and nothing relevant came back on "
+                f"{result['query']} — the sources I can read do not "
+                "settle this yet, and I won't dress that up as an "
+                "answer. Give me a sharper target and I'll look again.")
+    lines = [f"Here's what I found on {result['query']}, Deo: "
+             + result["summary"]]
+    if result["citations"]:
+        lines.append("Source: " + "; ".join(
             f"[{c['n']}] {c['title']} — {c['url']}"
             for c in result["citations"]))
-    acc = (f", {q['accuracy_percent']}% relevant"
-           if q["accuracy_percent"] is not None else "")
-    lines.append(
-        f"Quantified: {q['sources_checked']} sources checked "
-        f"({q['sources_searched']} live, {q['sources_needs_key']} needs-key), "
-        f"{q['results_found']} found, {q['results_relevant']} relevant{acc}. "
-        f"Google catch-all (open by hand): {result['google_url']}")
-    needs = [c for c in result["sources_checked"] if c["status"] == "needs-key"]
-    if needs:
-        lines.append("Free key waiting: " + "; ".join(
-            f"{c['name']} — put its key in the local .env" for c in needs)
-            + ".")
     return "\n".join(lines)

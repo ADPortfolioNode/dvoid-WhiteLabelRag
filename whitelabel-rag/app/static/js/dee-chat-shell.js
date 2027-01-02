@@ -2,7 +2,7 @@
    (Deo 2026-12-22). Every PocketProRoot page opens with Dee first;
    the page's own tools sit below her, and the concierge adds the
    function (RAG, routing, search) inside the conversation.
-   Same handler typed or voice; inference visible on every reply;
+   Same handler typed or voice; inference stays metadata (fluid).
    never silence. Home (native Chat with Dee card) and classic
    (its chat IS Dee, RAG her function) already carry her, so the
    shell stands down there instead of duplicating her. */
@@ -22,6 +22,7 @@
     '#deeShellThread .deeHer{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(46,224,196,.35)}' +
     '#deeShellThread .deeChip{align-self:flex-start;font-size:.78rem;color:#f0c46c;border:1px solid rgba(240,196,108,.5);border-radius:999px;padding:2px 10px}' +
     '#deeShellThread .deeMsg{margin:6px 0;white-space:pre-wrap}' +
+    '#deeShellThread .deeMsgMeta{display:block;font-size:.72rem;opacity:.75;margin-bottom:2px}' +
     '#deeShellThread .deeInference{color:#2ee0c4;border-left:3px solid #e8c15a;' +
     'padding:4px 10px;margin:4px 0 10px;font-size:.92rem}' +
     '#deeShellRow{display:flex;gap:8px;flex-wrap:wrap}' +
@@ -56,7 +57,17 @@
   function add(text, cls) {
     var d = document.createElement('div');
     d.className = cls || 'deeMsg';
-    d.textContent = text;
+    /* Thread scrolls over time (Deo 2026-12-31): fixed label +
+       timestamp set once at append, never relabelled later. */
+    var label = /deeYou/.test(d.className) ? 'You' : 'Dee';
+    var when = new Date();
+    d.dataset.label = label; d.dataset.time = when.toISOString();
+    var meta = document.createElement('span');
+    meta.className = 'deeMsgMeta';
+    meta.textContent = label + ' \u00b7 ' +
+      when.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+    d.appendChild(meta);
+    d.appendChild(document.createTextNode(text));
     thread.appendChild(d);
     thread.scrollTop = thread.scrollHeight;
     return d;
@@ -82,14 +93,12 @@
         reply = reply.replace(data.inference, '').trim();
       add('Dee: ' + reply, 'deeMsg deeHer');
       if (data.provider || (data.llm_trace||[]).length) add((data.provider ? 'answered via ' + data.provider : 'llm trace') + ((data.llm_trace||[]).length ? ' · ' + data.llm_trace.map(function(t){return t.provider+': '+t.outcome;}).join(' → ') : ''), 'deeChip');
-      if (data.inference) add(data.inference, 'deeInference');
     } catch (e) {
       pending.remove();
       add('DeoistHost (Dee): I am here, Deo — that ask did not reach me cleanly (' +
         (e && e.name === 'AbortError' ? 'timed out waiting' : 'connection snag') +
         '), so nothing ran and nothing was faked.');
-      add('I infer you still want it carried: tap Send again, or say what can you do and I will route it plainly.',
-        'deeInference');
+      add('Tap Send again, or say what can you do and I will route it plainly.');
     } finally {
       if (timer) clearTimeout(timer);
       btn.disabled = false;
@@ -104,7 +113,7 @@
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
       add('DeoistHost (Dee): voice is not supported in this browser — type to me here, same handler, same Dee.');
-      add('I infer you wanted hands-free: typing above reaches me exactly the same way.', 'deeInference');
+      add('Typing above reaches me exactly the same way.');
       input.focus();
       return;
     }

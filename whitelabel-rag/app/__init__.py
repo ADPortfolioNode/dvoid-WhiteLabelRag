@@ -62,6 +62,14 @@ def create_app(config_name=None):
 
     @app.after_request
     def _security_headers(resp):
+        # Dynamic WiFi fix (Deo 2027-01-01, SBA PR #42 pattern adapted
+        # to this Flask single-origin stack): HTML is never stored, so
+        # a rebuild cannot serve a stale page/bundle on the LAN link.
+        # The page always calls same-origin /api (relative fetch), so a
+        # private-LAN origin (192.168/10/172.16-31) reaches this same
+        # host — no baked/stale API URL or backend_host to ignore.
+        if resp.mimetype == "text/html":
+            resp.headers["Cache-Control"] = "no-store"
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         resp.headers.setdefault("Referrer-Policy", "no-referrer")
@@ -72,8 +80,8 @@ def create_app(config_name=None):
         from flask import jsonify, request
         if request.path.startswith("/api/"):
             return jsonify({"ok": False, "error": "Not found — Dee has no such function. Ask Dee: what can you do?",
-                            "always_infers": True,
-                            "inference": "Unknown route, not a dead end. Next: ask Dee what can you do."}), 404
+                            "new_info": False, "always_infers": False,
+                            "inference": ""}), 404
         return ("<h1>PocketProRoot</h1><p>Dee: that page isn't here. "
                 "<a href='/'>Back to Chat with Dee</a> — one tap.</p>"), 404
 
@@ -82,8 +90,8 @@ def create_app(config_name=None):
         from flask import jsonify, request
         if request.path.startswith("/api/"):
             return jsonify({"ok": False, "error": "Dee hit a snag — nothing faked. Ask again.",
-                            "always_infers": True,
-                            "inference": "Server snag named plainly. Next: ask Dee again."}), 500
+                            "new_info": False, "always_infers": False,
+                            "inference": ""}), 500
         return ("<h1>PocketProRoot</h1><p>Dee hit a snag — nothing faked. "
                 "<a href='/'>Back to Chat with Dee</a>.</p>"), 500
     
